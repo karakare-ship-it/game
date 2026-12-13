@@ -1028,7 +1028,7 @@ var WEAPONS = [
     special: 'グレートバリア', specialId: 'great-barrier', specialReady: true,
     specialDesc: 'Cキーで発動すると敵弾を全部消し、その場に大きな円形のバリアを展開する。バリアはその場に残り続け、外から中へは敵弾が入ってこられない（敵そのものは入ってくるし、中で生まれた弾は消えない）。弾を1発防ぐごとに持続時間が少しずつ削られ、残り時間が尽きると消える。' },
   { id: 'slosher',  name: 'スロッシャー', img: 'assets/weapon-slosher.png',  selectable: true,
-    desc: 'バケツを振って前方へ液体をばらまくブキ。押すたびに1回だけ振り、着弾地点にはしばらくインクが残る。', sub: 'キューバンボム', subId: 'suction-bomb', subReady: true,
+    desc: 'バケツを振って前方へ帯のように液体をばらまくブキ。押すたびに1回だけ振り、左右に動くと軌道が少しだけ曲がる。着弾地点にはしばらくインクが残る。', sub: 'キューバンボム', subId: 'suction-bomb', subReady: true,
     subDesc: 'Xキーで前方へ投げると着弾地点にくっつき、ビープ音のあと少しして爆発し、周りの敵や敵弾を吹き飛ばす。',
     special: 'トリプルトルネード', specialId: 'triple-tornado', specialReady: true,
     specialDesc: 'Cキーで発動すると敵弾を全部消し、前方3方向へ竜巻を放つ。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。' },
@@ -1309,12 +1309,16 @@ var SUMINAGA = { dur: 660, speed: 0.55, height: 150, throwDur: 26, throwDist: 30
    tipDmgで一番強い）。液体は blobs 個の塊が前方へ直線状に並んで飛び
    （着弾距離が手前から奥へ段階的に伸びる）、塊はザコを貫通して進む。
    同じ振りでは同じ相手に直線分・先端分を各1回だけ与える（判定は自機弾
-   ループ側）。先端の塊が着弾した地点（射程いっぱい進んだ所／ボスに当たった
+   ループ側）。見た目は弾というより曲がる帯で、塊同士を帯状につないで描く。
+   液体が出ている間は自機の左右移動で帯の軌道を少しだけコントロールでき、
+   自機の横移動量に応じて塊の横速度が bendGain ずつ曲がる（横速度の上限
+   bendMax、仮決め）。先端の塊が着弾した地点（射程いっぱい進んだ所／ボスに当たった
    所）にインクの水たまりが puddleLife フレーム（36フレーム＝0.6秒）残り、
    触れた敵・ボスに puddleDmg のダメージを1回だけ与える（同じ相手には
    重ねない）。インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
-var SLOSHER = { interval: 42, blobs: 5, speed: 9.2, range: 238,
-                lineDmg: 8, tipDmg: 14, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10 };
+var SLOSHER = { interval: 42, blobs: 7, speed: 9.2, range: 238,
+                lineDmg: 8, tipDmg: 14, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10,
+                bendGain: 0.05, bendMax: 1.8 };
 /* キューバンボム（スロッシャーのサブ。仮決め）：前方へ投げ、着弾地点の
    近くに敵・ボスがいればその相手にくっついてついていき、いなければ
    着弾地点にくっついて止まる。吸着後 fuse フレーム（75フレーム＝約1.25秒）
@@ -5763,6 +5767,7 @@ function updatePlayer() {
   }
   p.x = Math.max(14, Math.min(W - 14, p.x));
   p.y = Math.max(20, Math.min(H - 14, p.y));
+  p.frameDX = p.x - frameStartX; /* このフレームの横移動量（スロッシャーの帯の軌道コントロール用） */
   /* キューインキの吸い込みはプレイヤーの進行方向ではなく常に前方（真上）のみ
      なので、進行方向を覚える処理はしない（p.kyuDir は前方固定のまま） */
   /* ウツボ大渦では自機は閉じ込められない：画面全体を動いて、渦ウツボが残した
@@ -6556,6 +6561,15 @@ function update() {
     if (pb.converge) { /* マニューバーの集束弾：少し進んだら縦方向にそろう */
       pb.age = (pb.age || 0) + 1;
       if (pb.age > 8) pb.vx = 0;
+    }
+    if (pb.slosher) { /* スロッシャーの帯：液体が出ている間、自機の左右移動で軌道が少しだけ曲がる */
+      if (player && player.alive) {
+        pb.vx = Math.max(-SLOSHER.bendMax, Math.min(SLOSHER.bendMax,
+          pb.vx * 0.99 + (player.frameDX || 0) * SLOSHER.bendGain));
+      }
+      pb.trail = pb.trail || [];
+      pb.trail.push({ x: pb.x, y: pb.y });
+      if (pb.trail.length > 8) pb.trail.shift();
     }
     pb.x += pb.vx; pb.y += pb.vy;
     if (pb.jet) { /* チャージャーのジェット弾：尾からインクの飛沫を落として圧力感を出す */
@@ -8372,6 +8386,39 @@ function render() {
   for (var bq = 0; bq < beams.length; bq++) drawBeam(beams[bq]);
   /* 自機弾（オレンジのインク雫＋飛沫：大きさはブキ・チャージ量で変わる。
      チャージャーの弾は圧力ジェットの細長い流れとして描く） */
+  /* スロッシャーの帯：同じ振りの塊を手前から奥へ帯状につないで描く。
+     塊の軌跡（trail）も含めて滑らかな曲線にし、左右移動で曲がった
+     軌道が帯の曲がりとして見えるようにする */
+  var sloshGroups = {};
+  for (var sg = 0; sg < pBullets.length; sg++) {
+    var sb3 = pBullets[sg];
+    if (!sb3.slosher) continue;
+    (sloshGroups[sb3.sloshSwing] = sloshGroups[sb3.sloshSwing] || []).push(sb3);
+  }
+  for (var sgk in sloshGroups) {
+    var grp = sloshGroups[sgk].slice().sort(function(a, b) { return b.y - a.y; });
+    if (grp.length < 2) continue;
+    var pts = [];
+    var root = grp[0];
+    if (root.trail && root.trail.length) pts.push(root.trail[0]);
+    for (var gp = 0; gp < grp.length; gp++) pts.push({ x: grp[gp].x, y: grp[gp].y });
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var bandLayers = [[20, 'rgba(255,143,31,0.45)'], [12, 'rgba(255,160,50,0.75)'], [5, 'rgba(255,237,204,0.65)']];
+    for (var bl = 0; bl < bandLayers.length; bl++) {
+      ctx.strokeStyle = bandLayers[bl][1];
+      ctx.lineWidth = bandLayers[bl][0];
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var bp = 1; bp < pts.length - 1; bp++) {
+        var mx = (pts[bp].x + pts[bp + 1].x) / 2, my = (pts[bp].y + pts[bp + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[bp].x, pts[bp].y, mx, my);
+      }
+      ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   for (var j = 0; j < pBullets.length; j++) {
     var pb = pBullets[j];
     if (pb.delay > 0) continue; /* フデの振りでまだ出ていないしぶきは描かない */
