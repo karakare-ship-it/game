@@ -1,0 +1,3325 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<link rel="preload" as="image" href="assets/slot_board2_lcd.jpg" />
+<link rel="preload" as="image" href="assets/aim-hint.webp" />
+<link rel="preload" as="image" href="assets/ink-frame-0.png" />
+<title>Splatoon スロット v1.20.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#eef0f6; --panel:#ffffff; --panel2:#f4f5fa; --ink:#171733; --ink2:#4a4a6a;
+  --line:#d8daea; --navy:#171735; --navy2:#23234d;
+  --yellow:#f5d90a; --yellow-ink:#3a3200; --cyan:#19c8e8; --pink:#f5497d; --lime:#8be000;
+  --gold:#f5b90a; --danger:#e23b3b; --good:#1d9e57;
+  --chip:#e8eaf4; --chip-on:#171735; --chip-on-ink:#f5d90a;
+  --shadow:0 10px 28px rgba(23,23,53,.14);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c0c1e; --panel:#171732; --panel2:#1e1e3e; --ink:#f2f2fa; --ink2:#b9bad4;
+    --line:#33335c; --chip:#26264a; --chip-on:#f5d90a; --chip-on-ink:#171733;
+    --shadow:0 10px 28px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.55;}
+h1,h2,h3,.rounded{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+button{font:inherit;cursor:pointer}
+/* 横の隙間（.wrap の外側）は黒背景にする。本文エリアは従来どおりのパネル色。
+   上の余白は、画面左上に固定したサウンド切替ボタン（.soundfixed）とタイトルが重ならないための分 */
+.wrap{max-width:1560px;margin:0 auto;padding:56px 14px 40px;background:var(--bg)}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:6px 0 4px}
+header.top h1{font-size:clamp(24px,5.4vw,36px);margin:0;font-weight:800;letter-spacing:.02em}
+header.top .ver{background:var(--navy);color:var(--yellow);border-radius:8px;padding:2px 10px;font-size:14px;font-weight:800}
+@media (prefers-color-scheme: dark){header.top .ver{background:var(--yellow);color:var(--navy)}}
+header.top p{display:none}
+nav.tabs{display:flex;gap:8px;margin:10px 0 12px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 18px;font-weight:800;font-size:15px}
+nav.tabs button[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media (prefers-color-scheme: dark){nav.tabs button[aria-selected="true"]{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}}
+.panel{display:none}
+.panel.on{display:block}
+.layout{display:grid;grid-template-columns:minmax(0,940px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}}
+/* ===== スロット画面のレイアウト（刷新レイアウト・固定サイズ版） =====
+   レイアウトは刷新版のまま：右カラム（ステータス／結果ログ）と情報タブは無く、
+   結果ログは液晶ステータス内の「📜 ログ」ボタンから液晶内で見る。
+   筐体は比率そのまま中央表示で、横幅は固定の最大602px
+   （以前の940pxだと画面内におさまらずブラウザで2回縮小する必要があったため、
+   2回縮小したときの大きさ＝940pxの80%＝752pxをデフォルトにし、
+   さらに「もう一回分」小さくして752pxの80%＝602pxにした。
+   画面の高さで決める動的な縮小はしない）。
+   テスト用パネルも筐体と同じ幅で中央に置く */
+#panel-slot .layout{grid-template-columns:minmax(0,602px);justify-content:center}
+#panel-slot .testcard{max-width:602px;margin-left:auto;margin-right:auto}
+@media (max-width:700px){
+  nav.tabs{margin:10px 0 12px}
+  nav.tabs button{padding:6px 12px;font-size:14px}
+}
+.loglist{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.5}
+.loglist li{padding:5px 2px;border-bottom:1px dashed var(--line)}
+.loglist .lt{font-weight:800;color:var(--ink2)}
+.loglist .plus{color:var(--good);font-weight:800}
+.loglist .minus{color:var(--danger);font-weight:800}
+/* ===== サウンド切替（筐体外・画面左上に固定。効果音／BGMのON/OFFボタン。ボタン自体の見た目は .soundbtn） ===== */
+.soundfixed{position:fixed;top:10px;left:10px;z-index:90;display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card .pad{padding:14px 16px}
+.card h2{font-size:18px;margin:0 0 8px}
+.card h3{font-size:15px;margin:14px 0 6px}
+/* ===== machine ===== */
+.machine{--wl:17.7%;--wt:48.7%;--ww:63.6%;--wh:28.3%;background:linear-gradient(180deg,var(--navy2),var(--navy));color:#fff;border-radius:20px;padding:12px 12px 14px;box-shadow:var(--shadow);border:3px solid #00000030;transition:box-shadow .4s}
+/* リール窓の割合は通常時・バイト時で共通。バイト版の筐体画像
+   （slot_board2_lcd.jpg）は、窓とレバー台座が通常版と同じ位置に来るよう
+   下半分へ滑らかな変位をかけて再合成してある（窓の実測：2枚とも
+   x248–1139／合成後 y770–1218）。液晶・金イクラランプ・アバター・
+   レバーなど他の配置もすべて共通 */
+.machine .mtop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.eggs{display:flex;align-items:center;gap:5px}
+.eggs .elabel{font-size:12px;font-weight:800;color:#cfd2ff;margin-right:2px}
+.eggs img{width:28px;height:28px;object-fit:contain}
+.eggs img.off{filter:grayscale(1) brightness(.45);opacity:.55}
+.stagebox{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#cfd2ff}
+.stagebox .dots{display:flex;gap:4px}
+.stagebox .dot{width:14px;height:14px;border-radius:50%;border:2px solid #ffffff38;background:#ffffff14}
+.stagebox .dot.cur{border-color:#fff;transform:scale(1.2)}
+.stagebox .mult{color:var(--yellow)}
+.statusline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+.pill b{color:var(--yellow);font-size:15px}
+.pill.mode-baito{background:#7a4d00;border-color:#f5b90a}
+.pill.mode-battle{background:#6e1420;border-color:#ff5d5d}
+.bossbar{display:none;margin-top:12px;background:#00000038;border:1px solid #ffffff26;border-radius:12px;padding:8px 12px;align-items:center;gap:12px}
+.bossbar.show{display:flex}
+.bossbar img{width:58px;height:58px;object-fit:contain}
+.bossbar .bname{font-weight:800;font-size:16px}
+.bossbar .bsub{font-size:12px;color:#cfd2ff}
+.hpbar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-top:4px;min-width:130px}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5d5d,#f5b90a);transition:width .4s}
+/* ===== 液晶画面（筐体画像に挟んだ液晶帯＝受け枠の内側に埋め込み） =====
+   筐体画像は元の絵（1402×1122）を上下に分け、間に新規描画の帯を
+   挟んだ slot_board1_lcd.jpg／slot_board2_lcd.jpg（1402×1582）を使う
+   （元の絵は引き伸ばしていない）。
+   上部アート帯の下（2枚とも y255）で絵を分割し、間に 460px の
+   帯を挟んで下半分を下へずらし、その帯へ液晶の受け枠（窪み＋通常=黄緑／
+   バイト=オレンジの枠＋四隅のネジ）を描き込んである。受け枠の位置・
+   大きさは2枚とも同じ（枠 y265–705／画面 x167–1235・y282–688）。
+   元の絵（筐体・背景とも）は一切引き伸ばしていない：上部と下部は
+   元のピクセルのまま帯の分だけ離し、帯の背景は元の背景色に合わせた
+   暗いグラデーション＋ぼかした色のシミを新規に描いてある。
+   筐体の輪郭の外側は一時すべて純黒（#000）で塗りつぶしてあったが、
+   現在はその黒塗り部分に背景を描き込んである：レバーを消した clean 版
+   （slot_board1_clean.jpg／slot_board2_clean.jpg）の元の背景を、液晶版と
+   同じ分割（y255で分割＋460px帯）で組み直して外側へ合成したもので、
+   通常版はインクの飛び散りとポスターのグラフィティ壁、サーモンラン版は
+   夕景の港（塔・旗・網・海）。液晶帯の両横は同じ背景素材から続け、
+   つなぎ目は鏡像クロスフェードでぼかしてある。右側のダイヤル付近は
+   筐体側の絵を保護し、背景側のダイヤル写り込みは帯部分だけ除去済み。
+   筐体本体・液晶受け枠・リール窓・レバー台座・土台の位置と大きさは
+   黒塗り時点と同一（1402×1582）。
+   リール窓は2枚とも同じ位置（ドラム x248–1139・y770–1218）。
+   バイト版は元の絵の窓（x271–1126・y801–1226）とレバー台座が通常版より
+   少しずれていたため、下半分へ「窓で最大・端でゼロ」の滑らかな変位を
+   かけて窓と台座を通常版の位置へそろえてある（背景や側面の文字・
+   アイコンが境界で割れないよう、ブロック貼りではなく全体変位で処理）。
+   そのためリール・止めるボタンの割合も2枚共通になった。
+   液晶パネル本体は .boardwrap の中で受け枠の内側に絶対配置する。
+   リール窓・レバー・ストップボタン・イカ／魚／金イクラランプなどの
+   割合指定は2枚共通で、新しい縦横比（高さ 1582）に合わせて計算済み。
+   文字サイズは筐体幅基準の cqw で決めるので、スマホ幅でも比率は崩れない。
+   表示内容は JS の updateLcd が renderStatus／showResult のたびに描き直す：
+   コイン・ベット・今の役と配当・バイト残り回転・オカシラ体力 */
+.lcd-panel{position:absolute;left:15.5%;top:18.3%;width:67.5%;height:24.8%;z-index:6;background:linear-gradient(180deg,#3d3d63,#17172e 58%,#10101e);border:.45cqw solid #00000055;border-radius:2.2cqw;padding:.9cqw;box-shadow:inset 0 2px 0 #ffffff2a,inset 0 -8px 14px #00000055,0 4px 10px #00000038}
+.lcd-screen{position:relative;overflow:hidden;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b3238,#062126 60%,#04171b);border:2px solid #000;border-radius:1.6cqw;box-shadow:inset 0 0 0 2px #7ef0d022,inset 0 0 28px #00e5c82e;padding:1.1cqw 1.8cqw;color:#d8fff6}
+.lcd-screen::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,#ffffff12 46%,transparent 62%);pointer-events:none}
+.lcd-screen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#00000020 3px 4px);pointer-events:none}
+.lcd-panel.is-win .lcd-screen{box-shadow:inset 0 0 0 2px #f5d90a55,inset 0 0 28px #f5d90a30,0 0 18px #f5d90a55}
+/* ===== 停電演出中は液晶を消灯する（JS の setLcdOff が is-off を付け外しする。表示内容のデータは保持され、復帰するとそのまま戻る） ===== */
+.lcd-panel.is-off .lcd-screen{background:#020204;box-shadow:inset 0 0 0 2px #000}
+.lcd-panel.is-off .lcd-screen::before,.lcd-panel.is-off .lcd-screen::after{display:none}
+.lcd-panel.is-off .lcd-content{visibility:hidden}
+/* ===== 液晶内の情報の表示／非表示（右カラムの情報タブと同じ仕組みを液晶にも） =====
+   液晶の中身（.lcd-content）を右へスライドさせて隠せる。タブは液晶画面の
+   内側（画面の右端）に置き、見えているときは「＞」（押すと隠れる）、
+   隠れているときは幅の広い「＜」に変わり、押すと中身が引き出されて戻る。
+   文字表記は付けず矢印だけ。初期状態は閉じた（隠れた）状態で始まる。
+   隠れている間、液晶画面は真っ暗になるが、ベルヒント／BARヒントの回は
+   その黒の上に狙いイラスト（.lcd-aim）が表示される（イラストは情報タブ
+   ＝中身と出し入れタブより下のレイヤーなので、情報を開けば情報が上に
+   重なる）。出し入れタブは小さめのサイズにしてある。中身には右側に
+   タブぶんの余白を取り、タブがコインや役の表示に重ならないようにしてある。
+   表示状態はセッション内のみ（保存しない）。停電の消灯（is-off）とは独立 */
+.lcd-content{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;padding-right:4.2cqw;position:relative;z-index:2;transition:transform .38s ease,opacity .38s ease,visibility .38s}
+.lcd-panel.lcd-hidden .lcd-content{transform:translateX(112%);opacity:0;visibility:hidden;pointer-events:none}
+.lcd-panel.lcd-hidden .lcd-screen{background:#000;box-shadow:inset 0 0 0 2px #000}
+.lcd-panel.lcd-hidden .lcd-screen::before,.lcd-panel.lcd-hidden .lcd-screen::after{display:none}
+.lcd-tab{position:absolute;right:0;top:50%;transform:translateY(-50%);width:3.4cqw;height:74%;z-index:6;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2c50ee,#17172eee);color:#7ef0d0;border:.45cqw solid #7ef0d055;border-right:none;border-radius:1.4cqw 0 0 1.4cqw;padding:0;font-size:2.7cqw;font-weight:800;line-height:1;font-family:"M PLUS Rounded 1c",sans-serif;box-shadow:-3px 3px 10px #00000050;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .38s ease,font-size .38s ease}
+.lcd-panel.lcd-hidden .lcd-tab{width:8cqw;font-size:3.8cqw}
+.lcd-tab:hover{color:#d8fff6;border-color:#7ef0d099}
+.lcd-tab:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* ===== 狙いイラスト（ベルヒント／BARヒントの回だけ液晶画面に表示） =====
+   ryota提供の「◯◯を狙え！」イラスト（assets/aim-hint.webp）を液晶画面
+   いっぱいに表示し、左側の白い枠の中に狙う図柄（ベル／バイト中は
+   テッキュウ／BAR）を重ねる。レイヤーは情報タブ（.lcd-content＝
+   z-index:2 と出し入れタブ .lcd-tab＝z-index:6）より下（z-index:0）。
+   情報を開いている間は情報が上に重なってイラストは見えず、情報を
+   閉じている（初期状態）ときに見える。停電の消灯中は中身と同じく
+   見えなくする。表示の出し入れは JS の showLcdAim／hideLcdAim が
+   ヒントバナーと連動して行う。
+   カットイン：表示時は右から高速で滑り込む（lcdAimIn・約0.3秒）。
+   hidden の付け外しで表示が none→flex に戻るたびアニメーションが
+   最初から再生されるので、ヒントの回ごとに毎回滑り込んで見える。
+   図柄アイコン：イラストの白い部分（実測：中心 約28.5%／48%、大きさ
+   約41%×43%、上辺の傾き約−7°）に合わせて、中心をそろえたうえで
+   白い部分より一回り小さく（33%×37%）収め、同じ −7° に傾ける。
+   以前は高さ65%で白い部分からはみ出していた */
+.lcd-aim{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:lcdAimIn .3s cubic-bezier(.16,1.1,.3,1)}
+.lcd-aim[hidden]{display:none}
+@keyframes lcdAimIn{from{transform:translateX(105%)}to{transform:translateX(0)}}
+.lcd-aim-frame{position:relative;height:100%;aspect-ratio:1000/563;max-width:100%}
+.lcd-aim-bg{display:block;width:100%;height:100%;object-fit:contain}
+.lcd-aim-sym{position:absolute;left:28.5%;top:48%;width:33%;height:37%;object-fit:contain;transform:translate(-50%,-50%) rotate(-7deg)}
+.lcd-panel.is-off .lcd-aim{visibility:hidden}
+.lcd-head{display:flex;align-items:center;gap:1.2cqw;position:relative;z-index:1}
+.lcd-live{width:1.7cqw;height:1.7cqw;border-radius:50%;background:#2fe07a;box-shadow:0 0 8px #2fe07acc;flex:none}
+.lcd-panel.is-spinning .lcd-live{background:#ffd94a;box-shadow:0 0 8px #ffd94acc;animation:lcdblink .5s steps(2,start) infinite}
+@keyframes lcdblink{50%{opacity:.25}}
+.lcd-title{font-size:1.95cqw;font-weight:800;letter-spacing:.18em;color:#7ef0d0;font-family:"M PLUS Rounded 1c",sans-serif}
+.lcd-mode{margin-left:auto;background:#19c8e8;color:#04222a;border-radius:999px;padding:.35cqw 1.9cqw;font-size:2.05cqw;line-height:1.3;font-weight:800;white-space:nowrap}
+.lcd-panel.is-baito .lcd-mode{background:#f5b90a;color:#3a3200}
+.lcd-panel.is-battle .lcd-mode{background:#ff5d5d;color:#fff}
+.lcd-grid{display:grid;grid-template-columns:1fr 1fr 1.5fr;grid-template-rows:1fr 1.22fr;gap:.9cqw;margin-top:1cqw;position:relative;z-index:1;flex:1;min-height:0}
+.lcd-cell{background:#ffffff0d;border:1px solid #7ef0d02b;border-radius:1.2cqw;padding:.5cqw 1.3cqw;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.lcd-label{display:block;font-size:1.7cqw;line-height:1.1;font-weight:800;color:#8fe8d8;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-value{display:block;font-size:3cqw;font-weight:800;line-height:1.15;color:#f2fffc;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-value.yellow{color:#ffe94a}
+.lcd-role{font-size:2.85cqw}
+.lcd-panel.is-win .lcd-role{color:#ffe94a}
+.lcd-hpbar{display:block;height:.95cqw;background:#ffffff1f;border-radius:99px;overflow:hidden;margin-top:.4cqw}
+.lcd-hpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5d5d,#f5b90a);transition:width .4s}
+.lcd-sub{margin-top:.9cqw;font-size:2.05cqw;line-height:1.3;font-weight:700;color:#a9e9dc;position:relative;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ===== 液晶内の表示切替（ステータス ⇔ 結果ログ） =====
+   液晶ステータス内の「📜 ログ」ボタンを押すと、液晶の中身が結果ログ表示に
+   切り替わる（過去のログが見られる）。「ステータスへ戻る」で戻る。
+   データのリセットボタンはログ表示の下部に置く。液晶を隠すタブ（lcd-tab）や
+   停電の消灯とは独立に働く */
+.lcd-view{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;position:relative;z-index:1}
+.lcd-view[hidden]{display:none}
+.lcd-logbtn{margin-left:1cqw;background:#f5b90a;color:#3a3200;border:none;border-radius:999px;padding:.35cqw 1.9cqw;font-size:2.05cqw;line-height:1.3;font-weight:800;white-space:nowrap;cursor:pointer;font-family:inherit;min-height:0}
+.lcd-logbtn:hover{filter:brightness(1.08)}
+.lcd-logbtn:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.lcd-logview .lcd-logbtn{margin-left:auto}
+.lcd-loglist{flex:1;min-height:0;overflow-y:auto;margin-top:1cqw;padding-right:.6cqw;color:#d8fff6;font-size:1.95cqw;line-height:1.45}
+.lcd-loglist li{border-bottom:1px dashed #7ef0d02b;color:#d8fff6}
+.lcd-loglist .lt{color:#8fe8d8}
+.lcd-loglist .mini{color:#a9e9dc}
+.lcd-resetbtn{margin-top:1cqw;width:100%;border:2px solid #ff8a8a;color:#ffb9b9;background:transparent;border-radius:1.2cqw;padding:.7cqw;font-weight:800;font-size:1.95cqw;line-height:1.3;min-height:0;cursor:pointer;font-family:inherit}
+.lcd-resetbtn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+.reels{--tileH:88px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;position:relative;background:#00000030;border:1px solid #ffffff22;border-radius:16px;padding:8px}
+@media (max-width:560px){.reels{--tileH:64px}}
+.reel{background:#fdfdff;border-radius:10px;overflow:hidden;height:calc(var(--tileH)*3);position:relative;box-shadow:inset 0 0 0 3px #00000018}
+.reel .strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.tile{height:var(--tileH);display:flex;align-items:center;justify-content:center;position:relative;padding:5px}
+.tile img{width:100%;height:100%;max-width:84px;max-height:84px;object-fit:contain;pointer-events:none}
+.tile .emoji{font-size:clamp(38px,10vw,52px);line-height:1}
+.tile.hit::after{content:"";position:absolute;inset:3px;border:4px solid var(--gold);border-radius:10px;box-shadow:0 0 14px #f5b90acc,inset 0 0 10px #f5b90a66;animation:hitpulse .7s ease-in-out infinite alternate}
+@keyframes hitpulse{from{box-shadow:0 0 6px #f5b90a88}to{box-shadow:0 0 18px #f5b90add}}
+/* ===== ベルヒント演出（回転中のみ：ベル以外はシルエット、ベルだけ金色に光る） ===== */
+.tile.bell-dim{background:#23233a2e}
+.tile.bell-dim img{filter:brightness(0);opacity:.34}
+.tile.bell-glow{background:radial-gradient(circle at 50% 50%,#fff3b0 0%,#ffe45e55 55%,transparent 78%);box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 18px #f5b90a99}
+.tile.bell-glow img{animation:bellglow .55s ease-in-out infinite alternate}
+@keyframes bellglow{from{filter:drop-shadow(0 0 3px #f5b90a99) brightness(1.05)}to{filter:drop-shadow(0 0 13px #f5b90a) brightness(1.22)}}
+/* ===== BARヒント演出（回転中のみ：BAR以外はシルエット、BARだけ水色に光る。ベルヒントと対の演出） ===== */
+.tile.bar-dim{background:#23233a2e}
+.tile.bar-dim img{filter:brightness(0);opacity:.34}
+.tile.bar-glow{background:radial-gradient(circle at 50% 50%,#d8fbff 0%,#7ee7f955 55%,transparent 78%);box-shadow:inset 0 0 0 3px var(--cyan),inset 0 0 18px #19c8e899}
+.tile.bar-glow img{animation:barglow .55s ease-in-out infinite alternate}
+@keyframes barglow{from{filter:drop-shadow(0 0 3px #19c8e899) brightness(1.05)}to{filter:drop-shadow(0 0 13px #19c8e8) brightness(1.22)}}
+.bellhint-banner.barhint{color:#aef4ff;border-color:var(--cyan);box-shadow:0 0 18px #19c8e8cc,0 4px 10px #00000088}
+@media (prefers-reduced-motion: reduce){.tile.bar-glow img{animation:none}.bellhint-banner.barhint{animation:none}}
+.bellhint-banner{position:absolute;left:50%;top:1.6%;transform:translateX(-50%);z-index:8;background:#171733;color:#ffd94a;border:2px solid var(--gold);border-radius:999px;padding:5px 18px;font-weight:800;font-size:clamp(13px,3.8cqw,19px);font-family:"M PLUS Rounded 1c",sans-serif;letter-spacing:.04em;white-space:nowrap;box-shadow:0 0 18px #f5b90acc,0 4px 10px #00000088;animation:bellhintpulse .6s ease-in-out infinite alternate;pointer-events:none}
+.bellhint-banner[hidden]{display:none}
+@keyframes bellhintpulse{from{box-shadow:0 0 8px #f5b90a99,0 4px 10px #00000088}to{box-shadow:0 0 24px #f5b90ae6,0 4px 10px #00000088}}
+.reels .midline{position:absolute;left:-4px;right:-4px;top:50%;height:0;border-top:2px dashed #ffffff00;pointer-events:none}
+.blackout{position:absolute;inset:0;background:#000;border-radius:12px;display:none;align-items:center;justify-content:center;font-size:22px;font-weight:800;z-index:5;color:#fff}
+.blackout.show{display:flex}
+/* ===== 筐体ボード画像（通常=slot_board1_lcd／バイト中=slot_board2_lcd。どちらも元の絵は変形なしで、間に新規描画の液晶帯を挟んだ版）＋窓へのリール重ね ===== */
+.title-squid{width:42px;height:42px;object-fit:contain;vertical-align:-9px;margin-right:6px}
+/* ===== 7揃い演出：左上のイカが虹色に光る（筐体左上の白いイカ＋タイトルのイカ） =====
+   筐体の白いイカは筐体画像の一部なので、イカの白い部分だけを切り出したマスク
+   （assets/board-squid-mask.png、筐体画像 1402×1122 の x205-385／y60-245）を
+   同じ位置に重ね、虹色グラデーションをマスクで抜いて光らせる。黒い輪郭と瞳は
+   下の筐体画像のまま残る。7揃いは通常時ならバイト突入で筐体が切り替わるため、
+   発光中はインク切替演出（z-index:20）より上に重ねて最後まで光り続ける
+   （停電動画 z-index:30 よりは下）。
+   バイト中（サーモンラン筐体）は左上に光らせるイカがいないため、代わりに
+   筐体右上（キケン！ステッカーの横）へ魚の白シルエット
+   （assets/board-fish-silhouette.png）を常時表示し、7揃い時はその魚が
+   同じ虹色グラデーションで光る（発光先は JS の celebrateSeven が
+   is-baito の有無で切り替える）。魚の表示枠は筐体画像 1402×1122 の
+   x1054-1201／y100-247 で、筐体の上部パネル内に収まる大きさにしてある。
+   タイトルのイカは hue-rotate で色相を回して虹色にする。どちらも発光は
+   7揃いジングル（約6秒）と同じタイミングで始まり、約6.1秒で止まる（JS側で制御） */
+.board-squid{position:absolute;left:14.62%;top:3.8%;width:12.84%;aspect-ratio:180/185;z-index:25;pointer-events:none;opacity:0;-webkit-mask:url(assets/board-squid-mask.png) center/contain no-repeat;mask:url(assets/board-squid-mask.png) center/contain no-repeat;background:linear-gradient(100deg,#ff3b30,#ff9500,#ffd60a,#32d74b,#0a84ff,#bf5af2,#ff375f,#ff3b30);background-size:220% 100%}
+.board-squid.on{opacity:.92;animation:boardSquidRainbow 1.1s linear infinite}
+.board-fish{position:absolute;left:75.15%;top:6.3%;width:10.5%;aspect-ratio:1/1;z-index:6;pointer-events:none;display:none}
+.machine.is-baito .board-fish{display:block}
+.board-fish-glow{position:absolute;left:75.15%;top:6.3%;width:10.5%;aspect-ratio:1/1;z-index:25;pointer-events:none;opacity:0;-webkit-mask:url(assets/board-fish-silhouette.png) center/contain no-repeat;mask:url(assets/board-fish-silhouette.png) center/contain no-repeat;background:linear-gradient(100deg,#ff3b30,#ff9500,#ffd60a,#32d74b,#0a84ff,#bf5af2,#ff375f,#ff3b30);background-size:220% 100%}
+.board-fish-glow.on{opacity:.92;animation:boardSquidRainbow 1.1s linear infinite}
+/* ===== 筐体上の金イクラランプ＋両下端のアバター（参照画像の配置） =====
+   金イクラランプ：筐体上部の中央、リール窓の上に4つ横並び。所持数ぶんだけ
+   金色に点灯し、残りはグレーのランプに金イクラのシルエット（上部の
+   金イクラ表示と連動して JS の renderStatus が描き直す）。
+   イカアバター（inkling.png）：筐体左下。オカシラ（現在のボスの画像）：
+   筐体右下。両者は同じ大きさ・同じ下端位置で左右対称に置く。
+   オカシラはバイトチャンス／バトル／ボーナス中（ボスが決まっている間）
+   だけ表示し、通常時は隠す。どちらも操作の邪魔をしない（pointer-events:none） */
+.board-eggs{position:absolute;left:50%;top:7%;transform:translateX(-50%);display:flex;gap:1.4cqw;z-index:7;pointer-events:none}
+.board-eggs .lamp{width:6.6cqw;height:6.6cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 38% 32%,#c9ccd4,#8f949e 65%,#6d727c);border:.45cqw solid #00000059;box-shadow:inset 0 0 6px #00000040,0 2px 5px #00000050}
+.board-eggs .lamp img{width:78%;height:78%;object-fit:contain;filter:grayscale(1) brightness(.38) opacity(.7)}
+.board-eggs .lamp.on{background:radial-gradient(circle at 38% 32%,#fff3a0,#ffd21a 60%,#f5a400);box-shadow:inset 0 0 6px #b97e0066,0 0 14px #ffd21a99,0 2px 5px #00000050}
+.board-eggs .lamp.on img{filter:none}
+.board-avatar{position:absolute;bottom:1.6%;width:13.5%;z-index:7;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.board-avatar-squid{left:2.2%}
+.board-avatar-boss{right:2.2%}
+.board-avatar-boss[hidden]{display:none}
+@keyframes boardSquidRainbow{0%{background-position:0% 0;filter:drop-shadow(0 0 6px #ff3b30) drop-shadow(0 0 14px #ff3b30aa)}25%{background-position:55% 0;filter:drop-shadow(0 0 6px #ffd60a) drop-shadow(0 0 14px #ffd60aaa)}50%{background-position:110% 0;filter:drop-shadow(0 0 6px #32d74b) drop-shadow(0 0 14px #32d74baa)}75%{background-position:165% 0;filter:drop-shadow(0 0 6px #0a84ff) drop-shadow(0 0 14px #0a84ffaa)}100%{background-position:220% 0;filter:drop-shadow(0 0 6px #bf5af2) drop-shadow(0 0 14px #bf5af2aa)}}
+.title-squid.rainbow-glow{animation:titleSquidRainbow 1.1s linear infinite}
+@keyframes titleSquidRainbow{0%{filter:hue-rotate(0deg) drop-shadow(0 0 6px #ff3b30) drop-shadow(0 0 13px #ff3b30aa)}25%{filter:hue-rotate(90deg) drop-shadow(0 0 6px #ffd60a) drop-shadow(0 0 13px #ffd60aaa)}50%{filter:hue-rotate(180deg) drop-shadow(0 0 6px #32d74b) drop-shadow(0 0 13px #32d74baa)}75%{filter:hue-rotate(270deg) drop-shadow(0 0 6px #0a84ff) drop-shadow(0 0 13px #0a84ffaa)}100%{filter:hue-rotate(360deg) drop-shadow(0 0 6px #bf5af2) drop-shadow(0 0 13px #bf5af2aa)}}
+.boardwrap{--lever-pull:10.5cqw;position:relative;margin-top:10px;border-radius:16px;overflow:hidden;container-type:inline-size;background:#10101e;box-shadow:0 0 0 1px #ffffff22,0 8px 20px #00000040}
+.boardwrap .boardimg{display:block;width:100%;height:auto}
+.boardwrap .reels{position:absolute;left:var(--wl);top:var(--wt);width:var(--ww);height:var(--wh);margin:0;padding:0;gap:3.1%;grid-template-rows:1fr;background:transparent;border:none;border-radius:8px;--tileH:10.6cqw}
+.boardwrap .reel{height:auto;border-radius:5px;background:linear-gradient(180deg,#d6d6d6,#f7f7f7 28%,#ececec 72%,#c8c8c8);box-shadow:inset 0 0 0 2px #00000022,inset 0 12px 14px #00000012,inset 0 -12px 14px #00000012}
+.boardwrap .blackout{border-radius:6px;font-size:clamp(14px,4.6cqw,22px)}
+/* ===== 筐体切替時のインク演出（バイト突入／終了で背景が切り替わるときだけ、筐体全体に重ねて1回再生） =====
+   GIFの黒背景は透過済みなので、インクが広がる間は下の（まだ切り替わっていない）筐体が透けて見える。
+   インクが全面を覆った最終フレームで数秒止まり、その間に下の筐体を差し替えてから消えるので、
+   消えた瞬間に新しい背景が現れる。pointer-events:none なので、再生中も操作はそのまま効く */
+.board-trans{position:absolute;inset:0;z-index:20;display:none;pointer-events:none}
+.board-trans.show{display:block}
+.board-trans img{display:block;width:100%;height:100%;object-fit:cover}
+/* ===== 停電演出の動画（3つ目のリールが止まった瞬間に筐体全体へ1回だけ再生する。
+   縦横比は崩さず object-fit:cover で筐体・リール窓を覆う。再生中はこの要素が
+   筐体上のタップを受け止め、スピン／止めるボタンも spinning のまま無効になる） ===== */
+.blackout-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:30;display:none}
+.blackout-video.show{display:block}
+/* ===== 停電演出の後半：筐体（スロット画面）の薄暗いフィルター＋レーン（リール窓）の黒／発光 =====
+   停電動画が終わったあと、筐体（.boardwrap）全体に薄暗いフィルターをかけ、3つのレーンを
+   真っ黒にする。フィルターもレーンも筐体の中の絶対配置（position:absolute）で、
+   レーンの位置は JS が筐体に対する割合（％）で置くので、ページをスクロールしても
+   筐体と一緒に動き、ずれることはない（画面全体への fixed 配置はしない）。
+   レーンはフィルターより上に描くので、黒はフィルターに暗くされずそのまま見える。
+   発光は2フェーズ制：最初はレーンが1つずつ順番に光り（左=ピンク→右=緑→真ん中=オレンジ）、
+   その後は外側2本（左・右）と内側1本（真ん中）が1拍ごとに交互（第1フェーズまでの切り替わりは曲の再生開始から8拍ごと）。発光中のレーンは
+   半透明の色＋グローにし、下でゆっくり逆回転している絵柄が透けて見えるようにする
+   （光っていないレーンは不透明な黒のまま絵柄は見えない）。あわせて JS が発光中レーンの
+   リールを少し明るくして、フィルター越しでも絵柄が読み取れるようにする */
+.blackout-dim{position:absolute;inset:0;background:rgba(3,3,10,.58);z-index:40;display:none;pointer-events:none}
+.blackout-dim.show{display:block}
+.lane-shade{position:absolute;background:#000;border-radius:5px;box-shadow:0 0 0 2px #000}
+.lane-shade.glow-pink{background:rgba(255,79,154,.26);box-shadow:0 0 34px 12px rgba(255,79,154,.85),inset 0 0 26px rgba(255,79,154,.55),0 0 0 2px #ff4f9a}
+.lane-shade.glow-green{background:rgba(47,224,122,.26);box-shadow:0 0 34px 12px rgba(47,224,122,.85),inset 0 0 26px rgba(47,224,122,.55),0 0 0 2px #2fe07a}
+.lane-shade.glow-orange{background:rgba(255,139,31,.26);box-shadow:0 0 34px 12px rgba(255,139,31,.85),inset 0 0 26px rgba(255,139,31,.55),0 0 0 2px #ff8b1f}
+/* ===== 停電演出の光の帯（ライブ会場の照明のように、筐体全体を下から上へ弧を描いて繰り返し流れる）。
+   表示は第2フェーズ（交互発光）に入ってからだけ（JS の runBlackoutLaneShow が .show を付け外しする）。
+   帯は楕円形（border-radius:50%）のぼかしたグラデーションで、移動しながら回転が
+   -9度→+9度へ変わることで弧を描く軌道に見える。2本目は半周期ずらして色違いにする ===== */
+.blackout-sweep{position:absolute;inset:0;z-index:41;overflow:hidden;display:none;pointer-events:none}
+.blackout-sweep.show{display:block}
+.blackout-sweep .beam{position:absolute;left:-25%;top:0;width:150%;height:36%;border-radius:50%;background:linear-gradient(180deg,transparent,rgba(255,79,154,.34) 32%,rgba(140,240,255,.55) 50%,rgba(255,214,90,.34) 68%,transparent);filter:blur(7px);mix-blend-mode:screen;opacity:0;animation:blackoutSweep 3.1s ease-in-out infinite}
+.blackout-sweep .beam.b2{animation-delay:1.55s;background:linear-gradient(180deg,transparent,rgba(47,224,122,.30) 32%,rgba(255,255,255,.5) 50%,rgba(255,139,31,.32) 68%,transparent)}
+@keyframes blackoutSweep{0%{transform:translateY(330%) rotate(-9deg);opacity:0}12%{opacity:1}55%{transform:translateY(40%) rotate(0deg);opacity:1}88%{opacity:1}100%{transform:translateY(-135%) rotate(9deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.blackout-sweep .beam{animation:none}}
+/* ===== レバー（筐体イラストから切り出したノブ＋棒。スピン時にイラストごと下がる） =====
+   筐体画像はレバーを消した clean 版を使い、ノブと棒は実測位置に重ねた別画像。
+   引くと棒が付け根（下端）を支点に縮み、ノブが丸いまま同じ距離だけ下がる。 */
+.lever-knob{position:absolute;left:89.44%;top:44.3%;width:8.7%;z-index:5;pointer-events:none;transition:transform .55s cubic-bezier(.3,1.35,.45,1)}
+.lever-rod{position:absolute;left:91.3%;top:51.1%;width:4.28%;z-index:4;pointer-events:none;transform-origin:50% 100%;transition:transform .55s cubic-bezier(.3,1.35,.45,1)}
+.boardwrap.lever-down .lever-knob{transform:translateY(var(--lever-pull));transition:transform .16s ease-in}
+.boardwrap.lever-down .lever-rod{transform:scaleY(.38);transition:transform .16s ease-in}
+/* ===== レバーボタン（筐体画像のレバーの位置に重ねるスピンボタン） ===== */
+.leverbtn{position:absolute;left:86.5%;top:41.8%;width:13%;height:29.8%;z-index:6;background:transparent;border:none;border-radius:14px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.leverbtn .lever-ring{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:64%;aspect-ratio:1;border-radius:50%;border:3px solid var(--yellow);box-shadow:0 0 0 2px #00000059,0 0 16px #f5d90ab3;transition:transform .55s cubic-bezier(.3,1.35,.45,1);animation:leverpulse 1.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes leverpulse{from{box-shadow:0 0 0 2px #00000059,0 0 8px #f5d90a73}to{box-shadow:0 0 0 2px #00000059,0 0 20px #f5d90ae6}}
+.boardwrap.lever-down .leverbtn .lever-ring{transform:translate(-50%,var(--lever-pull));transition:transform .16s ease-in}
+.leverbtn:disabled{cursor:default}
+.leverbtn:disabled .lever-ring{animation:none;border-color:#ffffff59;box-shadow:0 0 0 2px #00000040;opacity:.55}
+.leverbtn:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
+/* ===== 「space で開始」ヒント（レバーの黄色い●が出ている間＝レバーが有効な間だけ、レバーの下に表示する。レバーが無効（回転中など）のときは :disabled で消える） ===== */
+.lever-hint{position:absolute;left:50%;top:calc(100% + .6cqw);transform:translateX(-50%);background:#171733f2;color:var(--yellow);border:2px solid var(--yellow);border-radius:1.2cqw;padding:.5cqw 1.2cqw;font-size:clamp(11px,2.1cqw,20px);font-weight:800;line-height:1.25;text-align:center;font-family:"M PLUS Rounded 1c",sans-serif;box-shadow:0 4px 10px #00000088;pointer-events:none}
+.leverbtn:disabled .lever-hint{display:none}
+/* ===== ベット変更（レバー横の三角パネル＝筐体画像 x1167–1210／y1140–1300付近に重ねた小さな 5／50／500 ボタン。選択中は黄色く光る） ===== */
+.boardbet{position:absolute;left:81.9%;top:72.3%;z-index:7;display:flex;flex-direction:column;gap:.7cqw}
+.boardbet-btn{min-width:5.6cqw;min-height:0;padding:.35cqw .5cqw;border:2px solid #00000070;border-radius:1cqw;background:#171733e6;color:#fff;font-weight:800;font-size:clamp(11px,2cqw,19px);line-height:1.2;font-family:"M PLUS Rounded 1c",sans-serif;cursor:pointer;box-shadow:0 3px 7px #00000070}
+.boardbet-btn[aria-pressed="true"]{background:var(--yellow);color:var(--yellow-ink);border-color:#fff3a0;box-shadow:0 0 12px #f5d90acc,0 3px 7px #00000070}
+.boardbet-btn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+/* ===== ストップボタン（筐体画像内・リール窓の真下に重ねる） ===== */
+.boardwrap .stoprow{position:absolute;left:var(--wl);top:calc(var(--wt) + var(--wh) + 3.5%);width:var(--ww);z-index:6;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.1%;padding:0;justify-items:center;align-items:start}
+.stopbtn{width:12cqw;height:12cqw;min-height:12cqw;border-radius:50%;border:.8cqw solid #ffffff2a;background:radial-gradient(circle at 35% 28%,#3a3a68,#23234d 68%);color:#9fa2cc;padding:4px;font-weight:800;font-size:clamp(15px,3.8cqw,30px);line-height:1.2;font-family:"M PLUS Rounded 1c",sans-serif;letter-spacing:.04em;white-space:pre-line;text-align:center;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #00000066,inset 0 2px 5px #ffffff2e,inset 0 -6px 10px #00000055}
+.stopbtn:disabled{cursor:default;opacity:.8}
+.stopbtn:not(:disabled){background:radial-gradient(circle at 35% 28%,#ff8fab,var(--pink) 55%,#d12a5c);border-color:#ffc2d4;color:#fff;box-shadow:0 6px 0 #a12347,0 0 0 4px #ffffff1f,0 0 18px #f5497d66,inset 0 3px 6px #ffffff59,inset 0 -7px 11px #00000040;opacity:1;cursor:pointer}
+.stopbtn:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 #a12347,0 0 0 4px #ffffff1f,inset 0 3px 6px #ffffff59,inset 0 -4px 8px #00000040}
+.stopbtn:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.stopbtn.stopped{background:radial-gradient(circle at 35% 28%,#5fd98d,#1d9e57 60%,#146c3c);border-color:#a7f3c9;color:#fff;box-shadow:0 2px 0 #0d4d29,0 0 0 4px #ffffff14,inset 0 2px 5px #ffffff40,inset 0 -5px 9px #00000040}
+.resultbox{margin-top:14px;background:#00000030;border:1px solid #ffffff22;border-radius:12px;padding:10px 14px;min-height:64px}
+.resultbox .main{font-weight:800;font-size:17px}
+.resultbox .main.win{color:var(--yellow)}
+.resultbox ul{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:#e8e9ff}
+.resultbox .plain{font-size:14px;color:#cfd2ff}
+.controls{margin-top:14px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+/* ===== 筐体下のコントロール（ベットチップ／スピンボタン／サウンド切替） ===== */
+.betrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.betrow .betlabel{font-weight:800;font-size:14px;color:#cfd2ff}
+.spinbtn{width:100%;border:none;border-radius:14px;padding:15px;font-weight:800;font-size:21px;background:var(--yellow);color:var(--yellow-ink);font-family:"M PLUS Rounded 1c",sans-serif;letter-spacing:.06em;box-shadow:0 5px 0 #b7a400,0 8px 16px rgba(0,0,0,.35);cursor:pointer}
+.spinbtn:not(:disabled):active{transform:translateY(3px);box-shadow:0 2px 0 #b7a400,0 4px 8px rgba(0,0,0,.35)}
+.spinbtn:disabled{opacity:.45;cursor:default;box-shadow:0 5px 0 #b7a400}
+.spinbtn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.soundrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.soundbtn{border:2px solid #00000030;background:var(--navy);color:#fff;border-radius:999px;padding:6px 16px;font-weight:800;font-size:13.5px;min-height:2.25rem;box-shadow:0 4px 12px rgba(23,23,53,.25)}
+@media (prefers-color-scheme: dark){.soundbtn{background:var(--yellow);color:var(--navy)}}
+.soundbtn[aria-pressed="true"]{opacity:.6}
+.soundbtn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+/* ===== BGM（音声ファイル再生。プレイヤー窓は出さない） ===== */
+.bgmbox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.bgmnote{font-size:12.5px;font-weight:700;color:#ffd7d7;background:#6e1420;border:1px solid #ff5d5d;border-radius:10px;padding:7px 12px;text-align:center}
+.bgmnote[hidden]{display:none}
+/* side（右カラムのステータスカード内。リセットは2段階確認） */
+.resetbtn{margin-top:12px;width:100%;border:2px solid var(--danger);color:var(--danger);background:transparent;border-radius:10px;padding:9px;font-weight:800}
+.resetbtn.armed{background:var(--danger);color:#fff}
+/* ===== テスト用パネル（スロットの下。通常の確率には一切触れず、押したときだけ次のスピンに1回効く） ===== */
+.testcard{margin-top:16px;border:2px dashed var(--gold)}
+.testcard h2{color:var(--ink)}
+.test-reserved{margin:10px 0;padding:9px 14px;border-radius:10px;background:var(--navy);color:var(--yellow);font-weight:800;font-size:15px;text-align:center}
+@media (prefers-color-scheme: dark){.test-reserved{background:var(--yellow);color:var(--navy)}}
+.test-reserved[hidden]{display:none}
+.testgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:10px}
+.testbtn{border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:800;font-size:14.5px;line-height:1.35;text-align:left;display:flex;flex-direction:column;gap:2px}
+.testbtn small{font-weight:700;font-size:12px;color:var(--ink2);line-height:1.4}
+.testbtn:not(:disabled):hover{border-color:var(--gold)}
+.testbtn:disabled{opacity:.42;cursor:not-allowed}
+.testbtn.reserved{border-color:var(--gold);background:var(--yellow);color:var(--yellow-ink)}
+.testbtn.reserved small{color:var(--yellow-ink)}
+/* chips & forms */
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:700;min-height:2.25rem}
+.chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on)}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:10px 12px 12px}
+legend{font-weight:800;font-size:14px;padding:0 6px}
+.btn{border:none;border-radius:12px;padding:12px 20px;font-weight:800;font-size:16px;background:var(--navy);color:#fff}
+@media (prefers-color-scheme: dark){.btn{background:var(--yellow);color:var(--navy)}}
+.btn.sub{background:var(--panel2);color:var(--ink);border:2px solid var(--line)}
+.btn.pink{background:var(--pink);color:#fff}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.playerrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.playerrow input{flex:1;min-width:0;font:inherit;padding:9px 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.playerrow .del{border:2px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;width:44px;font-weight:800}
+.results .ritem{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;background:var(--panel2)}
+.results .rname{font-weight:800;font-size:16px}
+.results .rweapon{font-size:17px;font-weight:800;color:var(--ink)}
+.results .rsub{font-size:13px;color:var(--ink2)}
+.rewardline{margin-top:10px;font-weight:800;color:var(--good)}
+.errbox{display:none;background:#fdecec;border:1px solid #f0b4b4;color:#7c1d1d;border-radius:10px;padding:10px 14px;font-size:14px;margin:10px 0}
+@media (prefers-color-scheme: dark){.errbox{background:#3d1622;border-color:#7c2d43;color:#ffb9c6}}
+.errbox.show{display:block}
+details.wcat{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--panel)}
+details.wcat summary{cursor:pointer;font-weight:800;padding:10px 14px;min-height:2.75rem;display:flex;align-items:center;gap:8px}
+details.wcat .wbody{padding:0 12px 12px}
+.mini{font-size:12.5px;color:var(--ink2)}
+table.roles{width:100%;border-collapse:collapse;font-size:14px}
+table.roles th,table.roles td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.roles th{font-size:12.5px;color:var(--ink2)}
+table.roles td.num,table.roles th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.roles img{width:36px;height:36px;object-fit:contain;vertical-align:middle}
+/* ===== 小役一覧カード（ドラクエXI風の 3×3 マス＋倍率 表示。slot_info.png の形） ===== */
+.rolegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.rolecard{background:#1b2342;border:1px solid #333d68;border-radius:12px;padding:10px 11px 9px;color:#eef1ff}
+.rolecard .rhead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:8px}
+.rolecard .rname{font-weight:800;font-size:15px;font-family:"M PLUS Rounded 1c",sans-serif}
+.rolecard .rpay{font-weight:800;font-size:14px;color:#ffd94a;white-space:nowrap}
+.rolecard .rpay.none{color:#9aa5cc;font-size:12px}
+.rolecard .rmasu{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.rolecard .rmasu .cell{aspect-ratio:1;background:#39406b;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:7%}
+.rolecard .rmasu .cell.on{background:#eef2fb}
+.rolecard .rmasu .cell img{width:100%;height:100%;object-fit:contain}
+.rolecard .rnote{margin-top:8px;font-size:11.5px;line-height:1.45;color:#f2b880}
+.rolecard .rprob{margin-top:2px;font-size:11.5px;color:#aebadd}
+.rolegrid-miss{margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.reelcols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:560px){.reelcols{grid-template-columns:1fr}}
+.reelcol{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2)}
+.reelcol h4{margin:0 0 8px;font-size:14px}
+.reelcol ol{list-style:none;margin:0;padding:0}
+.reelcol li{display:flex;align-items:center;gap:8px;padding:2.5px 0;font-size:13.5px}
+.reelcol li .no{color:var(--ink2);width:20px;text-align:right;font-size:12px}
+.reelcol img{width:26px;height:26px;object-fit:contain}
+/* リール配列の画像（BAR入り。左19・中20・右19コマ） */
+.reelimg{display:block;width:min(340px,100%);height:auto;margin:6px auto 14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.prose{font-size:14.5px}
+.prose li{margin-bottom:5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.lcd-aim{animation:none}.lcd-content{transition:none}.lcd-tab{transition:none}.lcd-panel.is-spinning .lcd-live{animation:none}.lcd-hpbar i{transition:none}.tile.hit::after{animation:none}.tile.bell-glow img{animation:none}.bellhint-banner{animation:none}.leverbtn .lever-ring{animation:none}.lever-knob,.lever-rod,.leverbtn .lever-ring{transition:none}.board-squid.on{animation:none;background-position:60% 0;filter:drop-shadow(0 0 6px #ff9500) drop-shadow(0 0 13px #32d74baa)}.board-fish-glow.on{animation:none;background-position:60% 0;filter:drop-shadow(0 0 6px #ff9500) drop-shadow(0 0 13px #32d74baa)}.title-squid.rainbow-glow{animation:none;filter:drop-shadow(0 0 6px #ff9500) drop-shadow(0 0 13px #32d74baa)}}
+</style>
+</head>
+<body>
+<!-- サウンド切替（筐体外・画面左上に固定。効果音／BGMのON/OFF。JS の soundBtn／bgmBtn 配線がそのまま使う） -->
+<div class="soundfixed" role="group" aria-label="サウンド設定">
+  <button class="soundbtn" id="soundBtn" type="button" aria-pressed="false">🔊 効果音 ON</button>
+  <button class="soundbtn" id="bgmBtn" type="button" aria-pressed="false">🎵 BGM ON</button>
+</div>
+<div class="wrap">
+  <header class="top">
+    <h1><img class="title-squid" id="titleSquid" src="assets/squid.png" alt="" />スプラトゥーン スロット</h1><span class="ver">Bot v1.20.2 移植版</span>
+    <p>Discord Bot（v1.20.2）の武器ルーレットとスロットを移植したページです。スロットは基本は目押し式で、止めるボタンを押した瞬間の位置でリールが止まります。ただし通常時・バイト中・バトル中の通常スピンでは、たまに確率で図柄確定になることがあります（仮決め：リプレイ3%・強プラム1.5%・バイトチャンス0.5%＝合計5%）。図柄確定になった回は自動では止まらず、自分で止めるボタンで止めると、その役が揃う位置までリールが滑って止まります。目押しの際はBAR狙いがいいです（各リールに1つだけの大きな絵柄で、チェリーにも隣接しています）。また、スピン開始時にベルヒント（3%）より少し低い2%（仮決め）でBARヒントが発生し、その回は期待値段階ごとに増す弱めのアシスト付きでBARをラインに狙えます（揃えば7確定です）。BARを外しても、50%の確率でクマサンが横一列に移行してバイトチャンスになる救済があります。クマサン（バイトチャンス）だけは天井アシストがあり、通常時にバイトチャンスへ入らないまま199回転回すと、200回転目のスピンでクマサン揃いが確定します（バイトチャンスに入ると数え直しです）。</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="ゲーム切替">
+    <button role="tab" id="tab-slot" aria-selected="true" aria-controls="panel-slot">🎰 スロット</button>
+    <button role="tab" id="tab-roulette" aria-selected="false" aria-controls="panel-roulette">🎲 武器ルーレット</button>
+    <button role="tab" id="tab-info" aria-selected="false" aria-controls="panel-info">📖 ルール・役一覧</button>
+  </nav>
+
+  <!-- ================= SLOT ================= -->
+  <section class="panel on" id="panel-slot" role="tabpanel" aria-labelledby="tab-slot">
+    <div class="layout">
+      <div class="machine" id="machine">
+        <div class="statusline">
+          <span class="pill">🪙 コイン <b id="coinsVal">2500</b></span>
+          <span class="pill">ベット <b id="betVal">5</b></span>
+          <span class="pill" id="modePill">通常時</span>
+          <span class="pill" id="tenjoPill">🐻 天井まで あと 200 回転</span>
+          <span class="pill mode-battle" id="guaranteePill" hidden>⚡ バトル勝利確定 残り 5回</span>
+        </div>
+        <div class="bossbar" id="bossBar">
+          <img id="bossImg" src="assets/boss-yokoduna.png" alt="" />
+          <div style="flex:1;min-width:0">
+            <div class="bname" id="bossName">ヨコヅナ</div>
+            <div class="bsub" id="bossSub"></div>
+            <div class="hpbar" id="hpBar" style="display:none"><i id="hpFill" style="width:100%"></i></div>
+          </div>
+          <img src="assets/squid.png" alt="" style="width:46px;height:46px;object-fit:contain" />
+        </div>
+        <div class="boardwrap">
+          <img class="boardimg" id="boardImg" src="assets/slot_board1_lcd.jpg" alt="スプラトゥーンのスロット筐体" />
+          <!-- 液晶画面（筐体画像に挟んだ液晶帯＝受け枠の内側に埋め込み。表示は JS の updateLcd が状態と連動して描き直す） -->
+          <div class="lcd-panel lcd-hidden" id="lcdPanel" aria-label="液晶画面">
+            <div class="lcd-screen">
+              <!-- 狙いイラスト（ベルヒント／BARヒントの回だけ表示。白い枠の中に狙う図柄を重ねる。情報タブ＝中身と出し入れタブより下のレイヤーに置く） -->
+              <div class="lcd-aim" id="lcdAim" hidden aria-hidden="true">
+                <div class="lcd-aim-frame">
+                  <img class="lcd-aim-bg" src="assets/aim-hint.webp" alt="" />
+                  <img class="lcd-aim-sym" id="lcdAimSym" src="assets/sym-sitirin.png" alt="" />
+                </div>
+              </div>
+              <div class="lcd-content">
+                <!-- ステータス表示（通常の液晶の中身。「📜 ログ」ボタンで結果ログ表示へ切り替わる） -->
+                <div class="lcd-view" id="lcdStatusView">
+                  <div class="lcd-head"><span class="lcd-live" aria-hidden="true"></span><span class="lcd-title">SLOT STATUS</span><span class="lcd-mode" id="lcdMode">通常時</span><button class="lcd-logbtn" id="lcdLogBtn" type="button">📜 ログ</button></div>
+                  <div class="lcd-grid">
+                    <div class="lcd-cell"><span class="lcd-label">コイン</span><span class="lcd-value" id="lcdCoins">2500</span></div>
+                    <div class="lcd-cell"><span class="lcd-label">ベット</span><span class="lcd-value" id="lcdBet">5</span></div>
+                    <div class="lcd-cell lcd-cell-role"><span class="lcd-label">今の役</span><span class="lcd-value lcd-role" id="lcdRole">—</span></div>
+                    <div class="lcd-cell"><span class="lcd-label">配当</span><span class="lcd-value" id="lcdPayout">—</span></div>
+                    <div class="lcd-cell"><span class="lcd-label">バイト残り</span><span class="lcd-value" id="lcdBaito">—</span></div>
+                    <div class="lcd-cell lcd-cell-boss"><span class="lcd-label"><span id="lcdBossName">オカシラ</span>の体力</span><span class="lcd-value" id="lcdBossHp">—</span><span class="lcd-hpbar" aria-hidden="true"><i id="lcdHpFill"></i></span></div>
+                  </div>
+                  <div class="lcd-sub" id="lcdSub">レバーでスタート</div>
+                </div>
+                <!-- 結果ログ表示（液晶内。「ステータスへ戻る」で戻る。データのリセットボタンもこの下部に置く） -->
+                <div class="lcd-view lcd-logview" id="lcdLogView" hidden>
+                  <div class="lcd-head"><span class="lcd-live" aria-hidden="true"></span><span class="lcd-title">結果ログ</span><button class="lcd-logbtn" id="lcdBackBtn" type="button">ステータスへ戻る</button></div>
+                  <ul class="loglist lcd-loglist" id="logList"><li class="mini">まだ回していません。</li></ul>
+                  <button class="lcd-resetbtn" id="resetBtn" type="button">データをリセット（コイン2500・初期状態）</button>
+                </div>
+              </div>
+              <!-- 液晶内の情報の表示／非表示タブ（液晶画面の内側・右端に表示。文字表記なし・矢印だけ。初期状態は閉じた状態＝幅広の「＜」で、押すと中身が引き出される。見えているときは細い「＞」＝押すと隠れて液晶は真っ暗になる（ベル／BARヒント中は狙いイラストが下のレイヤーに出る） -->
+              <button class="lcd-tab" id="lcdTab" type="button" aria-expanded="false" aria-controls="lcdPanel" aria-label="液晶の情報を表示する"><span aria-hidden="true">＜</span></button>
+            </div>
+          </div>
+          <div class="board-squid" id="boardSquid" aria-hidden="true"></div>
+          <img class="board-fish" id="boardFish" src="assets/board-fish-silhouette.png" alt="" aria-hidden="true" />
+          <div class="board-fish-glow" id="boardFishGlow" aria-hidden="true"></div>
+          <div class="board-eggs" id="boardEggs" aria-hidden="true"></div>
+          <img class="board-avatar board-avatar-squid" src="assets/inkling.png" alt="" aria-hidden="true" />
+          <img class="board-avatar board-avatar-boss" id="boardBossAvatar" src="assets/boss-yokoduna.png" alt="" aria-hidden="true" hidden />
+          <div class="bellhint-banner" id="bellHintBanner" hidden role="status">🔔 ベルを狙え！</div>
+          <div class="bellhint-banner barhint" id="barHintBanner" hidden role="status">🎯 BARを狙え！</div>
+          <div class="reels" id="reels">
+            <div class="blackout" id="blackout">🌑 停電…！</div>
+            <div class="reel" data-reel="0"><div class="strip"></div></div>
+            <div class="reel" data-reel="1"><div class="strip"></div></div>
+            <div class="reel" data-reel="2"><div class="strip"></div></div>
+          </div>
+          <div class="lever-asm" aria-hidden="true"><img class="lever-rod" id="leverRodImg" src="assets/lever_rod1.png" alt="" /><img class="lever-knob" id="leverKnobImg" src="assets/lever_knob1.png" alt="" /></div>
+          <button class="leverbtn" id="leverBtn" type="button" aria-label="レバーでスロットを回す（スペースキーでも開始）"><span class="lever-ring" aria-hidden="true"></span><span class="lever-hint" aria-hidden="true">space<br />で開始</span></button>
+          <!-- ベット変更（レバー横の三角パネルに重ねた小さな 5／50／500 ボタン。ボタンは JS が CFG.betOptions から作る） -->
+          <div class="boardbet" id="boardBet" role="group" aria-label="ベット額（レバー横の三角部分）"></div>
+          <div class="stoprow" role="group" aria-label="リールを止める">
+          <button class="stopbtn" id="stopBtn0" data-reel="0" disabled aria-label="左リールを止める（Dキー）">D</button>
+          <button class="stopbtn" id="stopBtn1" data-reel="1" disabled aria-label="中リールを止める（Fキー）">F</button>
+          <button class="stopbtn" id="stopBtn2" data-reel="2" disabled aria-label="右リールを止める（Jキー）">J</button>
+        </div>
+          <div class="board-trans" id="boardTrans" aria-hidden="true"><img id="boardTransImg" alt="" /></div>
+          <video class="blackout-video" id="blackoutVideo" src="assets/blackout-effect.mp4" preload="auto" playsinline aria-hidden="true"></video>
+          <div class="blackout-dim" id="blackoutDim" aria-hidden="true"><div class="lane-shade" data-lane="0"></div><div class="lane-shade" data-lane="1"></div><div class="lane-shade" data-lane="2"></div></div>
+          <div class="blackout-sweep" id="blackoutSweep" aria-hidden="true"><div class="beam"></div><div class="beam b2"></div></div>
+        </div>
+        <div class="resultbox" id="resultBox" aria-live="polite">
+          <div class="plain">レバー（またはスペースキー）でスピンを始めてください。遊び方やBGMなどの説明は「📖 ルール・役一覧」タブにあります。</div>
+        </div>
+        <div class="controls">
+          <!-- 筐体下のスピンボタン・ベットチップ・効果音/BGMボタンは刷新で廃止：
+               スピンはレバー（とスペースキー）のみ、ベットはレバー横の三角パネルの
+               5／50／500、効果音／BGMは画面左上に固定したボタンで切り替える。
+               ここには BGM の音声要素と再生エラー表示だけを残す
+               （BGMなどの説明文は「ルール・役一覧」タブへ移動した） -->
+          <div class="bgmbox">
+            <audio id="bgmAudio" src="assets/splattack.mp3" loop preload="auto"></audio>
+            <audio id="baitoBgmAudio" src="assets/baito-bgm.mp3" loop preload="auto"></audio>
+            <audio id="bossBgmAudio" src="assets/okashira-bgm.mp3" loop preload="auto"></audio>
+            <audio id="blackoutBgmAudio" src="assets/blackout-bgm.mp3" preload="auto"></audio>
+            <div class="bgmnote" id="bgmNote" hidden role="status">⚠️ BGMを再生できませんでした（音声ファイルの読み込みに失敗した可能性があります）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 右カラム（ステータス／結果ログ）と情報タブは刷新で廃止 =====
+           ゲーム画面外の情報・ログは置かず、結果ログは液晶ステータス内の
+           「📜 ログ」ボタンから液晶内で見る（リセットボタンもログ表示の下部）。
+           ステータス相当の数値は筐体上の表示（コイン／ベットのピル・液晶）で確認できる -->
+    </div>
+
+    <!-- ===== テスト用パネル（通常の確率は変えない。押したときだけ次のスピンに1回だけ効く） ===== -->
+    <div class="card testcard"><div class="pad">
+      <h2>🧪 テスト用</h2>
+      <div class="test-reserved" id="testReserved" hidden role="status"></div>
+      <div class="testgrid">
+        <button class="testbtn" id="testKumasanBtn" type="button">🐻 クマサン確定<small>次のスピンでクマサン揃い確定（バイトチャンス突入）。通常時のみ有効</small></button>
+        <button class="testbtn" id="testBlackoutBtn" type="button">🌑 停電演出<small>次のスピンが停電スピン（目押しで止めると停電動画→真っ黒（約3秒無音）＆レーン発光（ゆっくり逆回転）→約19.6秒後に通常回転へ戻り、自分で止めて金7クロス確定。バイトは金イクラMAX・期待値 金 から開始＋オカシラバトル5回勝利確定を付与）</small></button>
+        <button class="testbtn" id="testSevenBtn" type="button">7️⃣ 7揃い確定<small>次のスピンで7揃い確定（自分で止めると7に滑って揃います）</small></button>
+        <button class="testbtn" id="testBellHintBtn" type="button">🔔 ベルヒント確定<small>次のスピンでベルヒント（通常3%のやつ）を発生させる</small></button>
+        <button class="testbtn" id="testBarHintBtn" type="button">🎯 BARヒント確定<small>次のスピンでBARヒント（通常2%のやつ）を発生させる。その回は期待値段階に応じた弱めのアシスト付きでBARをラインに狙い、揃えば7確定。外しても50%でクマサン横一列に移行する救済あり（通常時はバイト突入）</small></button>
+        <button class="testbtn" id="testBattleWinBtn" type="button">👹 オカシラ勝利<small>オカシラバトル中に押すと、次のバトルスピンで撃破確定</small></button>
+        <button class="testbtn" id="testBattleLoseBtn" type="button">👹 オカシラ敗北<small>オカシラバトル中に押すと、次のバトルスピンで敗北確定</small></button>
+        <button class="testbtn" id="testGoBattleBtn" type="button">⏩ バトルへ進む（テスト）<small>バイトチャンスの残り回転を飛ばして、すぐオカシラバトルを開始する（予約ではなく即時）</small></button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ================= ROULETTE ================= -->
+  <section class="panel" id="panel-roulette" role="tabpanel" aria-labelledby="tab-roulette">
+    <div class="layout">
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="card"><div class="pad">
+          <h2>参加者（/start・/set player 相当）</h2>
+          <div id="playerList"></div>
+          <button class="btn sub" id="addPlayerBtn">＋ 参加者を追加</button>
+          <p class="mini">最大8人。抽選は全員に被りなしで割り当てます（Bot の <code>assign_weapons</code> と同じ探索方法）。</p>
+        </div></div>
+        <div class="card"><div class="pad">
+          <h2>抽選条件（/play_custom 相当）</h2>
+          <p class="mini">各項目は複数選択可。未選択＝指定なし（全対象）。条件は「武器種 AND サブ AND スペシャル」で絞り込みます。</p>
+          <div id="filterBox"></div>
+          <div class="btnrow">
+            <button class="btn sub" id="filterResetBtn">条件をリセット（/play_reset）</button>
+          </div>
+          <h3>オプション</h3>
+          <div class="chips">
+            <button class="chip" id="gearToggle" aria-pressed="false">🎽 /play でギアも一緒に抽選する</button>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="playBtn">🎲 武器を抽選する（/play）</button>
+            <button class="btn pink" id="gearBtn">🎽 ギアだけ抽選（/gear）</button>
+          </div>
+          <div class="errbox" id="rouletteErr"></div>
+          <p class="mini">/play・/gear を回すと、参加者全員にスロット用コインが 100〜500 ランダムでもらえます（スロット残高と連動）。</p>
+        </div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="card"><div class="pad results">
+          <h2>抽選結果</h2>
+          <div id="rouletteResult"><p class="mini">まだ抽選していません。「武器を抽選する」を押してください。</p></div>
+        </div></div>
+        <div class="card"><div class="pad">
+          <h2>対象武器の編集（/weapon edit 相当）</h2>
+          <p class="mini">プレイヤーごとに、抽選対象にする武器を選べます。オフにした武器はその人の抽選に出ません。</p>
+          <div class="chips" id="editPlayerChips" style="margin-bottom:10px"></div>
+          <div id="weaponEditor"></div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INFO ================= -->
+  <section class="panel" id="panel-info" role="tabpanel" aria-labelledby="tab-info">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card"><div class="pad prose">
+        <h2>遊び方・ルール（Bot v1.20.2）</h2>
+        <ul>
+          <li><b>操作方法</b>：スピンは筐体右側のレバー（黄色い丸の位置）を押して回します。ベットはレバー横の三角部分にある 5／50／500 の表示を押して変更できます（PCでは ↑／↓ キーでも切り替えられます）。</li>
+          <li><b>スロット</b>：コインを賭けて3×3スロットを回します。ベットは 5 / 50 / 500 の3段階。横・斜めのラインと、チェリーやベルなどの特殊な並びで役が決まります（縦のラインはありません）。<b>このSpaceは基本は目押し式</b>：リールは高速で上から下へ回り続け、各リールの丸ボタンを押した瞬間の位置でそのまま止まります。押す順番は自由で、2分経つと自動で止まります。<b>たまに確率で図柄確定</b>：通常時・バイト中・バトル中の通常スピン開始時に図柄確定抽選を1回行い、<b>リプレイ確定 3%／強プラム確定（上段揃い）1.5%／バイトチャンス確定 0.5%（合計5%・いずれも仮決め）</b>のいずれかに当たると、その回は図柄確定になり、自分で止めるボタンで止めると、その役だけが成立する停止位置までリールが滑って揃います（図柄確定の対象は結果表示で分かります）。当たらなければ純粋な目押しです。バイト中・バトル中は絵柄が置き換わるため、図柄確定の対象も リプレイ→シャケ揃い／強プラム→ドスコイ揃い／バイトチャンス→キンシャケ揃い に対応します（バイト中なら金イクラドロップ抽選、バトル中ならその役でダメージ判定になります。そのためバトル中も図柄確定が当たればその役でダメージが入ります）。そのため確率は Discord 版とは異なります（オカシラ撃破のボーナススピンも7揃い確定で、自分で止めると7揃いに滑って止まります。図柄確定抽選の対象外です）。<b>ベルヒント</b>：通常時・バイト中・バトル中のスピン開始時に <b>3%</b> で発生し、そのスピンだけ「🔔 ベルを狙え！」と表示されて図柄確定抽選は行われません。あわせて液晶画面にも、白い枠にベルの図柄が入った「狙え！」イラストが右から高速で滑り込んで表示されます（図柄は白い枠に合わせて小さく傾けて表示されます。液晶の情報タブを開いている間は、情報がイラストの上に重なります）。回転中はベル以外の絵柄が暗いシルエットになり、ベルだけが通常表示で金色に光るので、目押しでベルを狙います（バイト中・バトル中はベルにあたるテッキュウが光ります）。止めたリールはシルエットが消えて実際の絵柄が表示され、最終的な盤面と役判定は通常通りです。次のスピンでは改めて3%で抽選し直します（ボーナススピンは対象外）。通常のリールの回転速度は24コマ／秒で、ベルヒントの回だけ約20.1コマ／秒に落ちます。<b>BARヒント</b>：通常時・バイト中・バトル中のスピン開始時に <b>2%</b>（仮決め・ベルヒントの3%より少し低確率）で発生し、そのスピンだけ「🎯 BARを狙え！」と表示されて図柄確定抽選は行われません（ベルヒントとは重なりません）。あわせて液晶画面にも、白い枠にBARの図柄が入った「狙え！」イラストが右から高速で滑り込んで表示されます（図柄は白い枠に合わせて小さく傾けて表示されます。液晶の情報タブを開いている間は、情報がイラストの上に重なります）。回転中はBAR以外の絵柄が暗いシルエットになり、BARだけが通常表示で水色に光るので、目押しでBARを<b>ライン</b>に狙います（BARはバイト中・バトル中もBARのまま表示されます）。その回だけ、期待値段階ごとに増す<b>弱めのアシスト</b>が効きます：止めるボタンを押したとき（2分の自動停止のときも同じ）、そのリールでBARがライン上に来る最も近い位置までの距離が段階の上限以内なら、その位置まで滑って止まります（<b>白＝無補正（滑りなし）／青＝最大1コマ／緑＝最大2コマ／赤＝最大3コマ／金＝最大4コマ</b>）。上限を超えている場合は補正されず、押した位置でそのまま止まります。<b>BARが5ライン（上段・中段・下段・斜め2本）のどれかに揃うと、そのスピンは7揃い確定として扱います</b>（ベルと同じく全ライン成立です。配当・バイトチャンス突入・オカシラバトル中の扱いも7揃いと同じで、BAR自体に配当はありません）。<b>BARを外したときの救済</b>：BARヒントの回にBARがラインに揃わなかった場合、<b>50%</b>の確率でクマサンが横一列（上段・中段・下段のどれか）に移行し、そのままバイトチャンスとして判定されます（通常時はバイトチャンス突入、バイト中はキンシャケ横一列で金イクラドロップ抽選、オカシラバトル中はバイトチャンス役としてダメージ判定）。止めた盤面ですでにクマサンが横一列に揃っていた場合は、自然な成立として救済抽選は行いません。回転速度はベルヒント（約20.1コマ／秒）より約5%速い約21.1コマ／秒に落ちます。<b>目押しの際はBAR狙いがおすすめ</b>です：BARは各リールに1つだけの大きな絵柄で狙いやすく、左リールではチェリーの真上、中リールでは2つのチェリーの間、右リールではチェリーの真下にあるため、BARを中段に合わせると左リールは弱チェリーの形（中段BAR＋下段チェリー）になり、チェリー系の役にも近づきます。</li>
+          <li><b>キーボード操作</b>（PC）：<b>スペースキー</b>でスピン開始、<b>D</b>＝左・<b>F</b>＝中・<b>J</b>＝右のリールを止められます（レバー／止めるボタンと同じ操作です。止めるボタンには対応するキーの文字 D／F／J が表示されています）。また、<b>↑</b>／<b>↓</b> キーでベットを切り替えられます（↑で 5→50→500 の順に上がり、↓で逆に下がります。端まで行くと反対側へ回ります）。</li>
+          <li><b>7揃いの演出</b>：7／金7が揃うと、筐体左上の白いイカ（タイトルのイカも）が約6秒間虹色に光り、専用ジングルが鳴ります（ジングルは効果音のON／OFFに従います）。ジングルが鳴り終わるまでは音楽（BGM）が止まり、バイトチャンスへの突入もジングル終了後になります（効果音OFFのときはジングルが鳴らないため、待ち時間なしでそのまま進みます）。また、場面が切り替わるときは音楽がいったん止まり、次の曲は次にレバーを引いてスピンを始めるまで流れません。</li>
+          <li><b>バイトチャンス</b>：クマサンがどのラインに揃っても突入（20回転）。絵柄がシャケたちに変わり、7・金7以外の配当が2倍。キンシャケ揃いで確率で金イクラをドロップします。バイト中は筐体の絵もサーモンラン仕様に切り替わります。<b>クマサン天井アシスト</b>：通常時のスピンでバイトチャンスに入らなかった回転を数え、<b>199回連続で入らなかった場合、200回転目のスピンはクマサン揃い確定</b>になります（図柄確定と同じく、自分で止めるとクマサン揃いに滑って止まります）。数え方は通常時のスピンだけで、バイトチャンスに入ると（クマサン揃い・7揃い・金7変化・金イクラ4個のベル・停電・BARヒントの7確定・BARヒントを外したときの救済（50%でクマサン横一列）など、入り方を問いません）0に数え直しになります。バイト中・オカシラバトル中・ボーナススピンは数えません。停電やテスト予約がある回はそちらが優先され、天井は次の通常スピンに持ち越されます。残り回転は筐体上の「🐻 天井まで あと ○ 回転」の表示で確認できます。</li>
+          <li><b>金イクラ</b>：ベルの倍率が1個につき2倍（3→6→12→24→48倍）。<b>4個持っているときにベルが揃うと、配当のあとバイトチャンスに突入して金イクラが消えます</b>（v1.20.2の仕様。それ以外では消えません）。</li>
+          <li><b>オカシラバトル</b>：バイト20回転のあと、5回転＋金イクラ1個につき+1回転（コイン消費なし）。ダメージ＝役の通常時倍率＋期待値段階（白+0・青+1・緑+2・赤+3・金+4）。ヨコヅナは体力7、タツは体力10（弱点：チェリー）、ジョーは体力10（弱点：プラム）で、弱点は2倍ダメージ。倒せば次のスピンが7揃い確定のボーナススピン（40倍）。バトル中に7が揃うとバイトチャンスへ移行します。終了時に期待値は白に戻ります（金イクラは残ります）。</li>
+          <li><b>期待値段階</b>（白・青・緑・赤・金の5段階）：通常時は強プラム・弱チャンスで+1、強チャンスで+2します（通常時のバイト突入は、確率で図柄確定したバイトチャンス0.5%（仮決め）か、目押しで揃えたときなどに起こります）。50回転ごとに-1（下限は白）。バイト中は強プラム・弱チャンス30%、強チャンス70%で+1し、金イクラのドロップ率が 20%→30%→40%→55%→70% に上がります。バトル中も同じ確率で+1、リプレイ70%で-1し、段階はバトルのダメージに +0〜+4 で加算されます。</li>
+          <li><b>金7</b>：7揃いの25%で金7に変化し、60倍＋確定バイトチャンス。さらに 1/10000 の確率で<b>停電</b>が発生します。停電スピンは図柄確定抽選なしの目押し式で、3つ目のリールが止まった瞬間に停電動画（白いフラッシュ→紫の光線→暗転）が流れ、終わると筐体全体に薄暗いフィルターがかかって筐体が真っ黒になり、約3秒の無音・真っ黒を挟んで停電専用の曲が流れ始めます。演出は曲の再生開始から8拍ごとに切り替わります。最初の8拍は真っ黒のままで、8拍目からまずレーンが1つずつ順番に光り（左＝ピンク→右＝緑→真ん中＝オレンジ、各8拍）、その後は外側2レーン（左・右）と内側レーン（真ん中）が1拍ごとに交互に光ります（入れ替わりは8回＝4往復）。発光中は3リールともゆっくり逆回転して、光っているレーンだけ絵柄が見えます。曲が流れ始めて40拍目（約16.6秒）にフィルターが外れて通常回転に戻り、止めるボタンが押せるようになります。3つのボタンを自分で押すと各リールがクロスの位置に吸い寄せて止まり、金7がクロス（✕型＝斜め2ライン）に確定で揃います（2分押さなければ自動停止。60倍＋確定バイトチャンス）。停電演出のあいだ（3つ目のリールが止まってから金7揃いが決まるまで）は、筐体上の液晶画面が消灯します。さらに、レーン発光が交互発光（第2フェーズ）に入ってからは、ライブ会場の照明のような光の帯が筐体全体を下から上へ弧を描いて繰り返し流れます（第1フェーズまでは流れません）。停電演出が出た場合、バイトチャンスは金イクラMAX（4個）・期待値 金 の状態から始まります。さらに、<b>停電の金7揃いの場合のみ、オカシラバトル5回勝利確定が付与されます</b>（付与された回数ぶん、これからのオカシラバトルは最初のバトルスピンで必ず撃破できます。残り回数は筐体上の「⚡ バトル勝利確定 残り ○回」表示で確認できます。停電でない金7＝7揃いからの金7変化には付きません）。</li>
+          <li><b>武器ルーレット</b>：/play・/gear を回すたびに、参加者全員へスロット用コイン 100〜500 が付与されます。コインが足りなくなったらルーレットで稼げます。</li>
+          <li>このページのセーブは Discord 版とは別で、開始コインは 2500 です。ページを閉じるとリセットされます。</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="pad prose">
+        <h2>効果音・BGM</h2>
+        <p>BGM：「Splattack!」（Splatoon メインテーマ）／ 最初のスピンで流れ始め、リールが止まっても止まらずループ再生します。バイトチャンス中は専用BGMに切り替わり、バイトが終わると「Splattack!」が止めた位置から再開します。オカシラバトル中はバトル専用BGMに切り替わります（切り替えるときは必ず前の曲を止めてから次の曲を流します）。スロットを15秒間操作しないと、そのときのBGMが一時停止し、次の操作で止めた位置から再開します。停電演出のあいだ（3つ目のリールが止まってから金7揃いが決まるまで）は、そのときのBGMが一時停止します（再生位置は保持）。停電動画が終わってから約3秒の無音・真っ黒を挟んで、停電専用の曲が頭から流れ（BGM OFFのときは流れません）、金7揃いでバイトに入るとバイト曲が頭から流れます。7／金7が揃ったときは、専用ジングル（約6秒）が鳴り終わるまでBGMが一時停止し、バイトチャンスへの突入（筐体・表示・曲の切り替え）もジングル終了後になります。また、場面が切り替わるとき（バイト突入・バトル敗北で通常へ戻るときなど）は音楽がいったん止まり、次の曲は次にレバーを引いてスピンを始めるまで流れません。</p>
+        <ul>
+          <li><b>効果音</b>：回転が始まるときと、リールを止めるボタンを押すたび（自動停止のときも）に鳴ります。画面左上の「効果音」ボタンで ON／OFF できます。</li>
+          <li><b>BGMの切り替え</b>：バイトチャンスに入ると Splattack! は一時停止（位置は保持）してバイト専用BGMが頭からループ再生され、バイトが終わるとバイト曲を止めてから Splattack! が止めた位置から再開します。バイトからオカシラバトルへ移るときはバイト曲を止めてからバトル専用BGMを頭から流し、バトルからバイトへ再突入するときはバトル曲を止めてからバイト曲を頭から流します。どの切り替えでも前の曲と次の曲が重なることはありません。場面が切り替わるとき（バイト突入・バトル敗北で通常へ戻るときなど）は音楽がいったん止まり、次の曲は次にレバーを引いてスピンを始めるまで流れません（バトル曲だけは、バトルスピンを始めるレバー操作自体が切り替えの合図なので、そのスピン開始時に頭から流れます）。7／金7が揃ったときは、専用ジングルが鳴り終わるまで音楽が止まり、バイトチャンスへの突入もジングル終了後になります（効果音OFFでジングルが鳴らないときは、待ち時間なしでそのまま進みます）。「BGM」ボタンで効果音とは別に ON／OFF でき、バイト中・バトル中の曲にも効きます。</li>
+          <li><b>停電演出のあいだはBGMが一時停止します</b>：停電スピンの3つ目のリールが止まって停電動画（軽減モーション時は静止表示）が始まるときから、金7揃いが決まるまで、そのとき流れている曲（通常曲／バイト曲／バトル曲のいずれか）を再生位置を保持したまま一時停止します（リールが回っているあいだは止めません。停電動画自体の音声はそのまま流れます）。動画が終わってから約3秒の無音・真っ黒を挟んで、代わりに停電専用の曲が頭から流れます（BGMがOFFのときは流れず、レーン発光のタイミングだけ同じスケジュールで進みます）。金7揃いでバイトチャンスに入ると、停電曲を止めてから、止めていた曲と重ねずにバイト曲を頭から流します（バイト中に停電が起きてバイトが続く場合もバイト曲を頭から流し直します）。BGMがOFFのときは演出のあいだも終わったあとも流れません。</li>
+          <li><b>無操作15秒でBGMは一時停止します</b>：レバー・止めるボタン・ベット変更などの操作が15秒間ないと、そのとき流れている曲が再生位置を保持したまま止まり、次にスロットを操作したとき（次のスピン開始時）に止めた位置から再開します。操作があるたびに15秒は数え直しになり、リール回転中も数え続けます（BGMがOFFのときは何もしません。効果音は対象外です）。</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="pad prose">
+        <h2>テスト用パネルについて</h2>
+        <p>スロット画面の下にあるテスト用パネルです。通常の確率は変わりません。ボタンを押すと<b>次のスピンにだけ1回</b>効いて、使ったら予約は消えます。強制されるスピンも図柄確定として、自分で止めるボタンで止めるとその図柄に滑って揃います（ベルヒント確定はベルヒントが発生するだけで、その回は今まで通り目押しでベルを狙います。BARヒント確定も同様にBARヒントが発生するだけで、その回は弱めのアシスト付きの目押しでBARをラインに狙います（揃えば7確定、外せば50%でクマサン横一列に移行する救済あり）。停電演出は目押し式の停電スピンになり、3つ目を止めると停電動画→真っ黒（約3秒無音）＆レーン発光（ゆっくり逆回転）→約19.6秒後に通常回転へ戻って自分で止めて金7クロス確定の流れになります）。ベットのコイン消費は通常のスピンと同じです。リセットすると予約も消えます。</p>
+      </div></div>
+      <div class="card"><div class="pad">
+        <h2>役と配当（/slot_info 相当）</h2>
+        <p class="mini">3×3のマスに、この形で並ぶと成立します（倍率は1回あたり）。確率は、リールをランダムな位置で止めた場合の理論値です（リール配列の全組合せ 19×20×19＝7220 通りを数えたもの）。目押しで狙えばこの確率より揃いやすくなります。チェリー系の4役はドラクエXIの小役一覧を参考に、チェリーとBARの組み合わせの並びに組み替えました（BAR単体では役になりません。ただしBARヒントの回にBARがラインに揃ったときだけ、7揃い確定として扱います）。これとは別に、通常時・バイト中・バトル中の通常スピンでは、たまに確率で図柄確定（リプレイ3%・強プラム1.5%・バイトチャンス0.5%＝合計5%・仮決め）があり、当たった回は自分で止めるとその役に滑って揃います。基本は目押しです。</p>
+        <div class="rolegrid" id="roleGrid"></div>
+        <p class="rolegrid-miss" id="roleMiss"></p>
+      </div></div>
+      <div class="card"><div class="pad">
+        <h2>リール配列（/slot_reel 相当）</h2>
+        <p class="mini">上から下へ回ります。一番下の次は一番上につながります。左19コマ・中20コマ・右19コマ。BARはチェリー系の役（弱・強・三連・中段チェリー）の並びの一部として使う絵柄で、BARだけが揃っても役にはならず配当もありません。目押しの際はBAR狙いがおすすめです：BARは各リールに1つだけで大きくて狙いやすく、チェリーに隣接している（左＝チェリーの上／中＝チェリーの間／右＝チェリーの下）ので、BARを中段に合わせると左リールは弱チェリーの形になり、チェリー系の役にも近づきます。BARヒント（2%・仮決め）の回にBARがラインに揃うと、7揃い確定になります。</p>
+        <img class="reelimg" src="assets/slot-reel-bar.png" alt="リール配列の画像（BAR入り：左リール19コマ・中リール20コマ・右リール19コマ。BARは左9番目・中10番目・右9番目）" loading="lazy" />
+        <div class="reelcols" id="reelCols"></div>
+      </div></div>
+      <p class="mini">Discord Bot「スプラトゥーン武器ルーレットBot」v1.20.2（slot_config.json / slot_game.py / bot.py）の移植版です。スロットは基本は目押し式で、止まった位置の3×3盤面を Bot の役判定（match_roles）と同じルールで判定します。たまに確率で図柄確定（合計5%・仮決め）になる回は自分で止めるとその役に滑って止まるため、確率は Discord 版と異なります。チェリー系の4役だけは Space 独自仕様で、ドラクエXIの小役一覧を参考にチェリーとBARの組み合わせの並びに組み替えてあります（Discord版とは並びが異なります）。</p>
+    </div>
+  </section>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   スロット設定（slot_config.json v1.20.2 をそのまま移植）
+   ============================================================ */
+var CFG = {
+  startCoins: 2500,
+  betOptions: [5, 50, 500],
+  rouletteReward: [100, 500],
+  missWeight: 4795,
+  /* BAR（bar）は追加絵柄：左＝チェリーの上／中＝9・10番目のチェリーの間／
+     右＝チェリーの下 に1コマずつ挿入してリールを長くした（左19・中20・右19コマ）。
+     BAR自体に役は無く、BARがラインに揃っても配当はない。ただしチェリー系4役
+     （弱・強・三連・中段）はドラクエXI参考でチェリーとBARの組み合わせの並びに
+     組み替えてあり、その並びの一部としてだけ使う */
+  reels: [
+    ["yako","arome","yako","arome","kumasan","hotax","yako","arome","bar","krages","yako","arome","hotax","yako","arome","seven","sitirin","seven","sitirin"],
+    ["yako","krages","arome","yako","kumasan","hotax","arome","yako","krages","bar","krages","arome","yako","hotax","arome","yako","sitirin","seven","sitirin","arome"],
+    ["arome","yako","arome","hotax","kumasan","yako","arome","krages","bar","yako","arome","hotax","yako","arome","sitirin","seven","sitirin","seven","yako"]
+  ]
+};
+var SYMBOLS = {
+  arome:  {label:"リプレイ", emoji:"🔁", img:"assets/sym-arome.png"},
+  yako:   {label:"プラム", emoji:"🍑", img:"assets/sym-yako.png"},
+  hotax:  {label:"スイカ", emoji:"🍉", img:"assets/sym-hotax.png"},
+  krages: {label:"チェリー", emoji:"🍒", img:"assets/sym-krages.png"},
+  sitirin:{label:"ベル", emoji:"🔔", img:"assets/sym-sitirin.png"},
+  kumasan:{label:"バイトチャンス", emoji:"🐻", img:"assets/sym-kumasan.png"},
+  bar:    {label:"BAR", emoji:"BAR", img:"assets/sym-bar.png"},
+  seven:  {label:"7", emoji:"7️⃣", img:"assets/sym-seven.png"},
+  golden_7:{label:"金7", emoji:"🌟", img:"assets/sym-golden_7.png"}
+};
+var BAITO_SYMBOLS = {
+  shake:   {label:"シャケ", emoji:"🐟", img:"assets/baito-shake.png"},
+  dosukoi: {label:"ドスコイ", emoji:"💪", img:"assets/baito-dosukoi.png"},
+  teppan:  {label:"テッパン", emoji:"🍳", img:"assets/baito-teppan.png"},
+  diver:   {label:"ダイバー", emoji:"🤿", img:"assets/baito-diver.png"},
+  tekkyu:  {label:"テッキュウ", emoji:"⚙️", img:"assets/baito-tekkyu.png"},
+  kinshake:{label:"キンシャケ", emoji:"✨", img:"assets/baito-kinshake.png"},
+  seven:   SYMBOLS.seven,
+  golden_7:SYMBOLS.golden_7,
+  bar:     SYMBOLS.bar
+};
+var SYMBOL_MAP = {arome:"shake", yako:"dosukoi", hotax:"teppan", krages:"diver", sitirin:"tekkyu", kumasan:"kinshake", seven:"seven", golden_7:"golden_7", bar:"bar"};
+var LINE_CELLS = {
+  "上段":[[0,0],[0,1],[0,2]],
+  "中段":[[1,0],[1,1],[1,2]],
+  "下段":[[2,0],[2,1],[2,2]],
+  "斜め＼":[[0,0],[1,1],[2,2]],
+  "斜め／":[[2,0],[1,1],[0,2]]
+};
+/* roles: 元JSONの定義順。patterns は _compile_roles と同じ変換結果 */
+var ROLES = [
+  {name:"弱スイカ", payout:3, weight:200, symbol:"hotax", lines:["斜め＼"]},
+  {name:"強スイカ", payout:3, weight:150, symbol:"hotax", lines:["上段"]},
+  {name:"弱プラム", payout:2, weight:1000, symbol:"yako", lines:["斜め＼"]},
+  {name:"強プラム", payout:5, weight:100, symbol:"yako", lines:["上段"]},
+  /* チェリー系4役はドラクエXIの小役一覧を参考に、チェリーとBARの組み合わせで組み替えた（Space独自仕様）。
+     BARの挿入位置（左＝チェリーの上／中＝チェリーの間／右＝チェリーの下）と噛み合う並びで、
+     弱チェリーは左リールの BAR→チェリー の並びだけで成立し、強・三連・中段になるほど条件が増える。
+     グループ内は「一番マス数の多い並びが優先」（matchRoles の group 判定）で、
+     三連・中段はそれぞれ全7220通り中1通りだけの一点止まりになる（検証済み） */
+  {name:"弱チェリー", group:"cherry", payout:2, weight:900, cells:[[2,0,"krages"],[1,0,"bar"]], desc:"左リール中段にBAR・下段にチェリー"},
+  {name:"強チェリー", group:"cherry", payout:2, weight:500, cells:[[2,0,"krages"],[1,1,"krages"],[1,0,"bar"],[0,1,"bar"]], desc:"左下・中央にチェリー＋左中段・中上段にBAR"},
+  {name:"三連チェリー", group:"cherry", payout:2, weight:100, cells:[[2,0,"krages"],[1,1,"krages"],[0,2,"krages"],[1,0,"bar"],[0,1,"bar"],[1,2,"bar"]], desc:"斜め／にチェリー3つ＋BAR3つ"},
+  {name:"中段チェリー", group:"cherry", payout:2, weight:600, cells:[[1,0,"krages"],[0,1,"krages"],[1,2,"krages"],[2,1,"krages"],[0,0,"bar"],[1,1,"bar"],[2,2,"bar"]], desc:"十字にチェリー4つ＋斜め＼にBAR3つ"},
+  {name:"ベル", payout:3, weight:40, symbol:"sitirin", lines:["上段","中段","下段","斜め＼","斜め／"], desc:"ベルがどのラインに揃っても成立（金イクラ1つにつき2倍、最大48倍）", egg_boost:true, note:"金イクラ1つにつき2倍：3→6→12→24→48倍"},
+  {name:"弱チャンス", payout:0, weight:100, cells:[[1,0,"arome"],[1,1,"arome"],[1,2,"yako"]], note:"チャンス目！期待値アップのチャンス"},
+  {name:"強チャンス", payout:0, weight:50, cells:[[0,0,"hotax"],[1,1,"hotax"],[1,2,"hotax"]], note:"チャンス目！期待値アップのチャンス"},
+  {name:"バイトチャンス", payout:1, weight:200, symbol:"kumasan", lines:["上段","中段","下段","斜め＼","斜め／"], note:"クマサンがどのラインに揃ってもバイトチャンス突入！20回転継続"},
+  {name:"リプレイ", payout:1, weight:1250, symbol:"arome", lines:["上段","中段","下段","斜め＼","斜め／"]},
+  {name:"ビッグボーナス", payout:40, weight:2, symbol:"seven", lines:["上段","中段","下段","斜め＼","斜め／"], baito_weight:15},
+  {name:"スーパーボーナス", payout:60, weight:0, symbol:"golden_7", lines:["上段","中段","下段","斜め＼","斜め／"], note:"金7揃い！バイトチャンス確定"}
+];
+ROLES.forEach(function(r){
+  if (r.cells){ r.patterns=[r.cells]; r.icon=r.cells[0][2]; r.where=r.desc||""; }
+  else { r.patterns=r.lines.map(function(l){ return LINE_CELLS[l].map(function(rc){ return [rc[0],rc[1],r.symbol]; }); }); r.icon=r.symbol; r.where=r.desc||r.lines.join("・"); }
+});
+var GLOW_COLORS=["#E5E7EB","#3B82F6","#22C55E","#EF4444","#FACC15"];
+var GLOW_LABELS=["白","青","緑","赤","金"];
+var ENTRY_MULT=[1,2,3,5,8];
+var DROP_CHANCE=[0.2,0.3,0.4,0.55,0.7];
+var MAX_STAGE=4, MAX_EGGS=4;
+var BOSSES=["yokoduna","tatsu","joe"];
+var BOSS_LABEL={yokoduna:"ヨコヅナ", tatsu:"タツ", joe:"ジョー"};
+var BOSS_STATS={yokoduna:{hp:7,weak:null}, tatsu:{hp:10,weak:"チェリー"}, joe:{hp:10,weak:"プラム"}};
+var BATTLE_WIN_MULT=40, SEVEN_TO_GOLDEN=0.25, BLACKOUT_CHANCE=0.0001, BAITO_SPINS=20;
+var BLACKOUT_WIN_GUARANTEE=5; /* 停電の金7揃いの場合のみ付与される「オカシラバトル勝利確定」の回数（ryota指定：バトルに5回勝てる）。停電でない金7には付かない */
+/* クマサン天井アシスト：通常時にバイトチャンスへ入らないまま回し続けた場合の天井回転数。
+   通常時のスピンでバイトチャンスに入らなかった回数を S.kumasanMiss に数え、
+   KUMASAN_TENJO-1 回（199回）連続で入らなかったら、次の（200回転目の）スピンを
+   クマサン揃い確定にする（図柄確定と同じ手動停止＋滑り）。バイトチャンスに入ると
+   （クマサン揃い・7揃い・金7・ベル経由・停電・BARヒントの7確定・BARヒント外れの救済など入り方を問わず）
+   数え直しになる。バイト中・バトル中・ボーナススピンは数えない */
+var KUMASAN_TENJO=200;
+function tenjoReady(){ return S.kumasanMiss>=KUMASAN_TENJO-1; }
+
+/* ============================================================
+   状態（このページを開いている間だけ保持）
+   ============================================================ */
+var S;
+function freshState(){
+  return { coins:CFG.startCoins, bet:CFG.betOptions[0], eggs:0, stage:0, normalSpins:0, kumasanMiss:0, bossWinGuarantee:0,
+           baito:null, spins:0, wagered:0, paidOut:0, maxPayout:0, log:[] };
+}
+S = freshState();
+
+function clampStage(v){ return Math.min(Math.max(v|0,0),MAX_STAGE); }
+function bellPayout(eggs){ return Math.min(3*Math.pow(2,Math.max(0,eggs|0)),48); }
+function bossLabel(b){ return BOSS_LABEL[b]||b; }
+function battleTotalSpins(eggs){ return 5 + Math.max(0,eggs|0); }
+function enterBaito(){
+  var boss = BOSSES[Math.floor(Math.random()*BOSSES.length)];
+  S.baito = {remaining:BAITO_SPINS, boss:boss};
+  return boss;
+}
+function resetExpect(){ S.stage=0; S.normalSpins=0; }
+
+/* ============================================================
+   役判定エンジン（slot_game.py の match_roles と同じ判定。このSpaceは目押し式のため
+   spin_machine の「先に役を抽選する」方式は使わず、止めた盤面を judgeBoard で判定する）
+   ============================================================ */
+function reelWindow(strip,pos){ var n=strip.length,out=[]; for(var r=0;r<3;r++) out.push(strip[(pos+r)%n]); return out; }
+function makeGrid(positions){
+  var cols=CFG.reels.map(function(strip,c){ return reelWindow(strip,positions[c]); });
+  var g=[]; for(var r=0;r<3;r++) for(var c=0;c<3;c++) g.push(cols[c][r]); return g;
+}
+function matchRoles(grid){
+  var hits=new Set(), best={};
+  ROLES.forEach(function(role,i){
+    for(var p=0;p<role.patterns.length;p++){
+      var pat=role.patterns[p], ok=true;
+      for(var k=0;k<pat.length;k++){ if(grid[pat[k][0]*3+pat[k][1]]!==pat[k][2]){ ok=false; break; } }
+      if(ok){
+        if(role.group){
+          var cand={len:pat.length, neg:-i, idx:i};
+          if(!best[role.group] || cand.len>best[role.group].len || (cand.len===best[role.group].len && cand.neg>best[role.group].neg)) best[role.group]=cand;
+        } else hits.add(i);
+        break;
+      }
+    }
+  });
+  Object.keys(best).forEach(function(g){ hits.add(best[g].idx); });
+  return Array.from(hits).sort(function(a,b){return a-b;});
+}
+var _table=null;
+function getTable(){
+  if(_table) return _table;
+  var buckets={};
+  var L=CFG.reels.map(function(s){return s.length;});
+  for(var p0=0;p0<L[0];p0++) for(var p1=0;p1<L[1];p1++) for(var p2=0;p2<L[2];p2++){
+    var pos=[p0,p1,p2], key=matchRoles(makeGrid(pos)).join(",");
+    (buckets[key]=buckets[key]||[]).push(pos);
+  }
+  _table=buckets; return buckets;
+}
+function calcPayout(bet,mult){
+  var base=bet*mult, p=Math.floor(base);
+  if(Math.random()<base-p) p+=1;
+  return p;
+}
+function findSevenPosition(){
+  var idx=ROLES.findIndex(function(r){return r.name==="ビッグボーナス";});
+  var bucket=getTable()[String(idx)];
+  if(!bucket||!bucket.length) return null;
+  return bucket[Math.floor(Math.random()*bucket.length)].slice();
+}
+/* 停電演出用：7がクロス（✕型＝斜め2ライン）に並ぶ停止位置を返す。
+   クロスの5か所＝左上・右上・真ん中・左下・右下（セル [0,0][0,2][1,1][2,0][2,2]）が
+   すべて seven になる停止位置を探す。残り4か所がすべてベル（sitirin）のものを優先する
+   （現行リール配列では 左15・中16・右15 が該当し、窓は 左[7,ベル,7]／中[ベル,7,ベル]／
+   右[7,ベル,7] になる。なければクロスだけ成立する位置、さらに無ければ null） */
+function findBlackoutCrossPosition(){
+  var cross=[[0,0],[0,2],[1,1],[2,0],[2,2]], rest=[[0,1],[1,0],[1,2],[2,1]], fallback=null;
+  for(var p0=0;p0<CFG.reels[0].length;p0++) for(var p1=0;p1<CFG.reels[1].length;p1++) for(var p2=0;p2<CFG.reels[2].length;p2++){
+    var pos=[p0,p1,p2], g=makeGrid(pos), ok=true;
+    for(var k=0;k<cross.length;k++){ if(g[cross[k][0]*3+cross[k][1]]!=="seven"){ ok=false; break; } }
+    if(!ok) continue;
+    var allBell=true;
+    for(var j=0;j<rest.length;j++){ if(g[rest[j][0]*3+rest[j][1]]!=="sitirin"){ allBell=false; break; } }
+    if(allBell) return pos;
+    if(!fallback) fallback=pos;
+  }
+  return fallback;
+}
+/* テスト用：ハズレ（役なし）になる停止位置を1組返す（オカシラ敗北確定などで使う） */
+function findMissPosition(){
+  var bucket=getTable()[""];
+  if(!bucket||!bucket.length) return CFG.reels.map(function(s){return Math.floor(Math.random()*s.length);});
+  return bucket[Math.floor(Math.random()*bucket.length)].slice();
+}
+/* ============================================================
+   確率で図柄確定（通常時・バイト中・バトル中 共通。ボーナススピンは対象外）
+   【仮決め】確率はすべて仮決め。調整はこの KAKUTEI_RATES だけを変えればよい。
+   基本は目押し：通常スピンはボタンを押した瞬間の位置でそのまま止まる。
+   特別な条件がない通常スピンでのみ、スピン開始時に1回だけこの抽選を行い、
+   当たれば「その役だけが成立する停止位置」を1組決めて図柄確定スピンにする。
+   図柄確定は自動では止まらず、プレイヤーが自分で止めるボタンで止めると、
+   その停止位置までリールが滑ってその役が揃う（startManualSpin の fixed 経路。
+   停電の金7クロスと同じ吸い寄せ）。当たらなければ純粋な目押しになる。
+   優先順位：停電（1/10000・テスト予約含む）／ベルヒント（3%・テスト予約含む）／
+   BARヒント（2%・テスト予約含む）／
+   テスト予約の強制スピンがある回は、この抽選は行わない（二重抽選しない）。
+   バイト中・バトル中は絵柄が置き換わって見えるが、判定は元の絵柄で行うため
+   対象役は リプレイ→シャケ揃い／強プラム→ドスコイ揃い／バイトチャンス→キンシャケ揃い に対応する。
+   バトル中も対象に含めるため、図柄確定が当たったバトルスピンはその役で
+   ダメージ判定になる。
+   ============================================================ */
+var KAKUTEI_RATES=[
+  {role:"リプレイ", rate:0.03},       /* 仮決め：リプレイ確定 3% */
+  {role:"強プラム", rate:0.015},      /* 仮決め：強プラム確定（上段プラム揃い）1.5% */
+  {role:"バイトチャンス", rate:0.005} /* 仮決め：バイトチャンス確定（クマサン／キンシャケ）0.5% */
+]; /* 合計 5%（仮決め）。残り 95% は純粋な目押し */
+function findAssistPositions(roleName){
+  /* その役だけが成立する停止位置を1組返す。図柄確定抽選（rollKakutei）と
+     テスト予約の強制スピン（クマサン確定／7揃い確定の予備／バトル勝利確定）が共用する */
+  var idx=ROLES.findIndex(function(r){return r.name===roleName;});
+  if(idx<0) return null;
+  var bucket=getTable()[String(idx)]; /* その役だけが成立する停止位置の組（matchRoles のキーが単独役のもの） */
+  if(!bucket||!bucket.length) return null;
+  return bucket[Math.floor(Math.random()*bucket.length)].slice();
+}
+/* BARヒント外れの救済用：クマサンが横一列（上段・中段・下段のどれか）に揃う停止位置を1組返す。
+   候補は初回だけ全組合せから集めてキャッシュする（斜めのクマサン揃いは対象外＝横一列のみ） */
+var _kumasanRowPositions=null;
+function findKumasanRowPosition(){
+  if(_kumasanRowPositions===null){
+    _kumasanRowPositions=[];
+    var L=CFG.reels.map(function(s){return s.length;});
+    for(var p0=0;p0<L[0];p0++) for(var p1=0;p1<L[1];p1++) for(var p2=0;p2<L[2];p2++){
+      var pos=[p0,p1,p2], g=makeGrid(pos);
+      for(var r=0;r<3;r++){
+        if(g[r*3]==="kumasan" && g[r*3+1]==="kumasan" && g[r*3+2]==="kumasan"){ _kumasanRowPositions.push(pos); break; }
+      }
+    }
+  }
+  if(!_kumasanRowPositions.length) return null;
+  return _kumasanRowPositions[Math.floor(Math.random()*_kumasanRowPositions.length)].slice();
+}
+/* 盤面でクマサンが横一列に揃っている行の名前（"上段"／"中段"／"下段"）を返す。揃っていなければ null */
+function kumasanRowName(grid){
+  var rows=["上段","中段","下段"];
+  for(var r=0;r<3;r++){
+    if(grid[r*3]==="kumasan" && grid[r*3+1]==="kumasan" && grid[r*3+2]==="kumasan") return rows[r];
+  }
+  return null;
+}
+function rollKakutei(){
+  var r=Math.random(), acc=0;
+  for(var i=0;i<KAKUTEI_RATES.length;i++){
+    acc+=KAKUTEI_RATES[i].rate;
+    if(r<acc){
+      var targets=findAssistPositions(KAKUTEI_RATES[i].role);
+      if(!targets) return null;
+      return {role:KAKUTEI_RATES[i].role, targets:targets};
+    }
+  }
+  return null;
+}
+function roleCells(grid,role){
+  /* 成立したパターンすべてのセルを集める（停電の金7クロスのように斜め2ラインが
+     同時に成立した場合に、両ライン＝5か所すべてをハイライトするため） */
+  var seen={}, out=[];
+  for(var p=0;p<role.patterns.length;p++){
+    var pat=role.patterns[p], ok=true;
+    for(var k=0;k<pat.length;k++){ if(grid[pat[k][0]*3+pat[k][1]]!==pat[k][2]){ ok=false; break; } }
+    if(ok) pat.forEach(function(c){ var key=c[0]+","+c[1]; if(!seen[key]){ seen[key]=1; out.push([c[0],c[1]]); } });
+  }
+  return out.length?out:null;
+}
+function hitCells(grid,hits){
+  var seen={}, out=[];
+  hits.forEach(function(h){
+    var role=ROLES.find(function(r){return r.name===h.name;});
+    if(!role) return;
+    var cells=roleCells(grid,role);
+    if(cells) cells.forEach(function(rc){ var k=rc[0]+","+rc[1]; if(!seen[k]){seen[k]=1; out.push(rc);} });
+  });
+  return out;
+}
+</script>
+<script>
+"use strict";
+/* ============================================================
+   スピン解決（_slot_impl の分岐を移植）
+   戻り値: {positions, grid, hits, animMode:'normal'|'baito', finalMode, blackout,
+            title, main, mainWin, notes[], delta, logText}
+   ============================================================ */
+/* 停止位置の盤面を判定する（止めた3×3盤面を matchRoles で判定。判定は盤面ベースで、図柄確定の回も決まった停止位置の盤面をここで判定する） */
+function judgeBoard(positions, dbl){
+  var grid=makeGrid(positions);
+  var hitIdx=matchRoles(grid);
+  var bellMult=bellPayout(S.eggs), mult=0;
+  var hits=hitIdx.map(function(i){
+    var h=Object.assign({},ROLES[i]);
+    if(h.egg_boost) h.payout=bellMult;
+    if(dbl && h.symbol!=="seven" && h.symbol!=="golden_7"){ h.payout=h.payout*2; h._doubled=true; }
+    mult+=h.payout; return h;
+  });
+  return {grid:grid, hits:hits, mult:mult};
+}
+function resolveBlackout(bet){
+  var positions=findBlackoutCrossPosition() || findSevenPosition() || CFG.reels.map(function(s){return Math.floor(Math.random()*s.length);});
+  var realGrid=makeGrid(positions);
+  /* クロス（✕型＝斜め2ライン）の5か所にある7を金7にする（停電は金7クロスで止めるため）。
+     クロス位置が取れた場合は5か所すべてが seven なので、すべて金7になる */
+  var cells=[[0,0],[0,2],[1,1],[2,0],[2,2]];
+  var grid=realGrid.slice();
+  cells.forEach(function(rc){ if(grid[rc[0]*3+rc[1]]==="seven") grid[rc[0]*3+rc[1]]="golden_7"; });
+  var golden=ROLES.find(function(r){return r.name==="スーパーボーナス";});
+  var hits=[Object.assign({},golden)];
+  var payout=calcPayout(bet,60);
+  S.coins=S.coins-bet+payout; S.wagered+=bet; S.paidOut+=payout; S.maxPayout=Math.max(S.maxPayout,payout);
+  /* 停電演出が出た場合は、金イクラMAX（4個）・期待値 金（最大段階）からバイトチャンスを始める */
+  S.eggs=MAX_EGGS; S.stage=MAX_STAGE; S.normalSpins=0;
+  /* 停電の金揃いの場合のみ、オカシラバトル勝利確定を付与する（これからのオカシラバトル
+     BLACKOUT_WIN_GUARANTEE 回は、最初のバトルスピンで必ず撃破できる。消費は settleBattleSpin）。
+     停電でない金7（7揃いからの変化など）では付与しない */
+  S.bossWinGuarantee=BLACKOUT_WIN_GUARANTEE;
+  var boss=enterBaito();
+  var notes=["🌑 停電演出…！","🥚 金イクラMAX（"+MAX_EGGS+"個）・期待値 金 からスタート！","⚡ 停電の金7効果：オカシラバトル"+BLACKOUT_WIN_GUARANTEE+"回勝利確定を付与！（これからのオカシラバトル"+BLACKOUT_WIN_GUARANTEE+"回は必ず撃破できます）","🐻 バイトチャンス確定突入！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）"];
+  return {positions:positions, grid:grid, hits:hits, animMode:"normal", finalMode:"baito", blackout:true,
+    title:"⚡ スロット（ベット: "+bet+"）",
+    main:"🌟 金7クロス（✕型）揃い！ 60倍で +"+(payout-bet)+" コイン！", mainWin:true, notes:notes,
+    delta:payout-bet, logText:"🌟 金7クロス（停電）"};
+}
+function resolveBonusSpin(){
+  var st=S.baito, bb=st.bonusBet||S.bet;
+  var positions=findSevenPosition() || CFG.reels.map(function(s){return Math.floor(Math.random()*s.length);});
+  var grid=makeGrid(positions);
+  var big=ROLES.find(function(r){return r.name==="ビッグボーナス";});
+  var hits=[Object.assign({},big)];
+  var reward=calcPayout(bb,BATTLE_WIN_MULT)-bb;
+  S.coins+=reward; S.paidOut+=reward+bb; S.maxPayout=Math.max(S.maxPayout,reward+bb);
+  var boss=enterBaito();
+  var notes=["🔁 バイトチャンス再突入！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）"];
+  return {positions:positions, grid:grid, hits:hits, animMode:"baito", finalMode:"baito", blackout:false,
+    title:"🎁 オカシラ撃破ボーナススピン！",
+    main:"🎰 役: 7揃い！ "+BATTLE_WIN_MULT+"倍で +"+reward+" コイン！（ベット "+bb+" 相当・コイン消費なし）", mainWin:true, notes:notes,
+    delta:reward, logText:"🎁 ボーナス 7揃い"};
+}
+function settleBattleSpin(positions, forceBattle){
+  /* forceBattle はテスト用（"win"=撃破確定／"lose"=敗北確定）。通常スピンでは undefined で、従来通りの判定になる */
+  var st=S.baito;
+  if(!st.boss) st.boss=BOSSES[Math.floor(Math.random()*BOSSES.length)];
+  var boss=st.boss, stats=BOSS_STATS[boss]||{hp:7,weak:null};
+  if(st.hp===undefined){ st.hp=stats.hp; st.battleLeft=battleTotalSpins(S.eggs); }
+  var hpMax=stats.hp, weak=stats.weak, hpBefore=st.hp, effStage=S.stage;
+  var res=judgeBoard(positions,false);
+  var names=res.hits.map(function(h){return h.name;});
+  var roleText=res.hits.length? res.hits.map(function(h){return h.name;}).join("、") : "ハズレ";
+  var notes=[], dmg=0, finished=null, hpAfter=hpBefore, displayBoss=boss, logText="";
+  /* 停電の金7効果（バトル勝利確定）が残っているバトルは、最初のスピンで必ず撃破する。
+     テスト予約の勝敗確定がある回はそちらを優先し、確定は消費しない。
+     バトル中に7が揃ってバイトへ移行した場合はバトルが決着していないので消費しない */
+  var guaranteedWin = !forceBattle && (S.bossWinGuarantee|0)>0;
+  if(names.indexOf("ビッグボーナス")>=0){
+    finished="seven";
+    displayBoss=enterBaito(); resetExpect(); hpAfter=hpBefore;
+    notes.push("🎰 7揃い！ バトルを中断してバイトチャンス移行！（また20回転→オカシラバトル）");
+    notes.push("期待値を 白 に戻しました（金イクラは残ります）。");
+    logText="👹バトル 7揃い→バイト移行";
+  } else {
+    var base=res.hits.reduce(function(a,h){return a+Math.abs(h.payout||0);},0);
+    var dmgLine;
+    if(base>0){
+      dmg=base+effStage;
+      var isWeak=!!weak && res.hits.some(function(h){return h.name.indexOf(weak)>=0;});
+      if(isWeak) dmg*=2;
+      dmgLine="⚔️ ダメージ "+dmg+"（役 "+base+" + 期待値"+GLOW_LABELS[effStage]+" "+effStage+"）"+(isWeak?"　💥 弱点！2倍！":"");
+    } else dmgLine="⚔️ ダメージなし…";
+    if(forceBattle==="win"){ dmg=hpBefore; dmgLine="⚔️ ダメージ "+dmg+"（🧪 テスト：オカシラ勝利確定）"; }
+    else if(forceBattle==="lose"){ dmg=0; dmgLine="⚔️ ダメージなし…（🧪 テスト：オカシラ敗北確定）"; }
+    else if(guaranteedWin){ dmg=hpBefore; dmgLine="⚔️ ダメージ "+dmg+"（⚡ 停電の金7効果：オカシラバトル勝利確定）"; }
+    notes.push(dmgLine);
+    hpAfter=Math.max(0,hpBefore-dmg); st.hp=hpAfter; st.battleLeft-=1;
+    if(forceBattle==="lose") st.battleLeft=0; /* 敗北確定：残り回転を尽きたことにする（体力は残るので撃破にはならない） */
+    var left=st.battleLeft, stageNote="";
+    var delta=0, chance=0, rname="";
+    if(names.indexOf("強チャンス")>=0){ delta=1; chance=0.7; rname="強チャンス"; }
+    else if(names.indexOf("強プラム")>=0 || names.indexOf("弱チャンス")>=0){ delta=1; chance=0.3; rname=names.indexOf("強プラム")>=0?"強プラム":"弱チャンス"; }
+    else if(names.indexOf("リプレイ")>=0){ delta=-1; chance=0.7; rname="リプレイ"; }
+    if(delta!==0){
+      if(Math.random()<chance){
+        var old=S.stage; S.stage=clampStage(S.stage+delta);
+        stageNote = S.stage!==old ? "📈 "+rname+"！ 期待値が"+(delta>0?"上昇":"下降")+"（"+GLOW_LABELS[old]+"→"+GLOW_LABELS[S.stage]+"）"
+                                  : "📈 "+rname+"！ 期待値は変わらず（"+GLOW_LABELS[old]+"）";
+      } else stageNote="📈 "+rname+"だったが、期待値は変わらなかった";
+    }
+    if(hpAfter<=0){
+      finished="win"; stageNote="";
+      delete st.hp; delete st.battleLeft; st.bonus=true; st.bonusBet=S.bet; resetExpect();
+    } else if(left<=0){
+      finished="lose"; S.baito=null; resetExpect();
+    }
+    notes.push("❤️ オカシラの体力: "+hpBefore+" → "+hpAfter+" / "+hpMax);
+    if(stageNote) notes.push(stageNote);
+    if(finished==="win"){ notes.push("🎉 オカシラ撃破！ 次のスピンがボーナススピン！ 7揃い確定（"+BATTLE_WIN_MULT+"倍）"); notes.push("期待値を 白 に戻しました（金イクラは残ります）"); if(guaranteedWin){ S.bossWinGuarantee-=1; notes.push("⚡ 停電の金7効果のバトル勝利確定を使いました（残り "+S.bossWinGuarantee+" 回）"); } logText="👹バトル 撃破！"; }
+    else if(finished==="lose"){ notes.push("😢 オカシラを倒しきれず… バトル失敗。期待値を 白 に戻しました（金イクラは残ります）。バイトチャンス終了。"); logText="👹バトル 敗北…"; }
+    else { notes.push("🗓️ バトル残り "+left+"回転（次のスピンもバトルです）"); logText="👹バトル "+roleText+" ダメージ"+dmg; }
+  }
+  return {positions:positions, grid:res.grid, hits:res.hits, animMode:"baito", finalMode:"baito", blackout:false,
+    title:"👹 オカシラバトル！ "+bossLabel(boss)+(weak?"（弱点: "+weak+"）":""),
+    main:"🎰 役: "+roleText, mainWin:finished==="win"||finished==="seven", notes:notes, delta:0, logText:logText,
+    battleAnim: finished==="win"?"win":(finished==="lose"?"lose":(dmg>0?"hit":null))};
+}
+function settleNormalSpin(wasBaito, positions, noGoldenConvert){
+  /* noGoldenConvert はテスト用（7揃い確定のときだけ金7変化を止めて、確実に7揃いに切り分ける）。通常スピンでは undefined */
+  var bet=S.bet;
+  var judged=judgeBoard(positions, wasBaito);
+  var grid=judged.grid, hits=judged.hits, mult=judged.mult;
+  var converted=false;
+  if(!noGoldenConvert && hits.some(function(h){return h.name==="ビッグボーナス";}) && Math.random()<SEVEN_TO_GOLDEN){
+    var sevenRole=ROLES.find(function(r){return r.name==="ビッグボーナス";});
+    var cells=roleCells(grid,sevenRole);
+    if(cells){ cells.forEach(function(rc){ grid[rc[0]*3+rc[1]]="golden_7"; });
+      hits=[Object.assign({},ROLES.find(function(r){return r.name==="スーパーボーナス";}))]; mult=60; converted=true; }
+  }
+  var payout=calcPayout(bet,mult);
+  var hitNames=hits.map(function(h){return h.name;});
+  var notes=[];
+  hits.forEach(function(h){ if(h.note && notes.indexOf("✨ "+h.note)<0) notes.push("✨ "+h.note); });
+  var bellMultBefore=bellPayout(S.eggs), bellBaitoEntry=false;
+  if(!wasBaito && hitNames.indexOf("ベル")>=0 && S.eggs>=MAX_EGGS){
+    bellBaitoEntry=true; S.eggs=0;
+    notes.push("🔔 金イクラ4個でベルが揃った！ ベルが "+bellMultBefore+"倍 で配当され、金イクラは消えてしまった…（ベルの倍率: "+bellPayout(S.eggs)+"倍に戻る）");
+  }
+  var baitoEntered=false, remainingAfter=wasBaito?S.baito.remaining:0;
+  if(!wasBaito){
+    var up=0, upRole="";
+    if(hitNames.indexOf("強チャンス")>=0){ up=2; upRole="強チャンス"; }
+    else if(hitNames.indexOf("強プラム")>=0){ up=1; upRole="強プラム"; }
+    else if(hitNames.indexOf("弱チャンス")>=0){ up=1; upRole="弱チャンス"; }
+    if(up){
+      var oldS=S.stage; S.stage=clampStage(S.stage+up);
+      if(S.stage>oldS) notes.push("📈 "+upRole+"！ 期待値が"+(S.stage-oldS)+"段階アップ！（段階 "+oldS+"→"+S.stage+"・バイト中の金イクラドロップ率 "+Math.round(DROP_CHANCE[S.stage]*100)+"%）");
+      else notes.push("📈 "+upRole+"！ すでに最大段階（"+S.stage+"）のため、期待値は変わりません");
+    }
+    S.normalSpins+=1;
+    if(S.normalSpins>=50){ S.normalSpins=0; var o2=S.stage; S.stage=clampStage(S.stage-1);
+      if(S.stage<o2) notes.push("⏳ 50回転経過で期待値が一段階下降…（段階 "+o2+"→"+S.stage+"）"); }
+    var shouldEnter = hitNames.indexOf("バイトチャンス")>=0 || hitNames.indexOf("ビッグボーナス")>=0 || bellBaitoEntry || converted;
+    if(shouldEnter){
+      var boss=enterBaito(); baitoEntered=true; remainingAfter=BAITO_SPINS;
+      if(converted) notes.push("🌟 金7変化！確定バイトチャンス突入！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）");
+      else if(hitNames.indexOf("バイトチャンス")>=0) notes.push("🐻 バイトチャンス突入！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）");
+      else if(hitNames.indexOf("ビッグボーナス")>=0) notes.push("🎰 7揃い！バイトチャンス移行！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）");
+      else notes.push("🐻 ベル揃いでバイトチャンス突入！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(boss)+"）");
+    }
+  } else {
+    var ch=null, role2="";
+    if(hitNames.indexOf("強チャンス")>=0){ ch=0.7; role2="強チャンス"; }
+    else if(hitNames.indexOf("強プラム")>=0){ ch=0.3; role2="強プラム"; }
+    else if(hitNames.indexOf("弱チャンス")>=0){ ch=0.3; role2="弱チャンス"; }
+    if(ch!==null){
+      var effB=S.stage;
+      if(Math.random()<ch){ S.stage=clampStage(S.stage+1);
+        if(S.stage>effB) notes.push("📈 "+role2+"！ 金イクラ獲得の期待値が一段階上昇！（"+GLOW_LABELS[effB]+"→"+GLOW_LABELS[S.stage]+"・ドロップ率 "+Math.round(DROP_CHANCE[S.stage]*100)+"%）");
+        else notes.push("📈 "+role2+"！ 期待値アップ抽選に当たったが、すでに最大段階（"+GLOW_LABELS[S.stage]+"）のため変わりません");
+      } else notes.push("📈 "+role2+"だったが、期待値は上がらなかった（"+Math.round(ch*100)+"%の抽選にはずれた）");
+    }
+    S.baito.remaining=Math.max(0,S.baito.remaining-1); remainingAfter=S.baito.remaining;
+    if(hitNames.indexOf("バイトチャンス")>=0){
+      var dc=DROP_CHANCE[S.stage];
+      if(Math.random()<dc && S.eggs<MAX_EGGS){ S.eggs+=1;
+        notes.push("✨ キンシャケ！金イクラをゲット！（"+S.eggs+"個・"+GLOW_LABELS[S.stage]+"・ベルの倍率: "+bellPayout(S.eggs)+"倍）");
+      } else notes.push("✨ キンシャケ！（金イクラはドロップしませんでした・期待値 "+GLOW_LABELS[S.stage]+"）");
+    }
+    if(converted){ var nb=enterBaito(); remainingAfter=BAITO_SPINS; notes.push("🌟 金7変化！バイトチャンス継続！（残り "+BAITO_SPINS+"回転・オカシラ: "+bossLabel(nb)+"）"); }
+    else if(remainingAfter<=0){
+      var hp=(BOSS_STATS[S.baito.boss]||{hp:7}).hp, tot=battleTotalSpins(S.eggs), bonus=tot-5, wk=(BOSS_STATS[S.baito.boss]||{}).weak;
+      notes.push("👹 20回転終了！次のスピンからオカシラバトル（"+tot+"回転"+(bonus>0?"・金イクラ"+S.eggs+"個で+"+bonus+"回転":"")+"）！（オカシラ: "+bossLabel(S.baito.boss)+"・体力 "+hp+(wk?"・弱点: "+wk:"")+"）");
+    }
+  }
+  S.coins=S.coins-bet+payout; S.wagered+=bet; S.paidOut+=payout; S.maxPayout=Math.max(S.maxPayout,payout);
+  var hitText=hits.map(function(h){return h.name;}).join("、");
+  var doubled = wasBaito && hits.some(function(h){return h._doubled;});
+  var main, mainWin=false;
+  if(payout>bet){ main="🎉 "+hitText+"！ "+mult+"倍"+(doubled?"（バイト中2倍）":"")+"で +"+(payout-bet)+" コイン！"; mainWin=true; }
+  else if(payout>0){ main="🙂 "+hitText+"（"+mult+"倍"+(doubled?"・バイト中2倍":"")+"）。"+payout+" コイン戻ってきた（"+(payout-bet>=0?"+":"")+(payout-bet)+"）"; }
+  else if(hits.length){ main="🎰 "+hitText+"（配当なし）… -"+bet+" コイン"; }
+  else main="😢 ハズレ… -"+bet+" コイン";
+  var title="🎰 スロット（ベット: "+bet+(wasBaito?"・バイトチャンス 残り "+remainingAfter+"回転":(baitoEntered?"・🐻 バイトチャンス突入！":""))+"）";
+  return {positions:positions, grid:grid, hits:hits, animMode:wasBaito?"baito":"normal",
+    finalMode:(wasBaito||baitoEntered)?"baito":"normal", blackout:false, title:title, main:main, mainWin:mainWin,
+    notes:notes, delta:payout-bet, logText:(hits.length?hitText:"ハズレ")+(wasBaito?"（バイト中）":"")};
+}
+</script>
+<script>
+"use strict";
+/* ============================================================
+   スロット画面
+   ============================================================ */
+var $=function(id){return document.getElementById(id);};
+var spinning=false, curGrid=["yako","arome","seven","arome","kumasan","arome","seven","arome","yako"], curMode="normal", curPositions=[0,0,0];
+/* ===== 液晶画面の表示状態（今の役・配当は直近スピンの結果を保持する。
+   コイン・ベット・バイト残り・オカシラ体力は S から毎回読み直す） ===== */
+var lcdLast={role:"—", payout:"—", win:false};
+var lcdSpinning=false;
+function updateLcd(){
+  var panel=$("lcdPanel"); if(!panel) return;
+  var mode=modeOf();
+  var c=$("lcdCoins"); if(c) c.textContent=S.coins.toLocaleString();
+  var b=$("lcdBet"); if(b) b.textContent=S.bet.toLocaleString();
+  var modeEl=$("lcdMode");
+  if(modeEl) modeEl.textContent = mode==="baito" ? "バイトチャンス" : mode==="battle" ? "オカシラバトル" : mode==="bonus" ? "ボーナススピン" : "通常時";
+  panel.classList.toggle("is-baito", mode==="baito");
+  panel.classList.toggle("is-battle", mode==="battle"||mode==="bonus");
+  panel.classList.toggle("is-spinning", lcdSpinning);
+  panel.classList.toggle("is-win", !!lcdLast.win && !lcdSpinning);
+  var r=$("lcdRole"); if(r) r.textContent = lcdSpinning ? "回転中…" : lcdLast.role;
+  var p=$("lcdPayout");
+  if(p){ p.textContent = lcdSpinning ? "—" : lcdLast.payout; p.classList.toggle("yellow", !!lcdLast.win && !lcdSpinning); }
+  var baitoEl=$("lcdBaito");
+  if(baitoEl){
+    if(mode==="baito") baitoEl.textContent=S.baito.remaining+" 回転";
+    else if(mode==="battle") baitoEl.textContent="バトル中";
+    else if(mode==="bonus") baitoEl.textContent="ボーナス";
+    else baitoEl.textContent="—";
+  }
+  var hpEl=$("lcdBossHp"), fill=$("lcdHpFill"), bossNameEl=$("lcdBossName");
+  if(S.baito){
+    var boss=S.baito.boss||"yokoduna", st=BOSS_STATS[boss]||{hp:7,weak:null};
+    if(bossNameEl) bossNameEl.textContent=bossLabel(boss);
+    if(hpEl){
+      if(S.baito.hp!==undefined) hpEl.textContent=S.baito.hp+" / "+st.hp;
+      else hpEl.textContent=st.hp+" / "+st.hp+"（バトル前）";
+    }
+    if(fill) fill.style.width=(S.baito.hp!==undefined ? Math.max(0,S.baito.hp/st.hp*100) : 100)+"%";
+  } else {
+    if(bossNameEl) bossNameEl.textContent="オカシラ";
+    if(hpEl) hpEl.textContent="—";
+    if(fill) fill.style.width="0%";
+  }
+  var sub=$("lcdSub");
+  if(sub){
+    if(lcdSpinning) sub.textContent="リール回転中… 止めるボタンで止めてください";
+    else if(mode==="battle" && S.baito && S.baito.hp!==undefined) sub.textContent="バトル残り "+S.baito.battleLeft+"回転 ／ 弱点: "+((BOSS_STATS[S.baito.boss]||{}).weak||"なし");
+    else if(mode==="baito") sub.textContent="バイト終了後に "+bossLabel(S.baito.boss)+" とバトル（バトル "+battleTotalSpins(S.eggs)+"回転）";
+    else if(mode==="bonus") sub.textContent="次のスピンは 7揃い確定ボーナススピン（無料）";
+    else if(lcdLast.role==="—") sub.textContent="レバーでスタート";
+    else sub.textContent="金イクラ "+S.eggs+"個 ／ 期待値 "+GLOW_LABELS[S.stage];
+  }
+}
+/* ============================================================
+   テスト用予約（1回きり。通常の確率・抽選には一切触れない）
+   ボタンを押すと testReservation に1件だけ予約され、次のスピンの
+   開始時に doSpin がそれを消費して強制する。使ったら消え、
+   リセットでも消える。予約中は「テスト：○○予約中」と表示する。
+   「バトルへ進む」だけは予約ではなく即時実行。
+   ============================================================ */
+var testReservation=null; /* {type, label} | null */
+var TEST_LABELS={kumasan:"クマサン確定", blackout:"停電演出", seven:"7揃い確定", bellhint:"ベルヒント確定", barhint:"BARヒント確定", battleWin:"オカシラ勝利", battleLose:"オカシラ敗北"};
+function setTestReservation(type){
+  if(spinning) return;
+  bgmOnActivity(); /* テストボタンの操作もスロット操作として無操作タイマーを張り直す */
+  testReservation={type:type, label:TEST_LABELS[type]};
+  var rb=$("resultBox");
+  if(rb) rb.innerHTML='<div class="main">🧪 テスト：'+TEST_LABELS[type]+'予約中</div><div class="plain">次のスピンにだけ効きます（1回きり）。ベットのコイン消費は通常のスピンと同じです。</div>';
+  updateTestPanel();
+}
+function clearTestReservation(){
+  testReservation=null;
+  updateTestPanel();
+}
+function updateTestPanel(){
+  var box=$("testReserved");
+  if(box){
+    if(testReservation){ box.hidden=false; box.textContent="テスト："+testReservation.label+"予約中"; }
+    else { box.hidden=true; box.textContent=""; }
+  }
+  var mode=(typeof modeOf==="function") ? modeOf() : "normal";
+  var inBattle=(mode==="battle"), inBaito=(mode==="baito"), inBonus=(mode==="bonus"), inNormal=(mode==="normal");
+  function setBtn(id, enabled, isReserved){
+    var b=$(id); if(!b) return;
+    b.disabled=!enabled;
+    b.classList.toggle("reserved", !!isReserved);
+  }
+  var resType=testReservation?testReservation.type:null;
+  setBtn("testKumasanBtn", !spinning && inNormal, resType==="kumasan"); /* 通常時のみ有効 */
+  setBtn("testBlackoutBtn", !spinning && (inNormal||inBaito), resType==="blackout");
+  setBtn("testSevenBtn", !spinning && !inBonus, resType==="seven");
+  setBtn("testBellHintBtn", !spinning && !inBonus, resType==="bellhint");
+  setBtn("testBarHintBtn", !spinning && !inBonus, resType==="barhint");
+  setBtn("testBattleWinBtn", !spinning && inBattle, resType==="battleWin"); /* バトル中でないときは押せない */
+  setBtn("testBattleLoseBtn", !spinning && inBattle, resType==="battleLose"); /* バトル中でないときは押せない */
+  setBtn("testGoBattleBtn", !spinning && inBaito, false); /* バイト中（残り回転あり）のときだけ即時実行できる */
+}
+/* テスト用：バイトの残り回転を飛ばしてすぐオカシラバトルへ（予約ではなく即時）。
+   筐体は同じサーモンラン仕様のままなのでインクGIFは流れない。BGMはバトルスピン開始時に
+   従来通りバトル曲へ切り替わる */
+function testGoBattle(){
+  if(spinning) return;
+  bgmOnActivity();
+  if(!S.baito || S.baito.remaining<=0) return;
+  S.baito.remaining=0;
+  var st=BOSS_STATS[S.baito.boss]||{hp:7,weak:null};
+  $("resultBox").innerHTML='<div class="main">🧪 テスト：バイトを飛ばしてオカシラバトルへ</div><div class="plain">次のスピンからオカシラバトル（'+battleTotalSpins(S.eggs)+'回転・オカシラ: '+bossLabel(S.baito.boss)+'・体力 '+st.hp+(st.weak?'・弱点: '+st.weak:'')+'）です。バトルスピンは無料です。</div>';
+  renderStatus();
+}
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ============================================================
+   効果音（ユーザーがアップロードした2ファイル。対応は最終指示どおり）
+   - 回転開始音：2つ目のファイル nc263437.wav
+   - 停止音：1つ目のファイル ziyagura-botan.mp3（止めるボタンを押す度／自動停止時）
+   - 7揃い音：seven-jingle.mp3（約6.01秒。7／金7が揃ったとき、左上のイカの
+     虹色発光と同じタイミングで1回鳴らす。効果音ミュートに従う）
+   音量は控えめ（0.35）。
+   【無音だった原因と対策】以前は鳴らすたびに Audio 要素を cloneNode() で
+   複製して再生していた。スマホ（特に iPhone の WebView／Safari）では、
+   「ユーザーのタップの中で一度も再生されていない要素」の再生が黙って
+   ブロックされることがあり、複製した要素は毎回その未解放の新規要素になる
+   うえ、自動停止のようにタップの外（タイマー／描画フレーム）で鳴らす音は
+   なおさら拒否されやすい。拒否は Promise の失敗として握りつぶしていたため
+   画面上は無音のままだった。
+   対策として、再生は次の2段構えにする。
+   1) 本命＝Web Audio：ファイルを読み込み時に取得・デコードしておき、
+      最初のタップで AudioContext を resume して解放する。以後の再生は
+      BufferSource で行うため、タップの外でも・連打で重ねても鳴る。
+   2) 予備＝Audio 要素プール：Web Audio が使えない／デコード前の場合に、
+      あらかじめ作った要素を使い回す（複製はしない）。最初のタップで
+      全要素をミュート再生して解放しておくので、自動停止でも鳴らせる。
+   ============================================================ */
+var SFX_VOLUME=0.35;
+var sfxMuted=false;
+var SFX_FILES={spin:"assets/nc263437.wav", stop:"assets/ziyagura-botan.mp3", seven:"assets/seven-jingle.mp3"};
+/* 先頭・末尾の無音トリム（ffmpeg silencedetect -50dB 実測に基づく）
+   - stop (ziyagura-botan.mp3, 約1.07秒): 先頭無音 0〜0.308秒、末尾無音 約0.038秒。
+     立ち上がりを欠かないよう先頭は 0.30秒から再生し、末尾 0.038秒も再生しない。
+   - spin (nc263437.wav): 先頭無音 約0.022秒のみのためトリムなし。 */
+var SFX_TRIM={spin:{offset:0,tail:0}, stop:{offset:0.30,tail:0.038}, seven:{offset:0,tail:0}};
+function sfxTrimFor(key){ return SFX_TRIM[key]||{offset:0,tail:0}; }
+/* ---- 1) Web Audio（本命） ---- */
+var sfxCtx=null, sfxRaw={}, sfxBuffers={};
+Object.keys(SFX_FILES).forEach(function(key){
+  try{
+    fetch(SFX_FILES[key]).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+      sfxRaw[key]=ab;
+      decodeSfx(key);
+    }).catch(function(){});
+  }catch(e){}
+});
+function decodeSfx(key){
+  if(!sfxCtx || !sfxRaw[key] || sfxBuffers[key]) return;
+  try{
+    sfxCtx.decodeAudioData(sfxRaw[key].slice(0)).then(function(buf){ sfxBuffers[key]=buf; }).catch(function(){});
+  }catch(e){}
+}
+function ensureSfxCtx(){
+  if(!sfxCtx){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    try{ sfxCtx=new AC(); }catch(e){ return null; }
+    Object.keys(sfxRaw).forEach(decodeSfx);
+  }
+  if(sfxCtx.state==="suspended"){
+    var p=sfxCtx.resume();
+    if(p && p.catch) p.catch(function(){});
+  }
+  return sfxCtx;
+}
+function playSfxBuffer(key){
+  var ctx=ensureSfxCtx();
+  if(!ctx || !sfxBuffers[key]) return false;
+  try{
+    var buf=sfxBuffers[key];
+    var trim=sfxTrimFor(key);
+    var offset=trim.offset||0;
+    /* バッファが想定より短い場合に備えてオフセットをクランプする */
+    if(offset>=buf.duration) offset=0;
+    var dur=buf.duration-offset-(trim.tail||0);
+    if(dur<=0.05) dur=buf.duration-offset;
+    var src=ctx.createBufferSource();
+    src.buffer=buf;
+    var g=ctx.createGain();
+    g.gain.value=SFX_VOLUME;
+    src.connect(g); g.connect(ctx.destination);
+    if(offset>0 || (trim.tail||0)>0) src.start(0, offset, dur);
+    else src.start(0);
+    return true;
+  }catch(e){ return false; }
+}
+/* ---- 2) Audio 要素プール（予備。複製せず使い回す） ---- */
+function makeSfxPool(url, key){
+  var items=[];
+  for(var i=0;i<3;i++){
+    var a=new Audio(url);
+    a.preload="auto"; a.volume=SFX_VOLUME;
+    items.push(a);
+  }
+  return {items:items, next:0, key:key};
+}
+var sfxPools={spin:makeSfxPool(SFX_FILES.spin,"spin"), stop:makeSfxPool(SFX_FILES.stop,"stop"), seven:makeSfxPool(SFX_FILES.seven,"seven")};
+function primeSfxPool(pool){
+  var primeOffset=sfxTrimFor(pool.key).offset||0;
+  pool.items.forEach(function(a){
+    var startedAt=Date.now();
+    try{
+      a.muted=true;
+      var p=a.play();
+      var done=function(){
+        /* 解放処理の直後に本再生が始まっていたら止めない */
+        if(a._sfxClaimed && a._sfxClaimed>=startedAt){ a.muted=false; return; }
+        try{ a.pause(); a.currentTime=primeOffset; }catch(e){}
+        a.muted=false;
+      };
+      if(p && p.then) p.then(done).catch(function(){ a.muted=false; });
+      else done();
+    }catch(e){ a.muted=false; }
+  });
+}
+var sfxUnlocked=false;
+function unlockSfx(){
+  ensureSfxCtx();
+  if(sfxUnlocked) return;
+  sfxUnlocked=true;
+  primeSfxPool(sfxPools.spin);
+  primeSfxPool(sfxPools.stop);
+  primeSfxPool(sfxPools.seven);
+}
+/* 最初のタップ／クリック／キー入力で音声を解放する（ボタンの処理より先に捕まえる。
+   keydown も含めるので、キーボード操作だけで遊び始めても効果音・BGMが鳴る） */
+["pointerdown","touchend","click","keydown"].forEach(function(ev){
+  document.addEventListener(ev, unlockSfx, {capture:true, passive:true});
+});
+function playSfxPool(key){
+  var pool=sfxPools[key];
+  if(!pool) return;
+  var a=pool.items[pool.next];
+  pool.next=(pool.next+1)%pool.items.length;
+  var trim=sfxTrimFor(key);
+  var offset=trim.offset||0;
+  var tail=trim.tail||0;
+  try{
+    var claim=Date.now();
+    a._sfxClaimed=claim;
+    a.muted=false; a.volume=SFX_VOLUME;
+    try{ a.pause(); a.currentTime=offset; }catch(e){}
+    var p=a.play();
+    if(p && p.catch) p.catch(function(){});
+    /* 末尾の無音も削る：有効な長さが分かれば、その時点で止める */
+    if(tail>0 && isFinite(a.duration) && a.duration>offset+tail+0.05){
+      var playMs=(a.duration-offset-tail)*1000;
+      setTimeout(function(){
+        if(a._sfxClaimed!==claim) return;
+        try{ a.pause(); a.currentTime=offset; }catch(e){}
+      }, playMs);
+    }
+  }catch(e){}
+}
+function playSfxKey(key){
+  if(sfxMuted) return;
+  if(playSfxBuffer(key)) return;
+  playSfxPool(key);
+}
+function playSpinSfx(){ playSfxKey("spin"); }
+function playSevenSfx(){ playSfxKey("seven"); } /* 7揃いジングル：playSfxKey 経由なので効果音ミュート（sfxMuted）に従う */
+function playStopSfx(){
+  /* 手動の停止操作用：ガードなしで押す度に必ず鳴らす。
+     Web Audio の BufferSource／プールの使い回しなので、短時間に連続して押しても押した回数分だけ重ねて鳴る */
+  playSfxKey("stop");
+}
+var lastAutoStopSfxAt=0;
+function playStopSfxAuto(){
+  /* 自動停止専用：複数リールが同じフレームに同時に止まるときだけ、
+     重なって大音量にならないよう1回にまとめる */
+  var now=performance.now();
+  if(now-lastAutoStopSfxAt<60) return;
+  lastAutoStopSfxAt=now;
+  playSfxKey("stop");
+}
+
+/* ============================================================
+   BGM（アップロードされた音声ファイル assets/splattack.mp3 を再生する）
+   曲：Splatoon メインテーマ「Splattack!」（3分14秒）
+   - 開始は1回だけ：最初のスピン開始時（doSpin の中）に startBgm() を呼ぶ。
+     レバーボタン／下のスピンボタンのどちらから回しても doSpin を通るので同じ。
+     startBgm() は doSpin の中＝ユーザーのタップ／クリック処理の中で呼ばれるため、
+     ブラウザの自動再生ブロックに引っかからず、そのまま再生を開始できる。
+     2回目以降のスピンでは startBgm() は何もしない（最初から再生し直さない）。
+   - スロットが止まっても止めない：停止処理側では一切触らず、流し続ける。
+   - ループ：<audio> の loop 属性で、終わったら最初から繰り返す。
+   - 音量は効果音（0.35）とぶつからないよう小さめ（0.15）。
+   - ON／OFFは効果音とは別の「BGM」ボタンで切り替える（初期状態はON）。
+     OFFにすると一時停止し（再生位置は保持）、ONに戻すと止めた位置から再開する。
+     まだ始まっていない状態でOFF→ONした場合は、そのまま次の「最初のスピン」で流れる。
+   ============================================================ */
+var BGM_VOLUME=0.15;
+var bgmEnabled=true;    /* BGMボタンの初期状態はON */
+var bgmStarted=false;   /* 一度でも開始したか（開始はこのフラグで1回に制限する） */
+var bgmEverSpun=false;  /* スピンを回したことがあるか */
+var bgmTrack="main";    /* 現在の場面の曲："main"=Splattack!／"baito"=バイト専用／"boss"=オカシラバトル専用 */
+var bgmAudio=document.getElementById("bgmAudio");
+if(bgmAudio){
+  bgmAudio.volume=BGM_VOLUME;
+  bgmAudio.loop=true;
+  bgmAudio.addEventListener("error",function(){ bgmShowNote(); });
+}
+function bgmShowNote(){
+  var n=document.getElementById("bgmNote");
+  if(n) n.hidden=false;
+}
+function bgmPlayEl(el){
+  if(!el) return;
+  try{
+    el.volume=BGM_VOLUME;
+    var p=el.play(); /* 停止中なら再開、再生中ならそのまま（頭出しはしない） */
+    if(p && p.catch) p.catch(function(){ bgmShowNote(); });
+  }catch(e){ bgmShowNote(); }
+}
+function bgmPlayNow(){ bgmPlayEl(bgmAudio); }
+/* 現在の場面の曲（bgmTrack）を、ONで開始済みのときだけ再生する。
+   無操作で一時停止中（bgmIdlePaused）のときは、場面切り替えでも再開しない
+   （再開は次のスロット操作＝bgmOnActivity だけが行う） */
+function playCurrentBgm(){
+  if(!bgmEnabled || !bgmStarted) return;
+  if(bgmIdlePaused) return;
+  if(bgmBlackoutActive) return; /* 停電演出中はどの経路からも再開しない */
+  if(sevenHoldActive) return; /* 7揃いジングル中はどの経路からも再開しない */
+  if(bgmAwaitLever) return; /* 場面移行後は、レバーを引く（次のスピン開始）まで流さない */
+  bgmPlayEl(bgmEl(bgmTrack));
+}
+/* バイト曲・バトル曲は「入ったとき」に finishWith（タップの外）から再生を始めるため、
+   最初のスピン（タップの中）で無音のまま一度再生→停止しておき、ブラウザの
+   自動再生ブロックに引っかからないよう再生許可を取っておく */
+function primeSilent(el){
+  if(!el || el._primed) return;
+  el._primed=true;
+  try{
+    el.volume=0;
+    var p=el.play();
+    var done=function(){ if(bgmEl(bgmTrack)!==el){ try{ el.pause(); el.currentTime=0; }catch(e){} } el.volume=BGM_VOLUME; };
+    if(p && p.then) p.then(done, function(){ el.volume=BGM_VOLUME; });
+    else done();
+  }catch(e){ try{ el.volume=BGM_VOLUME; }catch(e2){} }
+}
+function startBgm(){
+  bgmEverSpun=true; /* スピンを回したことがあるか（途中からBGMをONにしたときの判定用） */
+  if(!bgmEnabled || bgmStarted) return; /* OFFのとき・開始済みのときは何もしない */
+  bgmStarted=true;
+  primeSilent(baitoBgmAudio); primeSilent(bossBgmAudio); primeSilent(blackoutBgmAudio);
+  playCurrentBgm();
+  bgmIdleArm(); /* BGMが流れ始めたら無操作タイマー（15秒）も開始する */
+}
+/* ============================================================
+   場面専用BGMと切り替え（switchBgm が一元管理する）
+   - バイトチャンス専用：assets/baito-bgm.mp3（1分09秒）
+     バイトに入ったら Splattack! を一時停止し（再生位置は保持）、この曲を頭から
+     ループ再生する。バイトが終わったらこの曲を止めてから次の曲に切り替える。
+   - オカシラバトル専用：assets/okashira-bgm.mp3（1分37秒）
+     バトルが始まったら、そのときの曲を止めてからこの曲を頭からループ再生する。
+     バトルからバイトへ再突入するときはこの曲を止めてからバイト曲を頭から流し、
+     敗北で通常へ戻るときはこの曲を止めてから Splattack! を止めた位置から再開する。
+   - どの切り替えでも、必ず前の曲を止めて（pause）から次の曲を再生するので、
+     前の曲と次の曲が重なることはない。
+   - バイト曲・バトル曲は入るたびに頭から。Splattack! だけは止めた位置から再開する
+     （バイト曲・バトル曲は止めるときに再生位置も0へ戻す）。
+   - 音量はすべて通常BGMと同じ 0.15。「BGM」ボタンはバイト中・バトル中の曲にも効く
+     （OFFで全曲一時停止、ONでその場面の曲を止めた位置から再開）。
+   ============================================================ */
+var baitoBgmAudio=document.getElementById("baitoBgmAudio");
+if(baitoBgmAudio){
+  baitoBgmAudio.volume=BGM_VOLUME;
+  baitoBgmAudio.loop=true;
+  baitoBgmAudio.addEventListener("error",function(){ bgmShowNote(); });
+}
+var bossBgmAudio=document.getElementById("bossBgmAudio");
+if(bossBgmAudio){
+  bossBgmAudio.volume=BGM_VOLUME;
+  bossBgmAudio.loop=true;
+  bossBgmAudio.addEventListener("error",function(){ bgmShowNote(); });
+}
+/* 停電演出専用BGM：assets/blackout-bgm.mp3（2分08秒。Splattack! とは別物。
+   冒頭の無音部分（約1.5秒）はファイル側でカット済みで、再生開始直後から
+   曲が鳴る。カットに合わせて発光・暗転明けのスケジュールも同じ1.5秒分
+   前倒ししてあり、曲に対する拍の位置はカット前と変わらない）。
+   停電動画が終わってから約3秒（BLACKOUT_BGM_DELAY_MS）の無音・真っ黒を挟んで頭から流し、
+   レーン発光〜逆回転〜通常回転＋手動停止の間ずっと鳴らして、金7揃いが決まったら止める
+   （そのあとはバイト曲が頭から流れる。詳細は停電演出の後半のコメント参照）。
+   音量は他のBGMと同じ BGM_VOLUME（0.15）。ループはしない（演出は曲よりずっと短い） */
+var blackoutBgmAudio=document.getElementById("blackoutBgmAudio");
+if(blackoutBgmAudio){
+  blackoutBgmAudio.volume=BGM_VOLUME;
+  blackoutBgmAudio.addEventListener("error",function(){ bgmShowNote(); });
+}
+function bgmEl(track){
+  return track==="baito" ? baitoBgmAudio : (track==="boss" ? bossBgmAudio : bgmAudio);
+}
+/* 曲の切り替え：場面が変わったときだけ、前の曲をすべて止めてから次の曲を流す。
+   同じ場面のままなら位置を戻さず、流れ続けさせる（スピンごとの呼び出しで使う） */
+function switchBgm(track){
+  if(bgmTrack!==track){
+    ["main","baito","boss"].forEach(function(t){
+      if(t===track) return;
+      var el=bgmEl(t); if(!el) return;
+      try{ el.pause(); if(t!=="main") el.currentTime=0; }catch(e){} /* 前の曲を止める。バイト曲・バトル曲は次回に備えて頭へ戻し、Splattack! は位置を保持する */
+    });
+    bgmTrack=track;
+    var el2=bgmEl(track);
+    if(el2 && track!=="main"){ try{ el2.currentTime=0; }catch(e){} } /* バイト曲・バトル曲は入るたびに頭から */
+  }
+  playCurrentBgm();
+}
+/* 場面移行用の無音切り替え：曲の対応（bgmTrack）だけを新しい場面へ進め、
+   その場では一切流さない。すべての曲を止めたうえで bgmAwaitLever を立て、
+   次の曲はプレイヤーがレバーを引く（次のスピンを始める）まで流れない。
+   止め方・位置の扱いは switchBgm と同じ（バイト曲・バトル曲は頭へ戻し、
+   Splattack! は再生位置を保持する）。レバーを引いたときは doSpin が
+   bgmAwaitLever を解除し、場面に合わせた switchBgm／playCurrentBgm で流し始める */
+function switchBgmSilent(track){
+  ["main","baito","boss"].forEach(function(t){
+    var el=bgmEl(t); if(!el) return;
+    try{ el.pause(); if(t!=="main") el.currentTime=0; }catch(e){} /* 全曲を止める。バイト曲・バトル曲は次回に備えて頭へ戻し、Splattack! は位置を保持する */
+  });
+  bgmTrack=track;
+  bgmAwaitLever=true;
+}
+function startBattleBgm(){ switchBgm("boss"); }
+function endBattleBgm(){ switchBgm("main"); }
+
+/* ============================================================
+   無操作15秒でBGMを一時停止（対象はBGMのみ。効果音は一回きりの音なので対象外）
+   - スロットへの操作（レバー／スピンボタン＝doSpin、3つの止めるボタン、
+     ベット変更、効果音・BGMボタン、リセット）が一切ないまま15秒経つと、
+     そのとき流れている曲（Splattack!／バイト曲／バトル曲のいずれか）を
+     一時停止する。pause() なので再生位置は保持される。
+   - 操作があるたびに bgmOnActivity() がタイマーを15秒に張り直す。
+     無操作で止まっていた場合は、その操作で止めた位置から再開する
+     （次のスピン開始＝doSpin でも再開する）。
+   - BGMがOFFのとき・まだ始まっていないときはタイマーは何もしない。
+   - リール回転中もタイマーは進む（自動停止は操作ではないので張り直さない）。
+     そのため自動停止のあとも無操作が続くと、最後の操作から15秒で止まる。
+   - 場面切り替え中は playCurrentBgm() が bgmIdlePaused を見て再開を抑えるので、
+     無操作で止まったまま場面が変わっても勝手に流れ出すことはない。
+   ============================================================ */
+var BGM_IDLE_MS=15000;
+var bgmIdleTimer=null;
+var bgmIdlePaused=false; /* 無操作で一時停止中か（手動OFFや場面切り替えの停止とは区別する） */
+function bgmIdleClear(){
+  if(bgmIdleTimer){ clearTimeout(bgmIdleTimer); bgmIdleTimer=null; }
+}
+function bgmIdleArm(){
+  bgmIdleClear();
+  if(bgmBlackoutActive) return; /* 停電演出中はタイマーを張らない（演出中に発火してBGMを勝手に止め直したり再開したりしない） */
+  if(sevenHoldActive) return; /* 7揃いホールド中もタイマーを張らない */
+  if(bgmAwaitLever) return; /* 場面移行後のレバー待ち中もタイマーを張らない（音楽は止まったままにする） */
+  if(!bgmEnabled || !bgmStarted) return; /* OFF・未開始のときは何もしない */
+  bgmIdleTimer=setTimeout(function(){
+    bgmIdleTimer=null;
+    if(bgmBlackoutActive) return;
+    if(sevenHoldActive) return;
+    if(bgmAwaitLever) return;
+    if(!bgmEnabled || !bgmStarted) return;
+    var el=bgmEl(bgmTrack);
+    if(el && !el.paused){
+      try{ el.pause(); }catch(e){} /* 一時停止：再生位置は保持される */
+      bgmIdlePaused=true;
+    }
+  }, BGM_IDLE_MS);
+}
+/* スロットへの操作があったときに呼ぶ：無操作停止中なら止めた位置から再開し、
+   タイマーを15秒に張り直す */
+function bgmOnActivity(){
+  if(bgmBlackoutActive){ bgmIdleClear(); return; } /* 停電演出中は再開もタイマーの張り直しもしない */
+  if(sevenHoldActive){ bgmIdleClear(); return; } /* 7揃いホールド中も再開もタイマーの張り直しもしない（再開はホールド終了時の処理が行う） */
+  if(bgmIdlePaused){
+    bgmIdlePaused=false;
+    playCurrentBgm(); /* その場面の曲を止めた位置から再開する */
+  }
+  bgmIdleArm();
+}
+
+/* ============================================================
+   停電演出中はBGMを止める
+   - 止める範囲：停電スピンの3つ目のリールが止まって停電動画
+     （軽減モーション時は「🌑 停電…！」の静止表示）が始まるときから、
+     金7揃いが決まるまで。リールが回っているあいだ
+     （3つ目のボタンが押される前）は止めず、そのまま流す。
+   - 止め方：そのときの場面の曲（Splattack!／バイト曲／バトル曲の
+     いずれか）を pause() で一時停止するだけ。再生位置は保持される。
+     停電動画自体の音声は従来通りそのまま流れる（効果音OFFのときは
+     動画の音もミュートのまま）。
+   - 動画が終わったあとは、場面の曲は止めたまま、代わりに停電専用曲
+     （assets/blackout-bgm.mp3）が動画終了の約3秒後（BLACKOUT_BGM_DELAY_MS）
+     から頭から流れる（startBlackoutBgm／stopBlackoutBgm。BGMがOFFのときは
+     流さず、タイミングだけ同じスケジュールで進む）。金7揃いが
+     決まったら停電曲を止めてから、通常の場面切り替えでバイト曲を
+     頭から流すので、曲が重なることはない。
+   - BGMがOFFのとき・まだ始まっていないときは止めるものがないので
+     何もせず、演出が終わっても流さない。
+   - 終わったあと：金7揃いでバイトチャンスに入るので、通常の場面
+     切り替え（finishWith の switchBgm）で止めていた曲と重ねずに
+     バイト曲を頭から流す。ただしバイト中に停電が起きてバイトが
+     続く場合は bgmTrack がすでに "baito" で finishWith の切り替え
+     条件に引っかからないため、bgmBlackoutEnd 側でバイト曲を
+     頭から流し直す。
+   - 無操作15秒タイマーは演出開始時に解除し、演出中は張り直さない
+     （bgmIdleArm／bgmOnActivity／playCurrentBgm もこのフラグを
+     見て、演出中にBGMを再開しない）。演出が終わったら張り直す。
+   ============================================================ */
+var bgmBlackoutActive=false; /* 停電演出中（BGMを止めている間）か */
+var sevenHoldActive=false; /* 7揃いホールド中（ジングルが鳴り終わるまでBGMを止め、バイト突入を待たせている間）か */
+var bgmAwaitLever=false; /* 場面移行後、レバーを引く（次のスピン開始）まで音楽を流さない待ち状態か */
+function bgmBlackoutBegin(){
+  bgmBlackoutActive=true;
+  bgmIdleClear(); /* 演出中に無操作タイマーが発火しないようにする */
+  if(!bgmEnabled || !bgmStarted) return; /* OFF・未開始のときは止めるものがない */
+  var el=bgmEl(bgmTrack);
+  if(el && !el.paused){ try{ el.pause(); }catch(e){} } /* 一時停止：再生位置は保持される */
+}
+function bgmBlackoutEnd(){
+  bgmBlackoutActive=false;
+  /* バイト中に停電→バイト継続のときだけ、ここでバイト曲を頭から流し直す。
+     通常→バイトのときは、この直後の finishWith が switchBgm("baito") で
+     頭から流すので、ここでは何もしない（二重に頭出ししない）。
+     無操作で一時停止中（bgmIdlePaused）のときは再開しない（従来ルール通り） */
+  if(bgmEnabled && bgmStarted && !bgmIdlePaused && bgmTrack==="baito"){
+    var el=bgmEl("baito");
+    if(el){ try{ el.currentTime=0; }catch(e){} } /* バイト曲は入るたびに頭から（通常の切り替えルール通り） */
+    playCurrentBgm();
+  }
+  bgmIdleArm(); /* 演出が終わったら無操作タイマーを張り直す */
+}
+
+function symInfo(name, mode){
+  if(mode==="baito"){ var m=SYMBOL_MAP[name]; return BAITO_SYMBOLS[m]||SYMBOLS[name]; }
+  return SYMBOLS[name];
+}
+function tileHTML(name, mode){
+  var info=symInfo(name,mode);
+  return '<img src="'+info.img+'" alt="'+info.label+'" onerror="this.outerHTML=\'<span class=&quot;emoji&quot;>'+info.emoji+'</span>\'" />';
+}
+function renderStatic(){
+  document.querySelectorAll(".reel").forEach(function(reelEl,c){
+    var strip=reelEl.querySelector(".strip");
+    strip.style.transform="translateY(0px)";
+    var html="";
+    for(var r=0;r<3;r++) html+='<div class="tile">'+tileHTML(curGrid[r*3+c],curMode)+'</div>';
+    strip.innerHTML=html;
+  });
+}
+/* いま画面に出ている筐体に合った絵柄モード（サーモンラン筐体表示中＝"baito"／通常筐体＝"normal"）。
+   停止盤面の絵柄はこのモードで描く。バイトチャンス突入スピンでも絵柄はその場では
+   切り替えず、切り替え演出でインクが全面を覆った瞬間に applyBoardVisual が
+   筐体と一緒に絵柄も新しい側へ切り替える */
+function boardVisualMode(){
+  var m=$("machine");
+  return (m && m.classList.contains("is-baito")) ? "baito" : "normal";
+}
+/* スピン結果の停止盤面を表示する。絵柄モードは結果の finalMode ではなく
+   「いま画面に出ている筐体」に合わせる。筐体が切り替わるスピン（バイト突入・
+   バトル敗北で通常へ戻るとき）では古い側の絵柄のまま表示しておき、
+   切り替え演出のタイミングで applyBoardVisual が新しい側へ差し替える */
+function setResultDisplay(result){
+  curGrid=result.grid.slice();
+  curPositions=result.positions.slice();
+  curMode=boardVisualMode();
+  renderStatic();
+}
+function markHits(cells){
+  document.querySelectorAll(".reel").forEach(function(reelEl,c){
+    var tiles=reelEl.querySelectorAll(".tile");
+    cells.forEach(function(rc){ if(rc[1]===c && tiles[rc[0]]) tiles[rc[0]].classList.add("hit"); });
+  });
+}
+/* リール個別ストップ：通常は押した瞬間の表示位置で止まる（目押し）。図柄確定の回（停電の金7クロス／確率で図柄確定／テスト強制／クマサン天井／ボーナススピン）は、確定した停止位置まで滑って止まる図柄確定として fixed 引数を使う。その盤面で役を判定する */
+var spinStopHandler=null;
+/* 丸ボタンには対応するキーの文字（D／F／J）を出す。状態は色と光り方で示す（回転中=ピンクに光る／停止済み=緑／待機中=暗い色） */
+function setStopBtn(c, state){
+  var b=$("stopBtn"+c); if(!b) return;
+  if(state==="active"){ b.disabled=false; b.classList.remove("stopped"); }
+  else if(state==="stopped"){ b.disabled=true; b.classList.add("stopped"); }
+  else { b.disabled=true; b.classList.remove("stopped"); }
+}
+function resetStopBtns(){ for(var c=0;c<3;c++) setStopBtn(c,"idle"); }
+function requestReelStop(c){ if(spinStopHandler) spinStopHandler(c); }
+/* 自動アニメーション（現在は未使用：図柄確定の回はすべて「自分で止めるボタンで
+   止めると確定した位置へ滑って止まる」手動停止＋滑りに移行した。残しているのは
+   参照用で、doSpin の各分岐は startManualSpin の fixed 経路を使う） */
+function animateAuto(result, done){
+  var mode=result.animMode;
+  var finals=result.positions;
+  resetStopBtns();
+  if(reducedMotion){ curGrid=result.grid.slice(); curMode=result.finalMode; curPositions=finals.slice(); renderStatic(); done(); return; }
+  var reels=Array.prototype.slice.call(document.querySelectorAll(".reel"));
+  var tileH=reels[0].clientHeight/3;
+  var durations=[620,1080,1540], startT=performance.now();
+  var geos=reels.map(function(reelEl,c){
+    var stripEl=reelEl.querySelector(".strip");
+    var strip=CFG.reels[c], L=strip.length;
+    var targetAbs=2*L+finals[c], startAbs=targetAbs+Math.round(L*1.7)+c*3; /* 上から下へ流れるよう、開始位置を目標より先に置いて手前へ進める */
+    var html="";
+    for(var i=0;i<startAbs+3;i++) html+='<div class="tile" style="height:'+tileH+'px">'+tileHTML(strip[i%L],mode)+'</div>';
+    stripEl.innerHTML=html;
+    return {stripEl:stripEl, targetAbs:targetAbs, startAbs:startAbs, done:false};
+  });
+  function frame(now){
+    var allDone=true;
+    geos.forEach(function(g,c){
+      var t=(now-startT)/durations[c];
+      if(t>=1){ t=1; if(!g.done){ g.done=true; playStopSfxAuto(); } } else allDone=false;
+      var e=1-Math.pow(1-t,3);
+      var pos=g.startAbs+(g.targetAbs-g.startAbs)*e;
+      g.stripEl.style.transform="translateY("+(-pos*tileH)+"px)";
+    });
+    if(!allDone) requestAnimationFrame(frame);
+    else { curGrid=result.grid.slice(); curMode=result.finalMode; curPositions=finals.slice(); renderStatic(); done(); }
+  }
+  requestAnimationFrame(frame);
+}
+/* ============================================================
+停電演出の後半（停電スピンで3つ目のリールが止まったあと）
+1) 停電動画（assets/blackout-effect.mp4、約2.07秒）を筐体の上に1回だけ
+頭から再生する。ループなし。音声は動画のまま流し、効果音OFF
+（sfxMuted）のときは動画の音もミュートする。場面のBGMは演出の間
+だけ止める（呼び出し側＝doSpin の停電分岐で bgmBlackoutBegin／
+bgmBlackoutEnd が管理し、ここでは触らない）。
+再生中は spinning が true のままなので、スピン／止めるボタンは押せない。
+2) 動画が終わったら、筐体（スロット画面）全体に薄暗いフィルターをかけ、3つのレーン
+（リール窓）を真っ黒にして、筐体は真っ黒から始める。同時に停電専用曲
+（assets/blackout-bgm.mp3）を頭から流し始める（BGM OFFのときは
+流さず、タイミングだけ同じスケジュールで進める）。スケジュールは
+すべて「曲が流れ始めた時刻（フィルターをかけた時刻）」から数える。
+3) 演出は曲の再生開始を0拍として、真っ黒と第1フェーズは8拍ごとに切り替わる
+（BLACKOUT_BEATS_PER_STEP＝8拍、BLACKOUT_BPM＝145で1ステップ約3.31秒）。
+第2フェーズの交互発光だけは1拍ごとに切り替わる（BLACKOUT_ALT_BEATS＝1）。
+最初の8拍（約3.31秒）は全レーン真っ黒のまま。8拍目から発光が始まり、
+同時に3リールともゆっくり逆回転（下から上へ、
+BLACKOUT_LIGHT_REVERSE_SPEED＝6コマ/秒・仮決め）を始める。
+レーン発光は2フェーズ制。第1フェーズは8拍ごとに切り替わり、
+レーンが1つずつ順番に光る（左=ピンク→右=緑→真ん中=オレンジ、
+各8拍。8〜32拍目＝約3.31秒〜約13.24秒）。その後は第2フェーズ（外側2本
+＝左・右／内側1本＝真ん中）の交互発光が1拍ごとに切り替わり
+（32〜40拍目の8拍ぶん、外側→内側→外側→内側→…と入れ替わり8回＝4往復）、40拍目で暗転明けになる。
+光っているレーンだけ半透明の
+色＋グローになって、下で逆回転している絵柄が見える。光っていない
+レーンは真っ黒のままで絵柄は見えない。テンポは BLACKOUT_BPM
+（シオカラ節の145）で、時間はタイマーで数える（曲の
+再生位置には依存しないので、BGM OFFでも同じタイミングで進む）。
+逆回転も40拍目（約16.55秒）まで続く。
+4) 曲が流れ始めて40拍目（BLACKOUT_MANUAL_BEATS＝40、約16.55秒）にフィルターが外れ、
+リールは通常回転（上から下・通常の速さ REEL_SPEED=24コマ/秒）に戻って、
+止めるボタンが押せるようになる（40拍目までは押せない）。通常スピンと
+同じ startManualSpin に図柄確定（クロスの停止位置）付きで渡すので、
+3つのボタンを自分で押すと各リールがクロスの位置に吸い寄せて止まり、
+金7がクロス（✕型＝斜め2ライン）に確定で揃う。2分押さなければ
+自動停止する（自動停止でも吸い寄せは効く）。停電曲は金7が揃うまで
+流れたままにし、揃った時点で呼び出し側（doSpin）が止める。
+決済は従来の停電と同じ resolveBlackout の結果を使う。
+停電スピンの流れ自体は省略しない。
+【軽減モーション時も省略しない】動画は再生せず、代わりに「🌑 停電…！」の
+静止表示を短く出す。フィルターと黒いレーンはそのまま使い、レーン発光は
+短縮版（第1フェーズは1レーンあたり BLACKOUT_LANE_MS_REDUCED＝0.8秒で
+左→右→真ん中の順番発光、続いて第2フェーズは0.5秒間隔の交互発光×4回、
+逆回転なし・発光中レーンの絵柄は静止したまま見える）にして、約16.55秒待ちは
+なしで、両フェーズが終わったらすぐ通常回転＋手動停止（クロスに吸い寄せ）
+へ戻す。手動停止の回転そのものは通常スピンと同じで省略しない。
+============================================================ */
+var BLACKOUT_BPM=145; /* 停電曲（シオカラ節）のテンポ。レーン発光の間隔はこの1か所だけで決まる：1拍＝60000/145＝約414ms */
+var BLACKOUT_BEATS_PER_STEP=8; /* 真っ黒と第1フェーズの切り替え間隔：8拍ごと。曲の再生開始を0拍として、発光開始・第1フェーズの色の交代・暗転明けは8拍の倍数の位置で起きる（第2フェーズの交互発光だけは1拍ごと＝BLACKOUT_ALT_BEATS）。8拍＝BPM145で約3310ms */
+var BLACKOUT_BLACK_BEATS=8; /* 最初の真っ黒（全消灯）の長さ：8拍。再生開始から8拍目（約3.31秒）で最初の発光（ピンク）が始まり、逆回転も同時に始まる */
+var BLACKOUT_LANE_MS_REDUCED=800; /* 軽減モーション時：1ステップあたりの発光時間（ミリ秒・仮決め0.8秒）。軽減モーション時は8拍グリッドではなく従来の短縮版スケジュールのまま */
+var BLACKOUT_LANE_ORDER=[0,2,1]; /* 第1フェーズ（順番発光）でレーンを1つずつ光らせる順番：左（リール0・ピンク）→右（リール2・緑）→真ん中（リール1・オレンジ）。各レーンとも8拍（BLACKOUT_BEATS_PER_STEP）ずつ光る */
+var BLACKOUT_ALT_BEATS=1; /* 第2フェーズ（交互発光）の切り替え間隔：1拍ごと。外側2本（ピンク＋緑）と内側1本（オレンジ）が1拍（BPM145で約414ms）ずつ交互に光る */
+var BLACKOUT_ALT_STEPS=8; /* 第2フェーズ（交互発光）のステップ数：1拍×8ステップ＝8拍ぶん交互に光って暗転明けになる（外側→内側→外側→内側→…と入れ替わり8回＝4往復） */
+var BLACKOUT_ALT_MS=500; /* 軽減モーション時：第2フェーズ（交互発光）の切り替え間隔（ミリ秒・0.5秒）。通常時は1拍ごと（BLACKOUT_ALT_BEATS）に切り替わる */
+var BLACKOUT_LANE_GROUPS=[[0,2],[1]]; /* 第2フェーズで交互に光るレーンのグループ：外側2本（左＝リール0・ピンク／右＝リール2・緑）と内側1本（真ん中＝リール1・オレンジ）。第1フェーズ終了後は1拍ごとにこの2グループが切り替わる */
+var BLACKOUT_LANE_GLOW={0:"glow-pink",1:"glow-orange",2:"glow-green"}; /* レーン（リール番号）ごとの発光色クラス：左=ピンク／真ん中=オレンジ／右=緑 */
+var BLACKOUT_LIGHT_REVERSE_SPEED=6; /* 発光中の逆回転の速さ（コマ/秒・仮決め）。通常回転（24コマ/秒）の1/4で、絵柄が下から上へゆっくり流れる */
+var BLACKOUT_MANUAL_BEATS=40; /* 曲が流れ始めてから、フィルターが外れて通常回転＋手動停止に戻るまでの拍数：真っ黒8拍＋第1フェーズ24拍（8拍×3レーン）＋第2フェーズ8拍（1拍×8ステップ）＝40拍（BPM145で約16.55秒）。ここまでは止めるボタンは押せない */
+var BLACKOUT_VIDEO_STILL_MS=800; /* 軽減モーション時：動画の代わりに「🌑 停電…！」を静止表示する時間（ミリ秒・仮決め） */
+var BLACKOUT_BGM_DELAY_MS=3000; /* 停電動画の終了後（真っ黒になる段階）から停電曲の再生開始までの遅延（ミリ秒・仮決め3000）。発光スケジュールは曲の再生開始を0拍とするため、発光・逆回転・暗転明けも同じ3秒だけ遅れる。BGM OFFのときもタイマーは同じ3秒遅れで進む。軽減モーション時も同じ遅延を入れる */
+/* 停電演出中は筐体上の液晶画面を消灯する（3つ目のリールが止まった瞬間に消し、
+   金7揃いが決まって演出が終わるときに復帰させる。呼び出しは doSpin の停電分岐）。
+   消灯は見た目だけ（is-off）で、液晶の表示内容・状態には触らない */
+function setLcdOff(off){
+  var p=$("lcdPanel");
+  if(p) p.classList.toggle("is-off", !!off);
+}
+/* 狙いイラストの表示／非表示（ベルヒント／BARヒントの回だけ、液晶画面に
+   「◯◯を狙え！」イラストを出し、白い枠の中に狙う図柄を重ねる）。
+   呼び出しは doSpin のベルヒント／BARヒント分岐（バナー表示と連動）と、
+   finishWith の終了処理（バナーを消す場所）。イラストのレイヤーは
+   情報タブ（中身・出し入れタブ）より下なので、情報を開いている間は
+   情報が上に重なる。ベルはバイト中・バトル中はテッキュウの図柄にする */
+function showLcdAim(kind, baitoLike){
+  var aim=$("lcdAim"), sym=$("lcdAimSym");
+  if(!aim||!sym) return;
+  var info = kind==="bar" ? SYMBOLS.bar : symInfo("sitirin", baitoLike ? "baito" : "normal");
+  sym.src=info.img;
+  sym.alt=info.label;
+  aim.hidden=false;
+}
+function hideLcdAim(){
+  var aim=$("lcdAim");
+  if(aim) aim.hidden=true;
+}
+function playBlackoutVideo(done){
+  if(reducedMotion){
+    /* 軽減モーション時：動画は再生せず、停電の静止表示だけを短く出してから
+       フィルター＋レーン発光へ進む（演出に入る流れ自体は省略しない） */
+    var bo=$("blackout");
+    if(!bo){ done(); return; }
+    bo.classList.add("show");
+    setTimeout(function(){ bo.classList.remove("show"); done(); }, BLACKOUT_VIDEO_STILL_MS);
+    return;
+  }
+  var v=$("blackoutVideo");
+  if(!v){ done(); return; }
+  var finished=false, fb=null;
+  function finish(){
+    if(finished) return; finished=true;
+    if(fb){ clearTimeout(fb); fb=null; }
+    v.classList.remove("show");
+    try{ v.pause(); }catch(e){}
+    done();
+  }
+  v.muted=!!sfxMuted; /* 効果音OFFのときは動画の音もミュート */
+  try{ v.currentTime=0; }catch(e){} /* 毎回必ず頭から */
+  v.classList.add("show");
+  v.addEventListener("ended", finish, {once:true});
+  fb=setTimeout(finish, 3500); /* ended が来なかった場合の保険（動画は約2.07秒） */
+  try{
+    var p=v.play();
+    if(p && p.catch) p.catch(function(){
+      /* 音声付き再生がブロックされた場合は、ミュートで再生し直して映像だけでも流す */
+      try{
+        v.muted=true;
+        var p2=v.play();
+        if(p2 && p2.catch) p2.catch(function(){ setTimeout(finish, 300); });
+      }catch(e){ setTimeout(finish, 300); }
+    });
+  }catch(e){ setTimeout(finish, 300); }
+}
+/* 停電専用曲の開始／停止（動画終了の約3秒後＝BLACKOUT_BGM_DELAY_MS 経過後から金7揃いまで）。
+BGMがOFFのとき・まだ始まっていないとき・無操作で一時停止中のときは
+流さない（呼び出し側のスケジュールはそのまま進むので、タイミングは
+BGM ONのときとまったく同じになる）。場面の曲は bgmBlackoutBegin で
+止めたままなので、ここで流しても曲が重なることはない */
+function startBlackoutBgm(){
+if(!blackoutBgmAudio) return;
+if(!bgmEnabled ||!bgmStarted || bgmIdlePaused) return;
+try{
+blackoutBgmAudio.volume=BGM_VOLUME; /* 音量は他のBGMと同じ15 */
+blackoutBgmAudio.currentTime=0; /* 毎回必ず頭から */
+var p=blackoutBgmAudio.play();
+if(p && p.catch) p.catch(function(){});
+}catch(e){}
+}
+function stopBlackoutBgm(){
+if(!blackoutBgmAudio) return;
+try{ blackoutBgmAudio.pause(); blackoutBgmAudio.currentTime=0;}catch(e){}
+}
+/* フィルター上のレーン（.lane-shade）を各リールの位置に合わせる。
+レーンは筐体（.boardwrap）の中の絶対配置なので、位置は筐体に対する割合（％）で
+置く。割合なら筐体が縮小・拡大してもそのまま追随し、ページをスクロールしても
+筐体と一緒に動くのでずれない（ビューポート固定の px 配置はしない）。
+フィルター表示中はリサイズでも再計算させる */
+function positionLaneShades(){
+var dim=$("blackoutDim");
+if(!dim ||!dim.classList.contains("show")) return;
+var bw=dim.parentElement; /* 筐体（.boardwrap） */
+if(!bw) return;
+var br=bw.getBoundingClientRect();
+if(!br.width ||!br.height) return;
+var reels=document.querySelectorAll(".reel");
+dim.querySelectorAll(".lane-shade").forEach(function(sh){
+var c=Number(sh.dataset.lane), reelEl=reels[c];
+if(!reelEl) return;
+var r=reelEl.getBoundingClientRect();
+sh.style.left=((r.left-br.left)/br.width*100)+"%";
+sh.style.top=((r.top-br.top)/br.height*100)+"%";
+sh.style.width=(r.width/br.width*100)+"%";
+sh.style.height=(r.height/br.height*100)+"%";
+});
+}
+window.addEventListener("resize", positionLaneShades);
+/* 停電演出の後半その2：真っ黒 → レーン発光＋ゆっくり逆回転 → 40拍目（約16.55秒）で通常回転＋手動停止。
+動画（または軽減モーション時の静止表示）が終わったあとに呼ばれる。
+- フィルターをかけたあと、約3秒（BLACKOUT_BGM_DELAY_MS＝3000）の
+無音・真っ黒を挟んでから停電専用曲を頭から流し始める（startBlackoutBgm）。
+以降のスケジュールはすべて曲の再生開始時刻から数え、
+曲の再生位置には依存しない（BGM OFFでも同じタイミングで進む）。
+つまり動画終了からは、ピンク発光開始が約6.31秒後（3秒＋8拍）、
+暗転明けが約19.6秒後（3秒＋40拍）になる。
+- 演出は曲の再生開始を0拍として、真っ黒と第1フェーズは8拍ごとに切り替わる
+（BLACKOUT_BEATS_PER_STEP＝8）。第2フェーズの交互発光だけは1拍ごと。
+最初は8拍ぶん全レーン真っ黒（絵柄は見えない）で、8拍目（約3.31秒）から
+発光が始まり、同時に3リールともゆっくり逆回転を始める。
+発光は2フェーズ制：第1フェーズは8拍ごとに切り替わり、レーンが1つずつ
+順番に光る（左＝ピンク→右＝緑→真ん中＝オレンジ、
+各8拍。8〜32拍目＝約3.31秒〜約13.24秒）。第2フェーズは外側2本（左・右）と
+内側1本（真ん中）が1拍ごとに交互に光る（32〜40拍目の8拍ぶん、外側→内側→外側→内側→…と入れ替わり8回＝4往復）。
+光っているレーンだけ
+半透明の色＋グローになり、下で逆回転している絵柄が見える
+（あわせて光っているリールを少し明るくする）。逆回転も40拍目まで続く。
+- 40拍目（BLACKOUT_MANUAL_BEATS＝40、約16.55秒）にフィルターを外し、逆回転の
+到達位置から通常スピン（startManualSpin）に引き継ぐ。図柄確定は
+クロスの停止位置への固定なので、止めるボタンを押すと
+各リールがクロスの位置へ吸い寄せて止まり、金7クロス確定になる
+（2分押さなければ自動停止し、そのときも吸い寄せが効く）。
+40拍目までは止めるボタンを押せない（ボタンは待機状態のまま）。
+- 停電曲は金7揃いが決まった時点で呼び出し側（doSpin）が止める。
+- 軽減モーション時：8拍グリッドではなく従来の短縮版のまま。ただし
+音楽と発光の開始は通常時と同じく約3秒遅れる（静止表示が終わってから
+約3秒は真っ黒のまま、曲の再生開始と同時に発光が始まる）。
+発光は曲の再生開始から
+（第1フェーズは1レーン0.8秒の順番発光、
+続いて第2フェーズは0.5秒間隔の交互発光×4回・逆回転なし、
+絵柄は静止したまま見える）、約16.55秒待ちはなしで両フェーズ終わったら
+すぐ手動フェーズへ移る */
+function runBlackoutLaneShow(fromPositions, targetPositions, animMode, done){
+var dim=$("blackoutDim");
+var reels=Array.prototype.slice.call(document.querySelectorAll(".reel"));
+var tileH=reels.length?reels[0].clientHeight/3:0;
+/* 逆回転用のストリップを組み直す（startManualSpin と同じ L+4 枚構成。
+   黒レーンに覆われている間は見えないが、発光したレーンではこの絵柄が透けて見える） */
+var geos=reels.map(function(reelEl,c){
+var stripEl=reelEl.querySelector(".strip");
+var strip=CFG.reels[c], L=strip.length;
+var html="";
+for(var i=0;i<L+4;i++) html+='<div class="tile" style="height:'+tileH+'px">'+tileHTML(strip[i%L],animMode)+'</div>';
+stripEl.innerHTML=html;
+stripEl.style.visibility="";
+return {stripEl:stripEl, reelEl:reelEl, L:L, p:fromPositions[c]};
+});
+function renderRev(g){
+var mod=((g.p%g.L)+g.L)%g.L;
+g.stripEl.style.transform="translateY("+(-mod*tileH)+"px)";
+}
+geos.forEach(renderRev);
+if(dim){
+dim.querySelectorAll(".lane-shade").forEach(function(sh){ sh.className="lane-shade";});
+dim.classList.add("show");
+positionLaneShades();
+}
+setTimeout(startBlackoutBgm, BLACKOUT_BGM_DELAY_MS); /* 動画終了後、約3秒の無音・真っ黒を挟んでから停電曲を頭から流す。発光スケジュールも下の startT を同じ3秒だけ未来に置くことでそろって遅れる（BGM OFFでもタイマーは同じ） */
+var stepMs = reducedMotion? BLACKOUT_LANE_MS_REDUCED
+: Math.round(BLACKOUT_BEATS_PER_STEP*60000/BLACKOUT_BPM); /* 1ステップの長さ：通常時は8拍（BPM145なら約3310ms）。第1フェーズの各レーンはこの長さで切り替わる（第2フェーズの切り替え間隔は altMs＝1拍で別に決まる） */
+var seqDurMs = BLACKOUT_LANE_ORDER.map(function(){ return stepMs; }); /* 第1フェーズの各ステップの長さ：左ピンク／右緑／真ん中オレンジとも同じ1ステップ（8拍） */
+var seqTotalMs = seqDurMs.reduce(function(a,b){return a+b;},0); /* 第1フェーズ（1つずつ順番発光）の長さ：通常時は8拍×3＝24拍＝約9931ms。軽減モーション時は0.8秒×3＝2.4秒 */
+var glowStartMs = reducedMotion? 0
+: Math.round(BLACKOUT_BLACK_BEATS*60000/BLACKOUT_BPM); /* 発光開始＝曲の再生開始から8拍目（約3310ms）。それまでは全レーン真っ黒。逆回転もこの時刻から始まる */
+var altMs = reducedMotion? BLACKOUT_ALT_MS : Math.round(BLACKOUT_ALT_BEATS*60000/BLACKOUT_BPM); /* 第2フェーズの切り替え間隔：通常時は1拍ごと（BPM145で約414ms）、軽減モーション時は0.5秒 */
+var manualAtMs = reducedMotion? seqTotalMs + BLACKOUT_ALT_MS*4 /* 短縮版は約16.55秒待ちなし：第1フェーズ（3レーン順番発光）＋第2フェーズ（0.5秒間隔の交互発光×4回）終わったらすぐ */
+: glowStartMs + seqTotalMs + BLACKOUT_ALT_STEPS*altMs; /* 通常時は40拍目＝約16552ms（真っ黒8拍＋第1フェーズ24拍＋第2フェーズ8拍＝1拍×8ステップ。BLACKOUT_MANUAL_BEATS＝40と一致するよう、ステップ単位で積み上げて計算する） */
+var startT=performance.now()+BLACKOUT_BGM_DELAY_MS, curGlowKey="", finished=false, sweepShown=false; /* 基準時刻は曲の再生開始（動画終了の約3秒後）。それまでは elapsed が負になり、全消灯（真っ黒）・逆回転なしのまま待つ。sweepShown は光の帯（第2フェーズからのみ表示）の表示状態 */
+function setGlowLanes(lanes){ /* lanes: 光らせるレーン番号の配列。null＝全消灯（真っ黒）。
+   光っているレーンだけ半透明の色＋グローになり、下で逆回転している絵柄が見える。
+   光っていないレーンは真っ黒のままで絵柄は見えない */
+if(dim) dim.querySelectorAll(".lane-shade").forEach(function(sh){ sh.classList.remove("glow-pink","glow-green","glow-orange"); });
+geos.forEach(function(g){ g.reelEl.style.filter=""; });
+if(lanes){
+lanes.forEach(function(c){
+if(dim){ var sh=dim.querySelector('.lane-shade[data-lane="'+c+'"]'); if(sh) sh.classList.add(BLACKOUT_LANE_GLOW[c]); }
+if(geos[c]) geos[c].reelEl.style.filter="brightness(1.45)"; /* フィルター越しでも絵柄が読み取れるよう、光っているリールだけ少し明るくする */
+});
+}
+}
+function frame(now){
+if(finished) return;
+var elapsed=now-startT;
+/* 発光スケジュール（2フェーズ制）：曲の再生開始から8拍目までは
+   全消灯（真っ黒）。8拍目から第1フェーズ＝レーンが1つずつ順番に光る
+   （左→右→真ん中、各8拍。8〜32拍目＝約3.31秒〜約13.24秒）。
+   第2フェーズ＝外側2本（左・右）／内側1本（真ん中）の交互発光は1拍ごとに
+   切り替わり（32〜40拍目の8拍ぶん、外側→内側→外側→内側→…と入れ替わり8回＝4往復）、40拍目で暗転明け
+   （手動フェーズ・約16.55秒）になる。軽減モーション時は短縮版
+   （第1フェーズ0.8秒刻み＋第2フェーズ0.5秒刻み×4回） */
+var glowKey="off", lanes=null;
+if(elapsed>=glowStartMs && elapsed<manualAtMs){
+var sinceGlow=elapsed-glowStartMs;
+if(sinceGlow<seqTotalMs){
+var seqStep=0, seqAcc=0;
+while(seqStep<BLACKOUT_LANE_ORDER.length-1 && sinceGlow>=seqAcc+seqDurMs[seqStep]){ seqAcc+=seqDurMs[seqStep]; seqStep++; }
+lanes=[BLACKOUT_LANE_ORDER[seqStep]]; glowKey="seq"+seqStep;
+} else {
+var altStep=Math.floor((sinceGlow-seqTotalMs)/altMs);
+lanes=BLACKOUT_LANE_GROUPS[altStep % BLACKOUT_LANE_GROUPS.length]; glowKey="alt"+altStep;
+}
+}
+if(glowKey!==curGlowKey){ curGlowKey=glowKey; setGlowLanes(lanes); }
+/* 光の帯（ライブのような照明のスイープ）：第2フェーズ（交互発光＝glowKey が
+   "alt" で始まる間）に入ってからだけ表示し、それ以外（真っ黒・第1フェーズ・
+   手動フェーズ）では出さない。軽減モーション時は出さない */
+var wantSweep = !reducedMotion && glowKey.indexOf("alt")===0;
+if(wantSweep!==sweepShown){ sweepShown=wantSweep; var swEl=$("blackoutSweep"); if(swEl) swEl.classList.toggle("show", wantSweep); }
+/* 逆回転：発光が始まってから手動フェーズに入るまで、3リールともゆっくり逆向き
+   （位置が増える向き＝絵柄が下から上へ流れる）。位置は経過時刻から直接計算するので、
+   フレームが間引かれても時刻とずれない。軽減モーション時は回転しない */
+if(!reducedMotion && elapsed>=glowStartMs && elapsed<manualAtMs){
+var revSec=(elapsed-glowStartMs)/1000;
+geos.forEach(function(g,c){ g.p=fromPositions[c]+BLACKOUT_LIGHT_REVERSE_SPEED*revSec; renderRev(g); });
+}
+if(elapsed>=manualAtMs){
+/* 手動フェーズへ：フィルターを外し、逆回転の到達位置（最も近いコマ）から
+   通常回転の手動スピンに引き継ぐ。図柄確定はクロス位置への固定 */
+finished=true;
+setGlowLanes(null);
+if(dim) dim.classList.remove("show");
+var swEnd=$("blackoutSweep"); if(swEnd) swEnd.classList.remove("show"); /* 手動フェーズでは光の帯も消す */
+geos.forEach(function(g){ g.reelEl.style.filter=""; });
+curPositions=geos.map(function(g){ return ((Math.round(g.p)%g.L)+g.L)%g.L; });
+startManualSpin(animMode, function(){ done(); }, {targets:targetPositions.slice()}, false);
+return;
+}
+requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+/* 目押し式スピン：リールは高速で上から下へ回り続ける。
+   通常の回は、ボタンを押した瞬間に表示中の位置で即停止する（目押し）。
+   fixed 引数に目標停止位置がある場合だけ（停電の金7クロス／確率で図柄確定／
+   テスト強制／クマサン天井／ボーナススピンなどの図柄確定の経路）、ボタンを
+   押すとリールが回転方向（上から下）へ進み続け、次に来る目標位置まで
+   滑ってぴったり止まる（図柄確定。自動では止まらない）。
+   barHint 引数（{slip, stage, slidReels}）がある回（BARヒント）は、回転速度を
+   ベルヒント（約20.1コマ/秒）より約5%速い約21.1コマ/秒に落とし、BARだけを光らせて他をシルエットにする。そのうえで
+   弱めのアシストとして、止めるボタンを押したときに「BARがライン上に来る最も近い位置」までの
+   距離が slip（期待値段階ごとの上限）以内なら、その位置まで滑って止まる
+   （上限を超えていれば補正せず、押した位置でそのまま止まる。白＝slip 0 は無補正）。
+   全リールが止まったら、その停止位置の3×3盤面で役を判定する。2分経つと自動で止まる（自動停止でも、図柄確定の吸い寄せとBARヒントのアシストは効く）。 */
+var REEL_SPEED=24; /* 通常時のコマ/秒（従来の30から2割減速。1周 約0.75秒） */
+var BELL_HINT_REEL_SPEED=20.1; /* ベルヒントの回のコマ/秒（従来の約25.1から2割減速。通常の24に対して約16%遅く、ベルヒントの割合はそのまま。1周 約0.9秒）。ベルヒント以外の回は REEL_SPEED のまま */
+var BAR_HINT_REEL_SPEED=21.1; /* BARヒントの回のコマ/秒。ベルヒントの 20.1 より約5%速い（20.1×1.05＝21.105≒21.1）。通常の24に対しては約12%遅い */
+var AUTO_STOP_MS=120000;
+var BELL_HINT_CHANCE=0.03; /* スピン開始時に3%でベルヒント発生（ボーナススピンは対象外） */
+var BAR_HINT_CHANCE=0.02; /* スピン開始時に2%でBARヒント発生（ベルヒント3%より少し低い・仮決め。ボーナススピンは対象外。ベルヒントとは重ならない） */
+var BAR_ASSIST_SLIP=[0,1,2,3,4]; /* BARヒント回の弱めのアシスト：期待値段階（白・青・緑・赤・金）ごとの最大滑りコマ数。白（段階0）は無補正 */
+var BAR_MISS_KUMASAN_CHANCE=0.5; /* BARヒントの回にBARがラインに揃わなかったとき、50%（ryota指定）でクマサン横一列へ移行する救済の確率。止めた盤面ですでにクマサンが横一列に揃っていた場合は自然な成立として抽選しない */
+function startManualSpin(animMode, onStopped, fixed, bellHint, barHint){
+  var reels=Array.prototype.slice.call(document.querySelectorAll(".reel"));
+  var tileH=reels[0].clientHeight/3;
+  var spinSpeed = bellHint ? BELL_HINT_REEL_SPEED : (barHint ? BAR_HINT_REEL_SPEED : REEL_SPEED); /* ベルヒントの回は約20.1コマ/秒、BARヒントの回はそれより約5%速い約21.1コマ/秒に落とす */
+  var startT=performance.now(), lastT=startT;
+  var geos=reels.map(function(reelEl,c){
+    var stripEl=reelEl.querySelector(".strip");
+    var strip=CFG.reels[c], L=strip.length;
+    var html="";
+    for(var i=0;i<L+4;i++){
+      /* ベルヒント中：ベル（sitirin。バイト中はテッキュウ表示）だけ通常表示＋金色の光、それ以外はシルエット。
+         BARヒント中：BAR（bar。バイト中もBARのまま）だけ通常表示＋水色の光、それ以外はシルエット */
+      var hintCls = "";
+      if(bellHint) hintCls = strip[i%L]==="sitirin" ? " bell-glow" : " bell-dim";
+      else if(barHint) hintCls = strip[i%L]==="bar" ? " bar-glow" : " bar-dim";
+      html+='<div class="tile'+hintCls+'" style="height:'+tileH+'px">'+tileHTML(strip[i%L],animMode)+'</div>';
+    }
+    stripEl.innerHTML=html;
+    return {stripEl:stripEl, L:L, p:curPositions[c], phase:"spinning", finalPos:null, dest:null};
+  });
+  function clearHintTiles(g){
+    /* 止まったリールはシルエット／発光をやめて実際の絵柄を表示する */
+    if(!bellHint && !barHint) return;
+    var tiles=g.stripEl.querySelectorAll(".tile");
+    tiles.forEach(function(t){ t.classList.remove("bell-dim"); t.classList.remove("bell-glow"); t.classList.remove("bar-dim"); t.classList.remove("bar-glow"); });
+  }
+  function render(g){
+    var mod=((g.p%g.L)+g.L)%g.L;
+    g.stripEl.style.transform="translateY("+(-mod*tileH)+"px)";
+  }
+  geos.forEach(render);
+  for(var c0=0;c0<3;c0++) setStopBtn(c0,"active");
+  function stopReel(c, auto){
+    var g=geos[c];
+    if(!g || g.phase!=="spinning") return;
+    setStopBtn(c,"stopped");
+    if(auto) playStopSfxAuto(); else playStopSfx(); /* 停止音：手動は押す度に必ず鳴らし、2分の自動停止で同時停止するときだけ1回にまとめる */
+    if(fixed){
+      /* 吸い寄せ（図柄確定専用：停電の金7クロス／確率で図柄確定／テスト強制／
+         クマサン天井／ボーナススピン）：回転方向（pが減る向き）に進めて、
+         次に来る目標位置 dest まで滑らせてぴったり止まる（必ず揃う） */
+      var target=((fixed.targets[c]%g.L)+g.L)%g.L;
+      var pInt=Math.floor(g.p);
+      var modInt=((pInt%g.L)+g.L)%g.L;
+      var delta=(modInt-target+g.L)%g.L;
+      g.dest=pInt-delta;
+      g.phase="sliding";
+    } else if(barHint && barHint.slip>0){
+      /* BARヒントの弱めのアシスト：BARは5ライン（上段・中段・下段・斜め2本）の
+         どれに揃ってもよいので、そのリールでBARがライン上に来る上段位置は
+         3通り（BARが上段／中段／下段に来る位置）ある。そのうち回転方向で
+         最も近い位置までの距離が、期待値段階の上限（slip）以内なら、その位置まで
+         滑って止まる。上限を超えていれば補正せず、押した位置でそのまま止まる
+         （下の else と同じ）。白（slip 0）はこの分岐に入らず無補正になる。
+         各リールが独立に最寄りのライン位置へ寄るため、3リールそろって初めて
+         ラインが完成する（弱めのアシストなので揃いを保証はしない） */
+      var barIdx=CFG.reels[c].indexOf("bar");
+      var pIntB=Math.floor(g.p);
+      var modIntB=((pIntB%g.L)+g.L)%g.L;
+      var bestDeltaB=null;
+      for(var offB=0; offB<3; offB++){
+        var tB=((barIdx-offB)%g.L+g.L)%g.L; /* BARが（上段＝off 0／中段＝off 1／下段＝off 2）に来る上段位置 */
+        var dB=(modIntB-tB+g.L)%g.L; /* 回転方向（pが減る向き）でその位置まであと何コマか */
+        if(bestDeltaB===null || dB<bestDeltaB) bestDeltaB=dB;
+      }
+      if(bestDeltaB<=barHint.slip){
+        g.dest=pIntB-bestDeltaB;
+        g.phase="sliding";
+        barHint.slidReels=(barHint.slidReels||0)+1;
+      } else {
+        g.finalPos=((Math.round(g.p)%g.L)+g.L)%g.L; /* 補正範囲外：押した瞬間の位置でそのまま停止 */
+        g.p=g.finalPos; g.phase="stopped";
+        clearHintTiles(g);
+        render(g);
+      }
+    } else {
+      g.finalPos=((Math.round(g.p)%g.L)+g.L)%g.L; /* 押した瞬間に表示されていた位置（最も近いコマ）でそのまま停止 */
+      g.p=g.finalPos; g.phase="stopped";
+      clearHintTiles(g);
+      render(g);
+    }
+  }
+  spinStopHandler=function(c){ stopReel(c); };
+  function frame(now){
+    var dt=Math.min((now-lastT)/1000,0.05); lastT=now;
+    var elapsed=now-startT;
+    geos.forEach(function(g,c){
+      if(g.phase==="spinning"){
+        if(elapsed>=AUTO_STOP_MS){ stopReel(c, true); return; }
+        g.p-=spinSpeed*dt; /* 位置を減らすことで絵柄が上から下へ流れる */
+        render(g);
+      } else if(g.phase==="sliding"){
+        g.p-=spinSpeed*dt;
+        if(g.p<=g.dest){ g.p=g.dest; g.finalPos=((g.dest%g.L)+g.L)%g.L; g.phase="stopped"; clearHintTiles(g); }
+        render(g);
+      }
+    });
+    if(geos.some(function(g){ return g.phase==="spinning"||g.phase==="sliding"; })) requestAnimationFrame(frame);
+    else {
+      spinStopHandler=null;
+      resetStopBtns();
+      onStopped(geos.map(function(g){ return g.finalPos; }));
+    }
+  }
+  requestAnimationFrame(frame);
+}
+document.querySelectorAll(".stopbtn").forEach(function(b){
+  b.addEventListener("click",function(){ bgmOnActivity(); requestReelStop(Number(b.dataset.reel)); }); /* 止めるボタンもスロット操作：無操作タイマーを張り直す（2分の自動停止は操作ではないので対象外） */
+});
+/* ベットを1段階ずつ切り替える（↑／↓キー用。レバー横の 5／50／500 ボタンと同じく
+   回転中は変更せず、変更したら renderStatus でピル・液晶・ボタンの選択状態を揃える。
+   端まで行ったら反対側へ回る：5→50→500→5…） */
+function cycleBet(dir){
+  bgmOnActivity(); /* ベット変更もスロット操作：無操作タイマーを張り直す（ボタンと同じ） */
+  if(spinning) return;
+  var opts=CFG.betOptions, i=opts.indexOf(S.bet);
+  if(i<0) i=0;
+  var next=opts[(i+dir+opts.length)%opts.length];
+  if(next===S.bet) return;
+  S.bet=next;
+  renderStatus();
+}
+/* キーボード操作（PC向け）：スペース＝スピン開始（レバーと同じ doSpin）、
+   D＝左リール・F＝中リール・J＝右リールを止める（止めるボタンと同じ requestReelStop 経路。
+   止めるボタンには対応するキーの文字 D／F／J が表示されている）。
+   ↑／↓＝ベットを1段階ずつ切り替える（レバー横のベットボタンと同じ cycleBet 経路）。
+   - スペースは、ページのスクロールと、フォーカス中のボタンがスペースで押されてしまう
+     誤作動を防ぐため preventDefault する
+   - プレイヤー名などの入力欄に文字を打っているとき、日本語入力の変換中、修飾キー
+     併用時、長押しの繰り返し（repeat）では何もしない */
+document.addEventListener("keydown",function(e){
+  if(e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  var t=e.target;
+  if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA" || t.tagName==="SELECT" || t.isContentEditable)) return;
+  if(e.code==="Space"){
+    e.preventDefault();
+    doSpin(); /* 回転中は doSpin 側で何もしない */
+    return;
+  }
+  if(e.code==="ArrowUp" || e.code==="ArrowDown"){
+    e.preventDefault(); /* 矢印キーでページがスクロールしないようにする */
+    cycleBet(e.code==="ArrowUp" ? 1 : -1); /* ↑でベットを1段階上げ、↓で1段階下げる（回転中は cycleBet 側で何もしない） */
+    return;
+  }
+  var keyMap={d:0,f:1,j:2}; /* 左から D・F・J の順に左・中・右リール（止めるボタンの表示文字と一致） */
+  var k=(e.key||"").toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(keyMap,k)){
+    bgmOnActivity(); /* 止める操作もスロット操作：無操作タイマーを張り直す（ボタンと同じ） */
+    requestReelStop(keyMap[k]); /* 回転していないとき・すでに止まったリールは requestReelStop／stopReel 側で何もしない */
+  }
+});
+/* ============================================================
+   筐体切替時のインクGIF演出（アップロードされた upload.gif＝assets/ink-transition.gif）
+   - 438×387・9フレーム・1フレーム160ms＝約1.44秒。ブラウザ任せのGIF再生だと
+     読み込み・描画のタイミングで最初のフレームが飛んだり途中で打ち切られたりする
+     ため、GIFから切り出した9フレーム（assets/ink-frame-0.png 〜 ink-frame-8.png）を
+     JSで1フレームずつ順番に表示して、必ず全フレームを再生する
+   - GIFの黒背景は透過済み（背景色 (1,0,0) とその縁だけを抜き、暗い紫などのインクの
+     色は残してある）。フレーム0では約85%が透過で下の筐体が見え、最終フレームでは
+     黒がほぼ0%でインクが全面を覆う
+   - 流れるのは筐体背景が実際に切り替わるときだけ：
+     通常→サーモンラン（バイトチャンス突入時）と サーモンラン→通常（バイト終了時／
+     オカシラバトル敗北で通常に戻るとき）。バイト→オカシラバトルはどちらも
+     サーモンラン筐体で背景が変わらないため流れない（renderStatus の isBaitoBoard の
+     変化で判定するので、バイト⇔バトル間の遷移では発火しない）
+   - 流れ：フレーム0（縁にインクが飛び散り始める最初の演出）からフレーム8まで
+     160msずつ順に表示する（下にはまだ古い筐体が透過部分から見えている）→
+     9フレームすべてを表示し終わったら、その裏で筐体画像・レバー画像・is-baito を
+     新しい側へ差し替え、最終フレームのまま TRANSITION_HOLD_MS の間止めてから消し、
+     新しい背景が現れる
+   - 毎回必ずフレーム0から始める。最終フレームを先に出すことはしない。
+     再生中もリール操作は止めない（オーバーレイは pointer-events:none で、
+     スピン開始も妨げない）
+   ============================================================ */
+var TRANS_FRAME_MS=160; /* GIFの1フレーム時間：9フレーム × 160ms ＝ 約1.44秒で全面を覆う */
+var TRANSITION_HOLD_MS=2000; /* 全9フレーム再生後、最終フレームで止める時間（仮決め） */
+/* 切り替えGIFの全9フレーム（黒背景透過済み）を先に読み込んでおき、再生時はこの順に表示する */
+var TRANS_FRAMES=[];
+for(var tfi=0;tfi<9;tfi++){ var tfimg=new Image(); tfimg.src="assets/ink-frame-"+tfi+".png"; TRANS_FRAMES.push(tfimg); }
+var prevIsBaitoBoard=null, boardTransTimers=[], boardTransActive=false, pendingBoardVisual=null;
+function clearBoardTransTimers(){
+  boardTransTimers.forEach(function(t){ clearTimeout(t); });
+  boardTransTimers=[];
+}
+/* 筐体の見た目（筐体画像・レバー画像・is-baito）を指定側へ差し替える */
+function applyBoardVisual(isBaitoBoard){
+  $("machine").classList.toggle("is-baito", isBaitoBoard);
+  /* 筐体が切り替わったこの瞬間に、停止盤面の絵柄も新しい筐体側へ切り替える
+     （バイトチャンス突入時は、切り替え演出のここまでは絵柄を変えない） */
+  var wantMode=isBaitoBoard?"baito":"normal";
+  if(curMode!==wantMode){ curMode=wantMode; renderStatic(); }
+  var boardImg=$("boardImg");
+  if(boardImg){
+    var bsrc=isBaitoBoard?"assets/slot_board2_lcd.jpg":"assets/slot_board1_lcd.jpg";
+    if(boardImg.getAttribute("src")!==bsrc) boardImg.src=bsrc;
+    /* レバーの切り出し画像も筐体に合わせて切り替える（通常=黄緑ノブ／バイト=オレンジノブ） */
+    var ksrc=isBaitoBoard?"assets/lever_knob2.png":"assets/lever_knob1.png";
+    var rsrc=isBaitoBoard?"assets/lever_rod2.png":"assets/lever_rod1.png";
+    var ki=$("leverKnobImg"), ri=$("leverRodImg");
+    if(ki && ki.getAttribute("src")!==ksrc) ki.src=ksrc;
+    if(ri && ri.getAttribute("src")!==rsrc) ri.src=rsrc;
+    boardImg.alt=isBaitoBoard?"サーモンラン仕様のスロット筐体（バイトチャンス中）":"スプラトゥーンのスロット筐体";
+  }
+}
+/* インクが全面を覆った瞬間に、保留中の筐体差し替えを実行する */
+function applyPendingBoardVisual(){
+  if(pendingBoardVisual===null) return;
+  var v=pendingBoardVisual;
+  pendingBoardVisual=null;
+  applyBoardVisual(v);
+}
+function playBoardTransGif(){
+  if(reducedMotion){ applyPendingBoardVisual(); return; }
+  var wrap=$("boardTrans"), img=$("boardTransImg");
+  if(!wrap||!img){ applyPendingBoardVisual(); return; }
+  clearBoardTransTimers(); /* 演出中に再度切り替わったらフレーム0からやり直す */
+  boardTransActive=true;
+  var step=0;
+  img.src=TRANS_FRAMES[0].src; /* 必ずフレーム0（最初の飛び散る演出）から始める */
+  wrap.classList.add("show");
+  function nextFrame(){
+    step++;
+    if(step<TRANS_FRAMES.length){
+      img.src=TRANS_FRAMES[step].src; /* フレームを1つずつ順に進める：飛ばさない */
+      boardTransTimers.push(setTimeout(nextFrame, TRANS_FRAME_MS));
+      return;
+    }
+    /* 全9フレームを表示し終わった：最終フレームのまま、その裏で筐体を差し替える */
+    applyPendingBoardVisual();
+    boardTransTimers.push(setTimeout(function(){
+      wrap.classList.remove("show");
+      img.src=TRANS_FRAMES[0].src; /* 次回に最終フレームが先に出ないようフレーム0へ戻しておく */
+      boardTransTimers=[];
+      boardTransActive=false;
+    }, TRANSITION_HOLD_MS));
+  }
+  boardTransTimers.push(setTimeout(nextFrame, TRANS_FRAME_MS));
+}
+function modeOf(){
+  if(S.baito && S.baito.bonus) return "bonus";
+  if(S.baito && S.baito.remaining<=0) return "battle";
+  if(S.baito && S.baito.remaining>0) return "baito";
+  return "normal";
+}
+function renderStatus(){
+  $("coinsVal").textContent=S.coins.toLocaleString();
+  $("betVal").textContent=S.bet;
+  var mode=modeOf(), pill=$("modePill");
+  pill.className="pill"+(mode==="baito"?" mode-baito":(mode==="battle"||mode==="bonus"?" mode-battle":""));
+  pill.textContent = mode==="baito" ? "🐟 バイトチャンス 残り "+S.baito.remaining+"回転"
+    : mode==="battle" ? "👹 オカシラバトル中"
+    : mode==="bonus" ? "🎁 ボーナススピン待ち" : "通常時";
+  /* クマサン天井までの残り表示（通常時のみ。バイト中などは数えないので隠す） */
+  var tp=$("tenjoPill");
+  if(tp){
+    if(mode!=="normal"){ tp.hidden=true; }
+    else if(tenjoReady()){ tp.hidden=false; tp.className="pill mode-baito"; tp.textContent="🐻 天井到達！次のスピンでクマサン確定"; }
+    else { tp.hidden=false; tp.className="pill"; tp.textContent="🐻 天井まで あと "+(KUMASAN_TENJO-S.kumasanMiss)+" 回転"; }
+  }
+  /* 停電の金7効果（オカシラバトル勝利確定）の残り表示（付与されている間だけ出す） */
+  var gp=$("guaranteePill");
+  if(gp){
+    if((S.bossWinGuarantee|0)>0){ gp.hidden=false; gp.textContent="⚡ バトル勝利確定 残り "+S.bossWinGuarantee+"回"; }
+    else gp.hidden=true;
+  }
+  /* eggs（画面外の金イクラ表示は廃止。金イクラは筐体上のランプで見られる） */
+  var eb=$("eggsBox");
+  if(eb){
+    eb.querySelectorAll("img").forEach(function(im){ im.remove(); });
+    for(var i=0;i<MAX_EGGS;i++){
+      var im=document.createElement("img");
+      im.src="assets/golden_egg.png"; im.alt=i<S.eggs?"金イクラ":"金イクラ（未所持）";
+      if(i>=S.eggs) im.className="off";
+      eb.appendChild(im);
+    }
+  }
+  /* 筐体上の金イクラランプ（筐体上部中央） */
+  var be=$("boardEggs");
+  if(be){
+    be.innerHTML="";
+    for(var j=0;j<MAX_EGGS;j++){
+      var lamp=document.createElement("span");
+      lamp.className="lamp"+(j<S.eggs?" on":"");
+      var lim=document.createElement("img");
+      lim.src="assets/golden_egg.png"; lim.alt="";
+      lamp.appendChild(lim); be.appendChild(lamp);
+    }
+  }
+  /* 筐体右下のオカシラアバター（左下のイカアバターと対称配置）。
+     ボスが決まっている間（バイト／バトル／ボーナス）だけ現在のオカシラを表示する */
+  var ba=$("boardBossAvatar");
+  if(ba){
+    if(S.baito){ ba.src="assets/boss-"+(S.baito.boss||"yokoduna")+".png"; ba.hidden=false; }
+    else ba.hidden=true;
+  }
+  /* stage（画面外の期待値表記は廃止。存在する場合だけ更新する） */
+  var dots=$("stageDots");
+  if(dots){
+    dots.innerHTML="";
+    GLOW_COLORS.forEach(function(col,i){
+      var d=document.createElement("span"); d.className="dot"+(i===S.stage?" cur":"");
+      d.style.background=col; d.title=GLOW_LABELS[i]; dots.appendChild(d);
+    });
+  }
+  var stageTextEl=$("stageText");
+  if(stageTextEl) stageTextEl.textContent=GLOW_LABELS[S.stage]+"（ドロップ "+Math.round(DROP_CHANCE[S.stage]*100)+"%／バトル ダメージ+"+S.stage+"）";
+  /* boss bar */
+  var bb=$("bossBar"), show=!!S.baito;
+  bb.classList.toggle("show",show);
+  if(show){
+    var boss=S.baito.boss||"yokoduna";
+    $("bossImg").src="assets/boss-"+boss+".png"; $("bossImg").alt=bossLabel(boss);
+    $("bossName").textContent=bossLabel(boss);
+    var st=BOSS_STATS[boss]||{hp:7,weak:null}, sub="";
+    if(mode==="baito") sub="バイト終了後にバトル（体力 "+st.hp+(st.weak?"・弱点: "+st.weak:"")+"／バトル "+battleTotalSpins(S.eggs)+"回転）";
+    else if(mode==="bonus") sub="撃破済み！ 次のスピンはボーナススピン";
+    else if(S.baito.hp!==undefined) sub="バトル残り "+S.baito.battleLeft+"回転"+(st.weak?"・弱点: "+st.weak:"");
+    else sub="次のスピンからバトル開始（体力 "+st.hp+(st.weak?"・弱点: "+st.weak:"")+"）";
+    $("bossSub").textContent=sub;
+    var hb=$("hpBar");
+    if(S.baito.hp!==undefined){ hb.style.display="block"; $("hpFill").style.width=Math.max(0,S.baito.hp/st.hp*100)+"%"; }
+    else hb.style.display="none";
+  }
+  /* machine glow */
+  var mach=$("machine");
+  /* 筐体画像の切替：通常時は slot_board1_lcd、バイトチャンス／バトル／ボーナス中は slot_board2_lcd（サーモンラン仕様） */
+  var isBaitoBoard = mode==="baito"||mode==="battle"||mode==="bonus";
+  /* 筐体背景が切り替わったときだけインクGIFを1回流す（初回描画では流さない。
+     バイト→バトル／バトル→バイトは isBaitoBoard が変わらないので流れない）。
+     演出中は筐体の差し替えを保留し、インクが全面を覆った瞬間に裏で差し替える
+     （演出が終わるまでは古い筐体がインクの透過部分から見えている） */
+  var boardChanged = prevIsBaitoBoard!==null && prevIsBaitoBoard!==isBaitoBoard;
+  prevIsBaitoBoard=isBaitoBoard;
+  if(boardChanged && !reducedMotion){
+    pendingBoardVisual=isBaitoBoard;
+    playBoardTransGif();
+  } else if(!boardTransActive){
+    applyBoardVisual(isBaitoBoard);
+  }
+  if(mode==="baito"||mode==="battle"||mode==="bonus"){
+    var col=GLOW_COLORS[S.stage];
+    mach.style.boxShadow="0 0 0 3px "+col+", 0 0 34px "+col+"88, 0 10px 28px rgba(0,0,0,.3)";
+  } else mach.style.boxShadow="";
+  /* レバー（スピンはレバー／スペースキーのみ。回転中は無効になる。
+     「space で開始」ヒントはレバーが有効な間だけ CSS の :disabled で表示される） */
+  var lever=$("leverBtn");
+  if(!spinning && lever){ lever.disabled=false; }
+  /* レバー横のベットボタン（5／50／500）の選択状態を合わせる（選択中は黄色く光る） */
+  document.querySelectorAll("#boardBet .boardbet-btn").forEach(function(ch){
+    ch.setAttribute("aria-pressed", Number(ch.dataset.bet)===S.bet ? "true":"false");
+  });
+  /* 右カラムのステータス表示は刷新で廃止（数値は筐体上のピルと液晶で確認できる） */
+  updateTestPanel(); /* テスト用パネル：モード（通常／バイト／バトル／ボーナス）と予約状態に合わせて有効・無効と表示を揃える */
+  updateLcd(); /* 液晶画面：コイン・ベット・バイト残り・オカシラ体力を現在の状態に合わせる */
+}
+function pushLog(text, delta){
+  S.log.unshift({n:S.spins, text:text, delta:delta});
+  if(S.log.length>30) S.log.pop();
+  var ul=$("logList");
+  ul.innerHTML=S.log.map(function(e){
+    var d = e.delta===null||e.delta===undefined ? "" : ' <span class="'+(e.delta>=0?"plus":"minus")+'">('+(e.delta>=0?"+":"")+e.delta.toLocaleString()+")</span>";
+    return "<li><span class='lt'>#"+e.n+"</span> "+e.text+d+"</li>";
+  }).join("") || '<li class="mini">まだ回していません。</li>';
+}
+/* ===== 7揃い演出（左上のイカの虹色発光＋ジングル）と7揃いホールド =====
+   7（ビッグボーナス）／金7（スーパーボーナス）が成立したスピンの結果表示と
+   同じタイミングで、筐体左上の白いイカ（バイト中は右上の魚シルエット）と
+   タイトルのイカを虹色に光らせ、
+   7揃いジングル（約6.01秒）を効果音として鳴らす（ミュート時は鳴らない）。
+   発光はジングルとほぼ同じ長さ（6.1秒）で止まり、次のスピン開始でも止まる。
+   バトル中の7揃い・ボーナススピン・停電の金7クロスも hits の symbol で判定する。
+   【7揃いホールド】7が揃ったら、ジングルが鳴り終わるまでは音楽を止め、
+   バイト突入もしない。finishWith が結果表示（配当・発光・ジングル）だけを
+   先に出し、BGM切り替え・筐体切り替え・ステータス表示・次のスピンの解禁は
+   beginSevenHold の終了時（ジングル終了＝SEVEN_HOLD_MS 後）まで遅らせる。
+   その間 spinning は true のままなので、次のスピンは始められない。
+   効果音がOFFのときはジングル自体が鳴らないため、ホールドは行わない */
+var SEVEN_HOLD_MS=6100; /* ジングル（約6.01秒）が鳴り終わるまでのホールド時間。虹色発光の長さと揃える */
+var sevenGlowTimer=null;
+var sevenHoldTimer=null;
+function isSevenHit(result){
+  return !!(result && result.hits && result.hits.some(function(h){ return h.symbol==="seven"||h.symbol==="golden_7"; }));
+}
+function celebrateSeven(){
+  var ts=$("titleSquid"); if(ts) ts.classList.add("rainbow-glow");
+  /* バイト中（サーモンラン筐体）は右上の魚シルエットを、それ以外は左上の白いイカを光らせる */
+  var baitoBoard=$("machine").classList.contains("is-baito");
+  var bs=$("boardSquid"); if(bs && !baitoBoard) bs.classList.add("on");
+  var bf=$("boardFishGlow"); if(bf && baitoBoard) bf.classList.add("on");
+  playSevenSfx();
+  if(sevenGlowTimer) clearTimeout(sevenGlowTimer);
+  sevenGlowTimer=setTimeout(stopSevenGlow,SEVEN_HOLD_MS);
+}
+function stopSevenGlow(){
+  var ts=$("titleSquid"); if(ts) ts.classList.remove("rainbow-glow");
+  var bs=$("boardSquid"); if(bs) bs.classList.remove("on");
+  var bf=$("boardFishGlow"); if(bf) bf.classList.remove("on");
+  if(sevenGlowTimer){ clearTimeout(sevenGlowTimer); sevenGlowTimer=null; }
+}
+/* 7揃いホールドの開始：そのときの場面の曲を一時停止し（再生位置は保持）、
+   無操作タイマーも解除する。SEVEN_HOLD_MS（ジングル終了）後に done を呼ぶ。
+   ホールド中の再開は playCurrentBgm／bgmOnActivity／bgmIdleArm が
+   sevenHoldActive を見てすべて抑えるので、どの経路からも音楽は流れない */
+function beginSevenHold(done){
+  sevenHoldActive=true;
+  bgmIdleClear(); /* ホールド中に無操作タイマーが発火しないようにする */
+  if(bgmEnabled && bgmStarted){
+    var el=bgmEl(bgmTrack);
+    if(el && !el.paused){ try{ el.pause(); }catch(e){} } /* 一時停止：再生位置は保持される */
+  }
+  if(sevenHoldTimer) clearTimeout(sevenHoldTimer);
+  sevenHoldTimer=setTimeout(function(){
+    sevenHoldTimer=null;
+    sevenHoldActive=false;
+    done();
+  }, SEVEN_HOLD_MS);
+}
+function showResult(result){
+  /* 液晶画面：今の役と配当を保持する（バトルスピンはコイン配当ではなくダメージ制なので配当欄はその旨にする。
+     通常／バイト／停電／ボーナスは delta（収支）にベットを戻した額が実際の配当総額になる） */
+  var isBattleResult = !!(result.title && result.title.indexOf("オカシラバトル")>=0);
+  if(result.hits && result.hits.length){
+    lcdLast.role=result.hits.map(function(h){return h.name;}).join("、");
+    if(isBattleResult) lcdLast.payout="—（ダメージ制）";
+    else {
+      var lcdMult=result.hits.reduce(function(a,h){return a+(h.payout||0);},0);
+      var lcdGross=(result.delta||0)+S.bet;
+      lcdLast.payout = lcdMult>0 ? lcdMult+"倍 ／ "+lcdGross.toLocaleString()+"コイン" : lcdGross.toLocaleString()+"コイン";
+    }
+  } else {
+    lcdLast.role="ハズレ";
+    lcdLast.payout=isBattleResult ? "—（ダメージ制）" : "0コイン";
+  }
+  lcdLast.win=!!result.mainWin;
+  lcdSpinning=false;
+  updateLcd();
+  var box=$("resultBox");
+  var notesHtml = result.notes.length ? "<ul>"+result.notes.map(function(n){return "<li>"+n+"</li>";}).join("")+"</ul>" : "";
+  box.innerHTML='<div class="main'+(result.mainWin?" win":"")+'">'+result.main+"</div>"+
+    '<div class="plain" style="margin-top:2px">'+result.title+' ／ 所持コイン: <b style="color:var(--yellow)">'+S.coins.toLocaleString()+"</b>"+
+    " ／ 🥚 金イクラ "+S.eggs+"個（ベルの倍率: "+bellPayout(S.eggs)+"倍）</div>"+notesHtml;
+  markHits(hitCells(result.grid,result.hits));
+  if(isSevenHit(result)) celebrateSeven();
+}
+/* レバーを引くアニメーション：筐体イラストのノブ＋棒ごと下がり、バネで戻る（下のスピンボタンから回したときも同じ） */
+var leverPullTimer=null;
+function pullLeverAnim(){
+  if(reducedMotion) return;
+  var bw=document.querySelector(".boardwrap");
+  if(!bw) return;
+  bw.classList.add("lever-down");
+  if(leverPullTimer) clearTimeout(leverPullTimer);
+  leverPullTimer=setTimeout(function(){ bw.classList.remove("lever-down"); leverPullTimer=null; },230);
+}
+function doSpin(){
+  if(spinning) return;
+  bgmAwaitLever=false; /* レバーを引く（スピン開始）＝場面移行後に止めていた音楽を流し始める合図。直後の bgmOnActivity と、このあとの場面別 switchBgm が新しい場面の曲を流す */
+  bgmOnActivity(); /* レバー／スピンボタンでの操作：無操作タイマーを張り直し、無操作で止まっていたBGMはこのスピン開始で止めた位置から再開する */
+  var mode=modeOf();
+  if(mode==="normal"||mode==="baito"){
+    if(S.coins<S.bet){
+      $("resultBox").innerHTML='<div class="main">⚠️ コインが足りません（所持: '+S.coins+" / ベット: "+S.bet+"）</div>"+
+        '<div class="plain">ベットを下げるか、「🎲 武器ルーレット」で /play・/gear を回すとコインがもらえます。</div>';
+      return;
+    }
+  }
+  spinning=true;
+  lcdSpinning=true; updateLcd(); /* 液晶画面：回転中表示にする（結果が出たら showResult が役・配当に切り替える） */
+  updateTestPanel(); /* 回転中はテストボタンを押せないようにする（終わると finishWith の renderStatus で戻る） */
+  playSpinSfx(); /* 回転開始音：コイン不足などで回らなかったときは、この行に到達しないので鳴らない。レバー／スピンボタンどちらの経路でも doSpin を通るので1回だけ鳴る */
+  startBgm(); /* BGM：最初のスピン開始時にだけ流れ始める（開始は1回だけ）。スロットが止まっても止めず、ループで流し続ける */
+  /* 場面の曲に合わせる：バトルスピン開始でバイト曲を止めてからバトル曲を頭から流す。
+     バイト／ボーナスのスピンではバイト曲、通常スピンでは Splattack!（同じ場面なら流れ続ける） */
+  if(mode==="battle") switchBgm("boss");
+  else if(mode==="baito"||mode==="bonus") switchBgm("baito");
+  else switchBgm("main");
+  pullLeverAnim();
+  var lever0=$("leverBtn"); if(lever0) lever0.disabled=true; /* レバーが無効になると「space で開始」ヒントも CSS で消える */
+  document.querySelectorAll(".tile.hit").forEach(function(t){t.classList.remove("hit");});
+  stopSevenGlow(); /* 次のスピンが始まったら7揃いの虹色発光は止める（ジングルは止めない） */
+  var finishWith=function(result){
+    S.spins+=1;
+    /* クマサン天井の数え方：通常時のスピンでバイトチャンスに入れば数え直し、
+       入らなければ +1（停電・テスト強制・図柄確定・BARヒント経由など、
+       通常時の全スピン経路をここで一括して数える。バイト／バトル／ボーナスは対象外） */
+    if(mode==="normal"){
+      if(result.finalMode==="baito") S.kumasanMiss=0;
+      else S.kumasanMiss+=1;
+    }
+    /* 結果表示（配当・役・7揃いなら虹色発光＋ジングル）とログはすぐに出す */
+    showResult(result); pushLog(result.logText, result.delta);
+    /* 残りの仕上げ（BGM・筐体・ステータス・ボタンの解禁）は finishRest が行う。
+       7揃いのときはジングルが鳴り終わるまで finishRest を遅らせる（7揃いホールド） */
+    var finishRest=function(){
+      spinning=false;
+      /* 場面が変わったら曲の対応も切り替えるが、その場では流さない（場面移行時は
+         音を止め、次の曲はレバーを引くまで流さない。切り替え自体は switchBgmSilent）：
+         - 通常→バイト突入（停電の金7・ボーナススピン経由も含む）：Splattack! を止めて、対応をバイト曲へ（再生は次のレバーから・頭から）
+         - バトル→バイト再突入（7揃い）／バトル撃破→ボーナススピン：バトル曲を止めて、対応をバイト曲へ（再生は次のレバーから・頭から）
+         - バトル敗北→通常：バトル曲を止めて、対応を Splattack! へ（再生は次のレバーから・止めた位置から再開）
+         - バイト→バトル待ち（残り0回転）の間はバイト曲を流し続け、切り替えはバトルスピン開始時（doSpin）に行う */
+      var afterMode=modeOf();
+      var sceneChanged=false;
+      if(afterMode==="baito"||afterMode==="bonus"){ if(bgmTrack!=="baito"){ switchBgmSilent("baito"); sceneChanged=true; } }
+      else if(afterMode==="normal"){ if(bgmTrack!=="main"){ switchBgmSilent("main"); sceneChanged=true; } }
+      /* 場面が変わらなかったときだけ、その場で音楽を続ける／再開する：
+         - 通常のスピンでは曲は止まっていないのでそのまま流れ続ける
+         - 7揃いホールドで止めた場合（バイト中の7揃い継続・ボーナス→バイト再突入など、
+           曲も筐体も同じ場面のまま）は、ジングル終了後に止めた位置から再開する
+         場面が変わったときは switchBgmSilent が全曲を止めてレバー待ちにするので、ここでは流さない */
+      if(!sceneChanged) playCurrentBgm();
+      var bhEnd=$("bellHintBanner"); if(bhEnd) bhEnd.hidden=true;
+      var barEnd=$("barHintBanner"); if(barEnd) barEnd.hidden=true;
+      hideLcdAim(); /* 液晶の狙いイラストもバナーと一緒に消す */
+      renderStatus();
+    };
+    if(isSevenHit(result) && !sfxMuted){
+      /* 7／金7揃い：ジングルが鳴り終わるまでは音楽を止め、バイト突入（BGM・筐体・
+         ステータスの切り替え）もしない。その間 spinning は true のままにして
+         次のスピンを始められないようにする */
+      beginSevenHold(function(){
+        finishRest();
+        bgmIdleArm(); /* ホールドで解除した無操作タイマーを張り直す（場面移行後のレバー待ち中は bgmIdleArm 側で張らない） */
+      });
+    } else {
+      finishRest();
+    }
+  };
+  /* テスト予約の消費（1回きり）：このスピンにだけ効き、使ったら予約は消える。
+     モードに合わない予約（通常専用のクマサン／バトル専用の勝敗など）は使わずに消す。
+     ボーナススピンでは消費しない（対象外）。ベット消費は通常スピンと同じ経路を通る */
+  var pendingTest=null;
+  if(mode!=="bonus" && testReservation){
+    var pt=testReservation, valid=true;
+    if(pt.type==="kumasan" && mode!=="normal") valid=false;
+    if(pt.type==="blackout" && !(mode==="normal"||mode==="baito")) valid=false;
+    if((pt.type==="battleWin"||pt.type==="battleLose") && mode!=="battle") valid=false;
+    if(pt.type==="seven" && !(mode==="normal"||mode==="baito"||mode==="battle")) valid=false;
+    if(pt.type==="bellhint" && !(mode==="normal"||mode==="baito"||mode==="battle")) valid=false;
+    if(pt.type==="barhint" && !(mode==="normal"||mode==="baito"||mode==="battle")) valid=false;
+    pendingTest=valid?pt:null;
+    testReservation=null;
+    updateTestPanel();
+  }
+  /* ボーナススピンは7揃い確定の報酬スピン：図柄確定なので自動では止まらず、
+     自分で止めるボタンで止めると7揃いの位置へ滑って止まる（手動停止＋滑り） */
+  if(mode==="bonus"){
+    var resultB=resolveBonusSpin();
+    startManualSpin("baito", function(positions){
+      setResultDisplay(resultB); /* 絵柄は画面に出ている筐体側のまま（切り替え演出のタイミングで切り替わる） */
+      finishWith(resultB);
+    }, {targets:resultB.positions.slice()}, false);
+    return;
+  }
+  /* 停電（1/10000）はスピン開始時に判定し、金7確定になる。
+     テスト予約があるときは通常の停電抽選は行わず、停電予約のときだけ停電にする。
+     停電スピンは自動停止ではなく目押し式：図柄確定抽選の対象外で、3つの止めるボタンで
+     どこに止めてもよい（2分の自動停止で最後のリールが止まった場合も同じ扱い）。
+     3つ目のリールが止まった瞬間に停電動画を流し、終わったら筐体全体に
+     薄暗いフィルターをかけて筐体を真っ黒にし、停電曲を流し始める。
+     演出は曲の再生開始から8拍ごとに切り替わり、最初の8拍は真っ黒、
+     8拍目（約3.31秒）からレーン発光が始まる（光ったレーンだけ絵柄が
+     見える）。最初は1つずつ順番発光（各8拍）、その後は外側2本／内側1本が
+     1拍ごとに交互に光る（入れ替わりは8回＝4往復）。3リールともゆっくり逆回転する。40拍目（約16.55秒）に
+     フィルターが外れて通常回転に戻り、そこからは自分で止めるボタンで
+     止めて金7をクロス（✕型）に揃える形になる（吸い寄せで確定。
+     2分押さなければ自動停止）。
+     決済は従来の停電と同じ（resolveBlackout：金7クロス揃い60倍＋バイトチャンス確定突入）。
+     演出がすべて終わるまで spinning は true のままなので、その間スピン
+     ボタンは押せない（止めるボタンは手動フェーズでのみ押せる）。
+     【軽減モーション時も省略しない】reducedMotion でも、この目押し→3つ目で
+     演出突入→真っ黒・レーン発光→通常回転→手動で金7クロス確定の流れは
+     そのまま通す。違うのは演出の中身だけで、動画は静止表示への置き換え、
+     レーン発光は短縮版（逆回転なし）、約16.55秒待ちはなしになる
+     （playBlackoutVideo／runBlackoutLaneShow 側で切り替える） */
+  var isTestBlackout = !!(pendingTest && pendingTest.type==="blackout");
+  if((mode==="normal"||mode==="baito") && (isTestBlackout || (!pendingTest && Math.random()<BLACKOUT_CHANCE))){
+    var resultK=resolveBlackout(S.bet);
+    if(isTestBlackout && resultK.notes) resultK.notes.unshift("🧪 テスト：停電演出を強制しました");
+    var boAnimMode=(mode==="baito")?"baito":"normal";
+    startManualSpin(boAnimMode, function(stoppedPos){
+      /* 3つ目のリールが止まったこの瞬間から、金7揃いが決まるまでBGMを止める
+         （リール回転中は止めない。軽減モーション時の静止表示＋短縮版のレーン発光・回転でも同じ）。
+         あわせて、この瞬間から筐体上の液晶画面を消灯する（復帰は演出終了時） */
+      bgmBlackoutBegin();
+      setLcdOff(true);
+      playBlackoutVideo(function(){
+        runBlackoutLaneShow(stoppedPos, resultK.positions, boAnimMode, function(){
+          setResultDisplay(resultK); /* 絵柄は画面に出ている筐体側のまま。バイト筐体への切り替え演出のタイミングで applyBoardVisual がバイト絵柄へ切り替える */
+          stopBlackoutBgm(); /* 金7揃いが決まったら停電曲を止める（直後の場面切り替えでバイト曲が頭から流れるので重ならない） */
+          bgmBlackoutEnd(); /* BGM停止を解除：バイトへの切り替えは直後の finishWith が行う（バイト継続時は bgmBlackoutEnd 側で頭から流し直す） */
+          setLcdOff(false); /* 停電演出が終わったので液晶を復帰させる */
+          finishWith(resultK);
+        });
+      });
+    }, null, false); /* 図柄確定なし・ベルヒントなしの目押し */
+    return;
+  }
+  /* テスト強制スピン（クマサン確定／7揃い確定）：図柄は確定していて自動では止まらず、
+     自分で止めるボタンで止めるとその図柄の停止位置へ滑って揃う（手動停止＋滑り）。
+     停止位置だけを先に決め、配当・突入などの解決は通常スピンと同じ settle 関数を通す
+     （ベット消費も通常通り）。バトル中の7揃いは settleBattleSpin が従来通りバイト移行にする */
+  if(pendingTest && (pendingTest.type==="kumasan"||pendingTest.type==="seven")){
+    var wasBaitoT=(mode==="baito"), isBattleT=(mode==="battle");
+    var forcedPos = pendingTest.type==="kumasan"
+      ? (findAssistPositions("バイトチャンス") || findSevenPosition())
+      : (findSevenPosition() || findAssistPositions("ビッグボーナス"));
+    if(forcedPos){
+      var forcedLabel=pendingTest.label;
+      var forcedNoGolden=(pendingTest.type==="seven");
+      startManualSpin((wasBaitoT||isBattleT)?"baito":"normal", function(positions){
+        var resultF = isBattleT ? settleBattleSpin(forcedPos) : settleNormalSpin(wasBaitoT, forcedPos, forcedNoGolden);
+        if(resultF.notes) resultF.notes.unshift("🧪 テスト："+forcedLabel+"を強制しました（自分で止めると、その図柄に滑って揃います）");
+        setResultDisplay(resultF); /* 絵柄は画面に出ている筐体側のまま（切り替え演出のタイミングで切り替わる） */
+        finishWith(resultF);
+      }, {targets:forcedPos.slice()}, false);
+      return;
+    }
+  }
+  /* テスト強制スピン（オカシラ勝利／敗北確定）：バトル中のみ。盤面は確定していて自動では止まらず、
+     自分で止めるボタンで止めると確定した盤面へ滑って止まる（手動停止＋滑り）。
+     撃破／敗北の確定は settleBattleSpin の forceBattle で行う（配当なし・無料は通常のバトル通り） */
+  if(pendingTest && (pendingTest.type==="battleWin"||pendingTest.type==="battleLose") && mode==="battle"){
+    var bwWin=(pendingTest.type==="battleWin");
+    var bPos = bwWin ? (findAssistPositions("強プラム") || findMissPosition()) : findMissPosition();
+    var bLabel=pendingTest.label;
+    startManualSpin("baito", function(positions){
+      var resultBW=settleBattleSpin(bPos, bwWin?"win":"lose");
+      if(resultBW.notes) resultBW.notes.unshift("🧪 テスト："+bLabel+"を強制しました（自分で止めると、確定した盤面に滑って止まります）");
+      setResultDisplay(resultBW); /* 絵柄は画面に出ている筐体側のまま（切り替え演出のタイミングで切り替わる） */
+      finishWith(resultBW);
+    }, {targets:bPos.slice()}, false);
+    return;
+  }
+  /* クマサン天井アシスト：通常時、バイトチャンスに KUMASAN_TENJO-1 回（199回）連続で
+     入らなかった場合、この（200回転目の）スピンはクマサン揃い確定にする。
+     図柄確定と同じ手動停止＋滑りで、自動では止まらず、自分で止めるボタンで
+     止めるとクマサン揃いの位置へ滑って止まる。停電・テスト予約の強制スピンは
+     ここより前の分岐で処理済みで、テスト予約がある回（pendingTest）は天井より
+     予約を優先する。ベルヒント・BARヒント・図柄確定の抽選も行わない */
+  if(mode==="normal" && !pendingTest && tenjoReady()){
+    var tenjoPos=findAssistPositions("バイトチャンス") || findSevenPosition();
+    if(tenjoPos){
+      startManualSpin("normal", function(positions){
+        var resultTenjo=settleNormalSpin(false, tenjoPos);
+        if(resultTenjo.notes) resultTenjo.notes.unshift("🐻 天井到達！ "+KUMASAN_TENJO+"回転目でクマサン揃い確定！（天井アシスト：自分で止めた位置からクマサン揃いに滑って止まりました）");
+        setResultDisplay(resultTenjo);
+        finishWith(resultTenjo);
+      }, {targets:tenjoPos.slice()}, false);
+      return;
+    }
+  }
+  /* 通常・バイト・バトルは基本は目押し式：ボタンを押した瞬間の位置で止まり、
+     全リールが止まった位置の盤面で判定する。
+     優先順位（ここまでの分岐で処理済みのものは再抽選しない）：
+     停電 ＞ テスト予約の強制スピン ＞ クマサン天井 ＞ ベルヒント ＞ BARヒント ＞ 確率で図柄確定。
+     - ベルヒント：スピン開始時に3%で発生した回（テスト予約は確定）は
+       図柄確定抽選を行わず、ベル以外をシルエットにしてベルだけを光らせ、
+       目押しでベルを狙う（従来通り）。
+     - BARヒント：スピン開始時に2%（ベルヒントより少し低い・仮決め）で発生した回
+       （テスト予約は確定。ベルヒントとは重ならない）は図柄確定抽選を行わず、
+       BAR以外をシルエットにしてBARだけを光らせ、期待値段階ごとに増す弱めの
+       アシスト（白＝無補正／青＝最大1コマ／緑＝最大2コマ／赤＝最大3コマ／
+       金＝最大4コマ）付きの目押しでBARをラインに狙う。ラインに揃えば7確定。
+       揃わなければ、50%の確率でクマサン横一列に移行する救済がある
+       （通常時はそのままバイトチャンス突入）。
+     - 確率で図柄確定：ベルヒント・BARヒントでない通常スピンでのみ rollKakutei を1回引き、
+       当たれば図柄確定になり、自分で止めるボタンで止めるとその役の停止位置へ
+       滑って止まる（startManualSpin の fixed 経路。自動では止まらない）。
+       当たらなければ純粋な目押し（startManualSpin に fixed=null で渡す）。 */
+  var wasBaito=(mode==="baito"), isBattle=(mode==="battle");
+  var isTestBellHint = !!(pendingTest && pendingTest.type==="bellhint");
+  var isTestBarHint = !!(pendingTest && pendingTest.type==="barhint");
+  var bellHint=false, barHint=false;
+  if(isTestBellHint) bellHint=true; /* テスト予約のときはベルヒント確定 */
+  else if(isTestBarHint) barHint=true; /* テスト予約のときはBARヒント確定 */
+  else if(Math.random()<BELL_HINT_CHANCE) bellHint=true; /* ベルヒント3% */
+  else if(Math.random()<BAR_HINT_CHANCE) barHint=true; /* BARヒント2%（ベルヒントより少し低く、重ならない） */
+  if(bellHint){
+    var bh=$("bellHintBanner");
+    if(bh){
+      bh.textContent = (isBattle||wasBaito) ? "🔔 ベル（テッキュウ）を狙え！" : "🔔 ベルを狙え！";
+      bh.hidden=false;
+    }
+    showLcdAim("bell", isBattle||wasBaito); /* 液晶にも狙いイラスト（白枠にベル／テッキュウ）を表示 */
+    startManualSpin(isBattle||wasBaito ? "baito" : "normal", function(positions){
+      var result = isBattle ? settleBattleSpin(positions) : settleNormalSpin(wasBaito, positions);
+      if(result.notes) result.notes.unshift(isTestBellHint ? "🧪 テスト：ベルヒントを強制しました！ 目押しでベルを狙う回でした" : "🔔 ベルヒント発生！ 目押しでベルを狙う回でした");
+      setResultDisplay(result); /* 絵柄は画面に出ている筐体側のまま（バイト突入時は切り替え演出のタイミングでバイト絵柄に切り替わる） */
+      finishWith(result);
+    }, null, true);
+    return;
+  }
+  if(barHint){
+    /* BARヒント：BAR以外をシルエットにしてBARだけを光らせ、弱めのアシスト付きの
+       目押しでBARをラインに狙う。アシストの強さはスピン開始時点の期待値段階で決まる
+       （白＝無補正／青＝最大1コマ／緑＝最大2コマ／赤＝最大3コマ／金＝最大4コマ）。
+       全リールが止まったあと、5ライン（上段・中段・下段・斜め2本）のどれかに
+       BARが3つ並んでいれば、停止位置を7揃いの位置に差し替えてから通常の settle で
+       判定する（7確定。ベルと同じく全ライン成立）。BAR自体に配当はない。
+       BARが揃わなかった場合は救済として、50%（BAR_MISS_KUMASAN_CHANCE・ryota指定）で
+       停止位置をクマサン横一列（上段・中段・下段のどれか）の位置に差し替えてから
+       settle で判定する（通常時＝バイトチャンス突入／バイト中＝キンシャケ横一列の
+       ドロップ抽選／バトル中＝バイトチャンス役でダメージ判定）。止めた盤面で
+       すでにクマサンが横一列に揃っていた場合は自然な成立として救済抽選はしない */
+    var stageAtSpin=S.stage;
+    var barSlip=BAR_ASSIST_SLIP[stageAtSpin]||0;
+    var barHintInfo={slip:barSlip, stage:stageAtSpin, slidReels:0};
+    var barb=$("barHintBanner");
+    if(barb){
+      barb.textContent = barSlip>0 ? "🎯 BARを狙え！（アシスト：期待値 "+GLOW_LABELS[stageAtSpin]+"・最大"+barSlip+"コマ）" : "🎯 BARを狙え！（期待値 白：アシストなし）";
+      barb.hidden=false;
+    }
+    showLcdAim("bar", false); /* 液晶にも狙いイラスト（白枠にBAR）を表示 */
+    startManualSpin(isBattle||wasBaito ? "baito" : "normal", function(positions){
+      var finalPos=positions, convertedBar=false, barLineName="";
+      var gridNow=makeGrid(positions);
+      Object.keys(LINE_CELLS).forEach(function(ln){ /* 5ラインのどれかでBARが3つ並んだか（ベルと同じ全ライン判定） */
+        if(convertedBar) return;
+        if(LINE_CELLS[ln].every(function(rc){ return gridNow[rc[0]*3+rc[1]]==="bar"; })){ convertedBar=true; barLineName=ln; }
+      });
+      if(convertedBar){
+        var sevenPos=findSevenPosition();
+        if(sevenPos){ finalPos=sevenPos; }
+        else convertedBar=false;
+      }
+      /* BAR狙いを外したときの救済（ryota指定）：BARがラインに揃わなかった回は、
+         50%（BAR_MISS_KUMASAN_CHANCE）で停止位置をクマサン横一列の位置に差し替えてから
+         通常の settle で判定する。通常時はバイトチャンス突入、バイト中はキンシャケ
+         横一列（金イクラドロップ抽選）、バトル中はバイトチャンス役としてダメージ判定になる。
+         止めた盤面ですでにクマサンが横一列に揃っていた場合は、自然な成立として救済抽選はしない */
+      var rescuedKumasan=false, rescueRow="";
+      if(!convertedBar && !kumasanRowName(gridNow) && Math.random()<BAR_MISS_KUMASAN_CHANCE){
+        var kumaPos=findKumasanRowPosition();
+        if(kumaPos){
+          finalPos=kumaPos; rescuedKumasan=true;
+          rescueRow=kumasanRowName(makeGrid(kumaPos))||"中段";
+        }
+      }
+      var result = isBattle ? settleBattleSpin(finalPos) : settleNormalSpin(wasBaito, finalPos);
+      if(result.notes){
+        if(convertedBar) result.notes.unshift("🎯 BARが"+barLineName+"ラインに揃った！ 7揃い確定として扱いました"+(barHintInfo.slidReels>0 ? "（弱めのアシストで "+barHintInfo.slidReels+" リールがBARの位置へ寄りました）" : "（目押しで揃えました）"));
+        if(rescuedKumasan){
+          if(isBattle) result.notes.unshift("🐻 BARは外れたけど… 救済でクマサンが"+rescueRow+"に横一列！（50%の確率で移行：バイトチャンス役としてダメージ判定）");
+          else if(wasBaito) result.notes.unshift("🐻 BARは外れたけど… 救済でキンシャケが"+rescueRow+"に横一列！（50%の確率で移行）");
+          else result.notes.unshift("🐻 BARは外れたけど… 救済でクマサンが"+rescueRow+"に横一列！（50%の確率で移行：そのままバイトチャンス突入）");
+        }
+        var barAssistNote = barSlip>0 ? "最大"+barSlip+"コマ" : "アシストなし（無補正）";
+        result.notes.unshift(isTestBarHint ? "🧪 テスト：BARヒントを強制しました！ 弱めのアシスト付きの目押しでBARを狙う回でした（期待値 "+GLOW_LABELS[stageAtSpin]+"・"+barAssistNote+"）" : "🎯 BARヒント発生！ 弱めのアシスト付きの目押しでBARを狙う回でした（期待値 "+GLOW_LABELS[stageAtSpin]+"・"+barAssistNote+"）");
+      }
+      setResultDisplay(result); /* 絵柄は画面に出ている筐体側のまま（バイト突入時は切り替え演出のタイミングでバイト絵柄に切り替わる） */
+      finishWith(result);
+    }, null, false, barHintInfo);
+    return;
+  }
+  /* たまに確率で図柄確定（仮決め合計5%：KAKUTEI_RATES）。ベルヒント・BARヒント・停電・
+     テスト予約がない通常スピンでのみ抽選する。当たった回は自動では止まらず、
+     自分で止めるボタンで止めると、確定した役の停止位置へ滑ってその役が揃う
+     （手動停止＋滑り。停電の金7クロスと同じ startManualSpin の fixed 経路） */
+  var kakutei = rollKakutei(); /* {role, targets} | null */
+  if(kakutei){
+    var kPos=kakutei.targets, kRole=kakutei.role;
+    startManualSpin((wasBaito||isBattle)?"baito":"normal", function(positions){
+      var resultK2 = isBattle ? settleBattleSpin(kPos) : settleNormalSpin(wasBaito, kPos);
+      if(resultK2.notes){
+        var kRoleObj=ROLES.find(function(r){return r.name===kRole;});
+        var kBaitoLabel = (wasBaito||isBattle) && kRoleObj && kRoleObj.symbol && SYMBOL_MAP[kRoleObj.symbol] ? (BAITO_SYMBOLS[SYMBOL_MAP[kRoleObj.symbol]]||{}).label : null;
+        var kLabel = kBaitoLabel ? kRole+"（"+kBaitoLabel+"揃い）" : kRole;
+        resultK2.notes.unshift("🎲 確率で図柄確定！ "+kLabel+" が確定しました（自分で止めた位置から、その役が揃うように滑って止まりました）");
+      }
+      setResultDisplay(resultK2);
+      finishWith(resultK2);
+    }, {targets:kPos.slice()}, false);
+    return;
+  }
+  /* 純粋な目押し */
+  startManualSpin(isBattle||wasBaito ? "baito" : "normal", function(positions){
+    var result = isBattle ? settleBattleSpin(positions) : settleNormalSpin(wasBaito, positions);
+    setResultDisplay(result); /* 絵柄は画面に出ている筐体側のまま（バイト突入時は切り替え演出のタイミングでバイト絵柄に切り替わる） */
+    finishWith(result);
+  }, null, false);
+}
+/* ベット変更（レバー横の三角パネルに重ねた小さな 5／50／500 ボタン。押すとベットが変わり、選択中は黄色く光る） */
+(function(){
+  var box=$("boardBet");
+  if(!box) return;
+  CFG.betOptions.forEach(function(b){
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="boardbet-btn"; btn.dataset.bet=b; btn.textContent=b;
+    btn.setAttribute("aria-pressed", b===S.bet?"true":"false");
+    btn.setAttribute("aria-label", "ベットを "+b+" コインにする");
+    btn.addEventListener("click",function(){ bgmOnActivity(); if(spinning) return; S.bet=b; renderStatus(); }); /* ベット変更もスロット操作：無操作タイマーを張り直す */
+    box.appendChild(btn);
+  });
+})();
+/* スピンボタンは刷新で廃止（スピンはレバー／スペースキーのみ） */
+/* 効果音 ON／OFF 切替（ボタンは筐体外・画面左上に固定） */
+$("soundBtn").addEventListener("click",function(){
+  bgmOnActivity(); /* スロットまわりの操作として無操作タイマーを張り直す */
+  sfxMuted=!sfxMuted;
+  var b=$("soundBtn");
+  b.setAttribute("aria-pressed", sfxMuted?"true":"false");
+  b.textContent = sfxMuted ? "🔇 効果音 OFF" : "🔊 効果音 ON";
+  if(!sfxMuted) playStopSfx(); /* ON に戻したときの確認音（このクリックの中で鳴らす） */
+});
+/* BGM ON／OFF 切替（効果音とは別。初期状態はONで、最初のスピンで流れ始める）
+   OFF＝一時停止（再生位置は保持）。ONに戻すと、開始済みなら止めた位置から再開し、
+   まだ始まっていなければ次の最初のスピンで流れ始める */
+$("bgmBtn").addEventListener("click",function(){
+  bgmEnabled=!bgmEnabled;
+  var b=$("bgmBtn");
+  b.setAttribute("aria-pressed", bgmEnabled?"false":"true");
+  b.textContent = bgmEnabled ? "🎵 BGM ON" : "🔇 BGM OFF";
+  if(!bgmEnabled){
+    bgmIdleClear(); bgmIdlePaused=false; /* OFFの間は無操作タイマーは何もしない */
+    [bgmAudio,baitoBgmAudio,bossBgmAudio,blackoutBgmAudio].forEach(function(el){ if(el){ try{ el.pause(); }catch(e){} } }); /* 全曲を一時停止（再生位置は保持される。停電曲だけは次回に備えて頭へ戻す） */
+    if(blackoutBgmAudio){ try{ blackoutBgmAudio.currentTime=0; }catch(e){} }
+  } else {
+    bgmIdlePaused=false;
+    if(!bgmStarted && bgmEverSpun) bgmStarted=true; /* 遊んでいる途中からONにしたら、その場面の曲から流す */
+    playCurrentBgm(); /* その場面の曲（通常＝Splattack!／バイト中＝バイト曲／バトル中＝バトル曲）を止めた位置から再開する */
+    bgmIdleArm(); /* ONに戻したら無操作タイマーも再開する */
+  }
+});
+/* レバーボタン：筐体のレバーを引く操作でスピンする（doSpin）。
+   レバーが下がるアニメーションは doSpin 内の pullLeverAnim が担う */
+$("leverBtn").addEventListener("click",function(){ doSpin(); });
+/* テスト用パネルのボタン配線（予約系は次のスピンに1回だけ効く。「バトルへ進む」だけ即時） */
+$("testKumasanBtn").addEventListener("click",function(){ setTestReservation("kumasan"); });
+$("testBlackoutBtn").addEventListener("click",function(){ setTestReservation("blackout"); });
+$("testSevenBtn").addEventListener("click",function(){ setTestReservation("seven"); });
+$("testBellHintBtn").addEventListener("click",function(){ setTestReservation("bellhint"); });
+$("testBarHintBtn").addEventListener("click",function(){ setTestReservation("barhint"); });
+$("testBattleWinBtn").addEventListener("click",function(){ setTestReservation("battleWin"); });
+$("testBattleLoseBtn").addEventListener("click",function(){ setTestReservation("battleLose"); });
+$("testGoBattleBtn").addEventListener("click",function(){ testGoBattle(); });
+
+/* 液晶内の表示切替（ステータス ⇔ 結果ログ）。液晶ステータス内の
+   「📜 ログ」ボタンを押すと液晶の中身が結果ログ表示に切り替わり、
+   過去のログが見られる。「ステータスへ戻る」で戻る。データの
+   リセットボタンはログ表示の下部に置いてある（reset の配線は従来通り
+   resetBtn／logList を使う）。液晶を隠すタブ（lcd-hidden）や停電の
+   消灯（is-off）とは独立に働く */
+(function(){
+  var sv=$("lcdStatusView"), lv=$("lcdLogView");
+  var lb=$("lcdLogBtn"), bb=$("lcdBackBtn");
+  if(!sv||!lv) return;
+  function showLog(show){ sv.hidden=show; lv.hidden=!show; }
+  if(lb) lb.addEventListener("click",function(){ bgmOnActivity(); showLog(true); });
+  if(bb) bb.addEventListener("click",function(){ bgmOnActivity(); showLog(false); });
+})();
+/* 液晶内の情報の表示／非表示。液晶画面の内側・右端のタブ（矢印だけ・
+   文字表記なし）で切り替える。初期状態は閉じた（隠れた）状態で、
+   HTML 側の lcd-hidden クラスとタブの「＜」表示が初期値になっている。
+   隠すと液晶の中身が右へスライドして消え、液晶画面は真っ暗になり、
+   タブは幅広の「＜」に変わる（押すと中身が引き出されて再表示される）。
+   真っ暗な間も、ベル／BARヒントの回は下のレイヤーの狙いイラストが
+   表示される。表示状態はこのセッション内だけ（保存しない）。
+   停電の消灯（is-off）とは独立に働く */
+(function(){
+  var panel=$("lcdPanel");
+  var tab=$("lcdTab");
+  if(!panel||!tab) return;
+  tab.addEventListener("click",function(){
+    var hidden=panel.classList.toggle("lcd-hidden");
+    tab.setAttribute("aria-expanded",hidden?"false":"true");
+    tab.setAttribute("aria-label",hidden?"液晶の情報を表示する":"液晶の情報を隠す");
+    tab.querySelector("span").textContent=hidden?"＜":"＞";
+  });
+})();
+/* reset (2段階) */
+(function(){
+  var btn=$("resetBtn"), timer=null;
+  btn.addEventListener("click",function(){
+    if(spinning) return;
+    bgmOnActivity(); /* リセット操作もスロット操作として無操作タイマーを張り直す */
+    if(!btn.classList.contains("armed")){
+      btn.classList.add("armed"); btn.textContent="本当にリセットしますか？（もう一度押すと実行）";
+      timer=setTimeout(function(){ btn.classList.remove("armed"); btn.textContent="データをリセット（コイン2500・初期状態）"; },3500);
+      return;
+    }
+    clearTimeout(timer);
+    endBattleBgm(); /* バトル中にリセットしたらバトル曲を止めて Splattack! に戻す */
+    testReservation=null; /* リセットしたらテスト予約も消す */
+    setLcdOff(false); /* 念のため液晶の消灯と光の帯も解除する */
+    var swReset=$("blackoutSweep"); if(swReset) swReset.classList.remove("show");
+    S=freshState(); curMode="normal"; curGrid=["yako","arome","seven","arome","kumasan","arome","seven","arome","yako"];
+    lcdLast={role:"—", payout:"—", win:false}; lcdSpinning=false; /* 液晶画面の役・配当も初期表示に戻す（renderStatus 経由で反映） */
+    renderStatic(); renderStatus();
+    $("logList").innerHTML='<li class="mini">リセットしました。</li>';
+    $("resultBox").innerHTML='<div class="plain">リセットしました。コイン 2500 からスタートです。</div>';
+    btn.classList.remove("armed"); btn.textContent="データをリセット（コイン2500・初期状態）";
+  });
+})();
+/* tabs */
+(function(){
+  var tabs=[["tab-slot","panel-slot"],["tab-roulette","panel-roulette"],["tab-info","panel-info"]];
+  tabs.forEach(function(pair){
+    $(pair[0]).addEventListener("click",function(){
+      tabs.forEach(function(p){
+        $(p[0]).setAttribute("aria-selected", p[0]===pair[0]?"true":"false");
+        $(p[1]).classList.toggle("on", p[1]===pair[1]);
+      });
+    });
+  });
+})();
+/* info: roles table + reels */
+(function(){
+  /* 確率はリール配列の全組合せ（7220通り）を数えた理論値（ランダムに止めた場合） */
+  var buckets=getTable(), totalCombos=0, missCount=0, roleCounts=ROLES.map(function(){return 0;});
+  Object.keys(buckets).forEach(function(k){
+    var n=buckets[k].length; totalCombos+=n;
+    if(k==="") missCount+=n;
+    else k.split(",").forEach(function(s){ roleCounts[Number(s)]+=n; });
+  });
+  /* 小役一覧カード：3×3マスに成立する並びの絵柄を置いて表示する（slot_info.png の形）。
+     ライン役（patterns が複数）は代表で上段の並びを置き、「5ラインのどれか」と注記する。
+     ベルは斜め2ラインの合体（クロス）の形で示す。確率は従来通り全組合せの理論値 */
+  var rg=$("roleGrid");
+  rg.innerHTML=ROLES.map(function(r,i){
+    var pay = r.egg_boost ? bellPayout(0)+"〜"+bellPayout(4)+"倍" : (r.payout>0? r.payout+"倍" : null);
+    var prob = r.name==="スーパーボーナス" ? "7揃いからの変化のみ" : "確率 "+(roleCounts[i]/totalCombos*100).toFixed(2)+"%";
+    var cells={}, caption="";
+    if(r.name==="ベル"){
+      ["斜め＼","斜め／"].forEach(function(l){ LINE_CELLS[l].forEach(function(rc){ cells[rc[0]+","+rc[1]]=r.symbol; }); });
+      caption="5ラインのどれか";
+    } else if(r.patterns.length>1){
+      r.patterns[0].forEach(function(c){ cells[c[0]+","+c[1]]=c[2]; });
+      caption="5ラインのどれか";
+    } else {
+      r.patterns[0].forEach(function(c){ cells[c[0]+","+c[1]]=c[2]; });
+      caption=r.where||"";
+    }
+    if(r.note) caption=caption? caption+"／"+r.note : r.note;
+    var masu="";
+    for(var row=0;row<3;row++) for(var col=0;col<3;col++){
+      var sym=cells[row+","+col];
+      if(sym){ var inf=SYMBOLS[sym]; masu+="<div class='cell on'><img src='"+inf.img+"' alt='"+inf.label+"' /></div>"; }
+      else masu+="<div class='cell'></div>";
+    }
+    return "<div class='rolecard'><div class='rhead'><span class='rname'>"+r.name+"</span>"+
+      (pay? "<span class='rpay'>"+pay+"</span>" : "<span class='rpay none'>配当なし</span>")+
+      "</div><div class='rmasu'>"+masu+"</div>"+
+      (caption? "<div class='rnote'>"+caption+"</div>" : "")+
+      "<div class='rprob'>"+prob+"</div></div>";
+  }).join("");
+  var rm=$("roleMiss");
+  if(rm) rm.textContent="ハズレ（役なし）：確率 "+(missCount/totalCombos*100).toFixed(2)+"%";
+  var rc=$("reelCols"), names=["左リール（19コマ）","中リール（20コマ）","右リール（19コマ）"];
+  rc.innerHTML=CFG.reels.map(function(strip,c){
+    var lis=strip.map(function(n,i){ var info=SYMBOLS[n]; return "<li><span class='no'>"+(i+1)+"</span><img src='"+info.img+"' alt='' />"+info.label+"</li>"; }).join("");
+    return "<div class='reelcol'><h4>"+names[c]+"</h4><ol>"+lis+"</ol></div>";
+  }).join("");
+})();
+renderStatic(); renderStatus();
+</script>
+<script>
+"use strict";
+/* ============================================================
+   武器ルーレット（bot.py の分類・抽選ロジックを移植）
+   ============================================================ */
+var WEAPON_CATEGORIES = {"シューター": ["ボールドマーカー", "ボールドマーカーネオ", "わかばシューター", "もみじシューター", "シャープマーカー", "シャープマーカーネオ", "シャープマーカーGECK", "プロモデラーMG", "プロモデラーRG", "プロモデラー彩(サイ)", "スプラシューター", "スプラシューターコラボ", "スプラシューター煌(コウ)", ".52ガロン", ".52ガロンデコ", "N-ZAP85", "N-ZAP89", "プライムシューター", "プライムシューターコラボ", "プライムシューターFRZN", ".96ガロン", ".96ガロンデコ", ".96ガロン爪(ソウ)", "ジェットスイーパー", "ジェットスイーパーカスタム", "ジェットスイーパーCOBR", "L3リールガン", "L3リールガンD", "L3リールガン箔(ハク)", "H3リールガン", "H3リールガンD", "H3リールガンSNAK", "ボトルガイザー", "ボトルガイザーフォイル", "スペースシューター", "スペースシューターコラボ"], "マニューバー": ["スパッタリー", "スパッタリー・ヒュー", "スパッタリーOWL", "スプラマニューバー", "スプラマニューバーコラボ", "スプラマニューバー耀(ヨウ)", "ケルビン525", "ケルビン525デコ", "デュアルスイーパー", "デュアルスイーパーカスタム", "デュアルスイーパー蹄(テイ)", "クアッドホッパーブラック", "クアッドホッパーホワイト", "ガエンFF", "ガエンFFカスタム"], "ブラスター": ["ノヴァブラスター", "ノヴァブラスターネオ", "ホットブラスター", "ホットブラスターカスタム", "ホットブラスター艶(エン)", "ロングブラスター", "ロングブラスターカスタム", "クラッシュブラスター", "クラッシュブラスターネオ", "ラピッドブラスター", "ラピッドブラスターデコ", "Rブラスターエリート", "Rブラスターエリートデコ", "RブラスターエリートWNTR", "S-BLAST92", "S-BLAST91"], "フデ": ["パブロ", "パブロ・ヒュー", "ホクサイ", "ホクサイ・ヒュー", "ホクサイ彗(スイ)", "フィンセント", "フィンセント・ヒュー", "フィンセントBRNZ"], "ローラー": ["カーボンローラー", "カーボンローラーデコ", "カーボンローラーANGL", "スプラローラー", "スプラローラーコラボ", "ダイナモローラー", "ダイナモローラーテスラ", "ダイナモローラー冥(メイ)", "ヴァリアブルローラー", "ヴァリアブルローラーフォイル", "ワイドローラー", "ワイドローラーコラボ", "ワイドローラー惑(ワク)"], "スロッシャー": ["バケットスロッシャー", "バケットスロッシャーデコ", "ヒッセン", "ヒッセン・ヒュー", "ヒッセンASH", "スクリュースロッシャー", "スクリュースロッシャーネオ", "オーバーフロッシャー", "オーバーフロッシャーデコ", "エクスプロッシャー", "エクスプロッシャーカスタム", "モップリン", "モップリンD", "モップリン角(カク)"], "シェルター": ["パラシェルター", "パラシェルターソレーラ", "キャンピングシェルター", "キャンピングシェルターソレーラ", "キャンピングシェルターCREM", "スパイガジェット", "スパイガジェットソレーラ", "スパイガジェット繚(リョウ)", "24式張替傘・甲", "24式張替傘・乙"], "スピナー": ["スプラスピナー", "スプラスピナーコラボ", "スプラスピナーPYTN", "バレルスピナー", "バレルスピナーデコ", "ハイドラント", "ハイドラントカスタム", "ハイドラント圧(アツ)", "クーゲルシュライバー", "クーゲルシュライバー・ヒュー", "ノーチラス47", "ノーチラス79", "イグザミナー", "イグザミナー・ヒュー"], "チャージャー": ["スクイックリンα", "スクイックリンβ", "スプラチャージャー", "スプラチャージャーコラボ", "スプラチャージャーFRST", "スプラスコープ", "スプラスコープコラボ", "スプラスコープFRST", "リッター4K", "4Kスコープ", "リッター4Kカスタム", "4Kスコープカスタム", "14式竹筒銃・甲", "14式竹筒銃・乙", "ソイチューバー", "ソイチューバーカスタム", "R-PEN/5H", "R-PEN/5B"], "ストリンガー": ["フルイドV", "フルイドVカスタム", "トライストリンガー", "トライストリンガーコラボ", "トライストリンガー燈(トウ)", "LACT-450", "LACT-450デコ", "LACT-450MILK"], "ワイパー": ["ジムワイパー", "ジムワイパー・ヒュー", "ジムワイパー封(フウ)", "ドライブワイパー", "ドライブワイパーデコ", "ドライブワイパーRUST", "デンタルワイパーミント", "デンタルワイパースミ"]};
+var SUB_CATEGORIES = {"カーリングボム": ["ボールドマーカー", ".52ガロンデコ", "クラッシュブラスターネオ", "L3リールガン", "スプラローラー", "フィンセント", "モップリン角(カク)", "イグザミナー", "スプラマニューバーコラボ", "スパイガジェット繚(リョウ)", "LACT-450", "ドライブワイパーRUST"], "キューバンボム": ["シャープマーカーネオ", "スプラシューター", "N-ZAP85", "プライムシューターコラボ", "ロングブラスター", "RブラスターエリートWNTR", "H3リールガンSNAK", "ヴァリアブルローラーフォイル", "ホクサイ", "モップリン", "ノーチラス79", "スプラマニューバー", "デンタルワイパーミント"], "クイックボム": ["シャープマーカー", "プロモデラー彩(サイ)", "スプラシューター煌(コウ)", "ジェットスイーパーCOBR", "S-BLAST91", "L3リールガンD", "カーボンローラーデコ", "スプラスピナー", "ガエンFFカスタム", "ジムワイパー"], "ジャンプビーコン": ["ボールドマーカーネオ", "ホットブラスター艶(エン)", "スプラローラーコラボ", "ホクサイ・ヒュー", "リッター4Kカスタム", "4Kスコープカスタム", "モップリンD", "スプラスピナーPYTN", "スパッタリー", "デュアルスイーパーカスタム", "キャンピングシェルター", "ドライブワイパーデコ"], "スプラッシュシールド": [".52ガロン", ".96ガロンデコ", "H3リールガンD", "ボトルガイザー", "ワイドローラー", "フィンセントBRNZ", "スプラチャージャーコラボ", "スプラスコープコラボ", "R-PEN/5B", "エクスプロッシャーカスタム", "ケルビン525", "LACT-450デコ", "デンタルワイパースミ"], "スプリンクラー": ["プロモデラーRG", ".96ガロン", "S-BLAST92", "ダイナモローラー", "スプラチャージャーFRST", "スプラスコープFRST", "R-PEN/5H", "オーバーフロッシャー", "バレルスピナー", "ハイドラント圧(アツ)", "クアッドホッパーホワイト", "パラシェルター", "トライストリンガーコラボ"], "タンサンボム": ["プロモデラーMG", "ノヴァブラスターネオ", "カーボンローラーANGL", "14式竹筒銃・乙", "ソイチューバーカスタム", "ヒッセン・ヒュー", "スクリュースロッシャー", "クーゲルシュライバー", "スプラマニューバー耀(ヨウ)"], "トーピード": ["もみじシューター", "ラピッドブラスターデコ", "ワイドローラー惑(ワク)", "ソイチューバー", "スパッタリー・ヒュー", "スパイガジェットソレーラ", "LACT-450MILK", "ドライブワイパー"], "トラップ": ["スペースシューターコラボ", "ラピッドブラスター", "ヴァリアブルローラー", "パブロ・ヒュー", "リッター4K", "4Kスコープ", "ハイドラントカスタム", "クーゲルシュライバー・ヒュー", "ガエンFF", "キャンピングシェルターソレーラ", "スパイガジェット"], "ポイズンミスト": ["シャープマーカーGECK", "ジェットスイーパーカスタム", "Rブラスターエリート", "ヒッセン", "スプラスピナーコラボ", "キャンピングシェルターCREM", "24式張替傘・乙", "トライストリンガー", "ジムワイパー・ヒュー"], "ポイントセンサー": ["スペースシューター", "ホットブラスターカスタム", "H3リールガン", "ダイナモローラー冥(メイ)", "フィンセント・ヒュー", "スクイックリンα", "スクリュースロッシャーネオ", "エクスプロッシャー", "バレルスピナーデコ", "ノーチラス47", "ケルビン525デコ", "デュアルスイーパー蹄(テイ)", "フルイドVカスタム"], "ラインマーカー": ["プライムシューター", ".96ガロン爪(ソウ)", "ジェットスイーパー", "Rブラスターエリートデコ", "ワイドローラーコラボ", "バケットスロッシャーデコ", "オーバーフロッシャーデコ", "24式張替傘・甲", "トライストリンガー燈(トウ)"], "ロボットボム": ["N-ZAP89", "ホットブラスター", "ボトルガイザーフォイル", "カーボンローラー", "ホクサイ彗(スイ)", "スクイックリンβ", "14式竹筒銃・甲", "ハイドラント", "クアッドホッパーブラック", "パラシェルターソレーラ", "フルイドV", "ジムワイパー封(フウ)"], "スプラッシュボム": ["わかばシューター", "スプラシューターコラボ", "プライムシューターFRZN", "ノヴァブラスター", "ロングブラスターカスタム", "クラッシュブラスター", "L3リールガン箔(ハク)", "ダイナモローラーテスラ", "パブロ", "スプラチャージャー", "スプラスコープ", "バケットスロッシャー", "ヒッセンASH", "イグザミナー・ヒュー", "スパッタリーOWL", "デュアルスイーパー"]};
+var SPECIAL_CATEGORIES = {"グレートバリア": ["わかばシューター", "ホットブラスター", "デンタルワイパーミント", "H3リールガンD", "スプラローラー", "スクイックリンα", "ハイドラント圧(アツ)", "24式張替傘・甲", "スプラマニューバー耀(ヨウ)", "スプラスピナーコラボ"], "ウルトラショット": ["スプラシューター", "ボトルガイザー", "カーボンローラーデコ", "スクリュースロッシャーネオ", "クラッシュブラスター", "キャンピングシェルターソレーラ", "ケルビン525デコ", "スプラスピナーPYTN", "ドライブワイパーRUST", "フィンセントBRNZ"], "サメライド": ["プロモデラーMG", "モップリン", "クアッドホッパーブラック", "スパッタリー・ヒュー", "S-BLAST92", "スパイガジェット", "LACT-450デコ"], "ホップソナー": ["もみじシューター", "リッター4K", "4Kスコープ", "バレルスピナー", "デュアルスイーパー", "フィンセント", "ロングブラスター", "モップリンD", "フルイドVカスタム"], "エナジースタンド": ["N-ZAP85", "H3リールガン", "ダイナモローラー", "R-PEN/5H", "ヒッセン・ヒュー", "イグザミナー", "スパッタリー", ".96ガロン爪(ソウ)", "RブラスターエリートWNTR"], "メガホンレーザー5.1ch": [".52ガロン", "スパッタリーOWL", "ボールドマーカーネオ", "スペースシューター", "14式竹筒銃・甲", "Rブラスターエリートデコ", "パブロ", "トライストリンガー", "ガエンFF", "スパイガジェット繚(リョウ)", "ダイナモローラー冥(メイ)"], "ウルトラハンコ": ["ボールドマーカー", "L3リールガンD", "ノヴァブラスターネオ", "ソイチューバーカスタム", "スプラスピナー", "パブロ・ヒュー", "ドライブワイパー", "フルイドV"], "カニタンク": ["プライムシューター", "モップリン角(カク)", "L3リールガン", "シャープマーカー", "スプラマニューバー", "ジムワイパー・ヒュー", "ホットブラスター艶(エン)", "スプラチャージャーFRST", "スプラスコープFRST", "イグザミナー・ヒュー"], "トリプルトルネード": ["スプラシューターコラボ", "シャープマーカーネオ", "スプラチャージャーコラボ", "スプラスコープコラボ", "バケットスロッシャー", "パラシェルター", "ラピッドブラスター", "H3リールガンSNAK", "ガエンFFカスタム"], "デコイチラシ": ["N-ZAP89", "ダイナモローラーテスラ", "デュアルスイーパーカスタム", "クラッシュブラスターネオ", "トライストリンガーコラボ", "カーボンローラーANGL", "14式竹筒銃・乙", "キャンピングシェルターCREM"], "テイオウイカ": ["スプラシューター煌(コウ)", ".96ガロンデコ", "スプラローラーコラボ", "バレルスピナーデコ", "リッター4Kカスタム", "4Kスコープカスタム", "ロングブラスターカスタム", "ホクサイ彗(スイ)", "オーバーフロッシャーデコ"], "ジェットパック": ["スペースシューターコラボ", "L3リールガン箔(ハク)", "ヒッセン", "クーゲルシュライバー", "パラシェルターソレーラ", "ラピッドブラスターデコ", "トライストリンガー燈(トウ)", "デンタルワイパースミ"], "キューインキ": ["ジェットスイーパー", ".96ガロン", "ワイドローラー", "スプラチャージャー", "スプラスコープ", "キャンピングシェルター", "Rブラスターエリート", "クーゲルシュライバー・ヒュー"], "スミナガシート": ["プロモデラー彩(サイ)", ".52ガロンデコ", "ボトルガイザーフォイル", "ヴァリアブルローラーフォイル", "ヒッセンASH", "デュアルスイーパー蹄(テイ)", "ハイドラントカスタム", "スパイガジェットソレーラ"], "マルチミサイル": ["プライムシューターFRZN", "ヴァリアブルローラー", "ソイチューバー", "フィンセント・ヒュー", "LACT-450", "ドライブワイパーデコ"], "ナイスダマ": ["プロモデラーRG", "プライムシューターコラボ", "スクリュースロッシャー", "ハイドラント", "ケルビン525", "S-BLAST91", "LACT-450MILK", "ジムワイパー封(フウ)"], "ショクワンダー": ["カーボンローラー", "バケットスロッシャーデコ", "クアッドホッパーホワイト", "ノヴァブラスター", "ホクサイ", "ジムワイパー", "スクイックリンβ"], "ウルトラチャクチ": ["ジェットスイーパーCOBR", "ワイドローラー惑(ワク)", "スプラマニューバーコラボ", "エクスプロッシャーカスタム", "ノーチラス79", "ホットブラスターカスタム", "24式張替傘・乙"], "アメフラシ": ["シャープマーカーGECK", "ジェットスイーパーカスタム", "ワイドローラーコラボ", "ホクサイ・ヒュー", "R-PEN/5B", "エクスプロッシャー", "ノーチラス47", "オーバーフロッシャー"]};
+var WEAPON_INFO = {"ボールドマーカー": ["カーリングボム", "ウルトラハンコ"], ".52ガロンデコ": ["カーリングボム", "スミナガシート"], "クラッシュブラスターネオ": ["カーリングボム", "デコイチラシ"], "L3リールガン": ["カーリングボム", "カニタンク"], "スプラローラー": ["カーリングボム", "グレートバリア"], "フィンセント": ["カーリングボム", "ホップソナー"], "モップリン角(カク)": ["カーリングボム", "カニタンク"], "イグザミナー": ["カーリングボム", "エナジースタンド"], "スプラマニューバーコラボ": ["カーリングボム", "ウルトラチャクチ"], "スパイガジェット繚(リョウ)": ["カーリングボム", "メガホンレーザー5.1ch"], "LACT-450": ["カーリングボム", "マルチミサイル"], "ドライブワイパーRUST": ["カーリングボム", "ウルトラショット"], "シャープマーカーネオ": ["キューバンボム", "トリプルトルネード"], "スプラシューター": ["キューバンボム", "ウルトラショット"], "N-ZAP85": ["キューバンボム", "エナジースタンド"], "プライムシューターコラボ": ["キューバンボム", "ナイスダマ"], "ロングブラスター": ["キューバンボム", "ホップソナー"], "RブラスターエリートWNTR": ["キューバンボム", "エナジースタンド"], "H3リールガンSNAK": ["キューバンボム", "トリプルトルネード"], "ヴァリアブルローラーフォイル": ["キューバンボム", "スミナガシート"], "ホクサイ": ["キューバンボム", "ショクワンダー"], "モップリン": ["キューバンボム", "サメライド"], "ノーチラス79": ["キューバンボム", "ウルトラチャクチ"], "スプラマニューバー": ["キューバンボム", "カニタンク"], "デンタルワイパーミント": ["キューバンボム", "グレートバリア"], "シャープマーカー": ["クイックボム", "カニタンク"], "プロモデラー彩(サイ)": ["クイックボム", "スミナガシート"], "スプラシューター煌(コウ)": ["クイックボム", "テイオウイカ"], "ジェットスイーパーCOBR": ["クイックボム", "ウルトラチャクチ"], "S-BLAST91": ["クイックボム", "ナイスダマ"], "L3リールガンD": ["クイックボム", "ウルトラハンコ"], "カーボンローラーデコ": ["クイックボム", "ウルトラショット"], "スプラスピナー": ["クイックボム", "ウルトラハンコ"], "ガエンFFカスタム": ["クイックボム", "トリプルトルネード"], "ジムワイパー": ["クイックボム", "ショクワンダー"], "ボールドマーカーネオ": ["ジャンプビーコン", "メガホンレーザー5.1ch"], "ホットブラスター艶(エン)": ["ジャンプビーコン", "カニタンク"], "スプラローラーコラボ": ["ジャンプビーコン", "テイオウイカ"], "ホクサイ・ヒュー": ["ジャンプビーコン", "アメフラシ"], "リッター4Kカスタム": ["ジャンプビーコン", "テイオウイカ"], "4Kスコープカスタム": ["ジャンプビーコン", "テイオウイカ"], "モップリンD": ["ジャンプビーコン", "ホップソナー"], "スプラスピナーPYTN": ["ジャンプビーコン", "ウルトラショット"], "スパッタリー": ["ジャンプビーコン", "エナジースタンド"], "デュアルスイーパーカスタム": ["ジャンプビーコン", "デコイチラシ"], "キャンピングシェルター": ["ジャンプビーコン", "キューインキ"], "ドライブワイパーデコ": ["ジャンプビーコン", "マルチミサイル"], ".52ガロン": ["スプラッシュシールド", "メガホンレーザー5.1ch"], ".96ガロンデコ": ["スプラッシュシールド", "テイオウイカ"], "H3リールガンD": ["スプラッシュシールド", "グレートバリア"], "ボトルガイザー": ["スプラッシュシールド", "ウルトラショット"], "ワイドローラー": ["スプラッシュシールド", "キューインキ"], "フィンセントBRNZ": ["スプラッシュシールド", "ウルトラショット"], "スプラチャージャーコラボ": ["スプラッシュシールド", "トリプルトルネード"], "スプラスコープコラボ": ["スプラッシュシールド", "トリプルトルネード"], "R-PEN/5B": ["スプラッシュシールド", "アメフラシ"], "エクスプロッシャーカスタム": ["スプラッシュシールド", "ウルトラチャクチ"], "ケルビン525": ["スプラッシュシールド", "ナイスダマ"], "LACT-450デコ": ["スプラッシュシールド", "サメライド"], "デンタルワイパースミ": ["スプラッシュシールド", "ジェットパック"], "プロモデラーRG": ["スプリンクラー", "ナイスダマ"], ".96ガロン": ["スプリンクラー", "キューインキ"], "S-BLAST92": ["スプリンクラー", "サメライド"], "ダイナモローラー": ["スプリンクラー", "エナジースタンド"], "スプラチャージャーFRST": ["スプリンクラー", "カニタンク"], "スプラスコープFRST": ["スプリンクラー", "カニタンク"], "R-PEN/5H": ["スプリンクラー", "エナジースタンド"], "オーバーフロッシャー": ["スプリンクラー", "アメフラシ"], "バレルスピナー": ["スプリンクラー", "ホップソナー"], "ハイドラント圧(アツ)": ["スプリンクラー", "グレートバリア"], "クアッドホッパーホワイト": ["スプリンクラー", "ショクワンダー"], "パラシェルター": ["スプリンクラー", "トリプルトルネード"], "トライストリンガーコラボ": ["スプリンクラー", "デコイチラシ"], "プロモデラーMG": ["タンサンボム", "サメライド"], "ノヴァブラスターネオ": ["タンサンボム", "ウルトラハンコ"], "カーボンローラーANGL": ["タンサンボム", "デコイチラシ"], "14式竹筒銃・乙": ["タンサンボム", "デコイチラシ"], "ソイチューバーカスタム": ["タンサンボム", "ウルトラハンコ"], "ヒッセン・ヒュー": ["タンサンボム", "エナジースタンド"], "スクリュースロッシャー": ["タンサンボム", "ナイスダマ"], "クーゲルシュライバー": ["タンサンボム", "ジェットパック"], "スプラマニューバー耀(ヨウ)": ["タンサンボム", "グレートバリア"], "もみじシューター": ["トーピード", "ホップソナー"], "ラピッドブラスターデコ": ["トーピード", "ジェットパック"], "ワイドローラー惑(ワク)": ["トーピード", "ウルトラチャクチ"], "ソイチューバー": ["トーピード", "マルチミサイル"], "スパッタリー・ヒュー": ["トーピード", "サメライド"], "スパイガジェットソレーラ": ["トーピード", "スミナガシート"], "LACT-450MILK": ["トーピード", "ナイスダマ"], "ドライブワイパー": ["トーピード", "ウルトラハンコ"], "スペースシューターコラボ": ["トラップ", "ジェットパック"], "ラピッドブラスター": ["トラップ", "トリプルトルネード"], "ヴァリアブルローラー": ["トラップ", "マルチミサイル"], "パブロ・ヒュー": ["トラップ", "ウルトラハンコ"], "リッター4K": ["トラップ", "ホップソナー"], "4Kスコープ": ["トラップ", "ホップソナー"], "ハイドラントカスタム": ["トラップ", "スミナガシート"], "クーゲルシュライバー・ヒュー": ["トラップ", "キューインキ"], "ガエンFF": ["トラップ", "メガホンレーザー5.1ch"], "キャンピングシェルターソレーラ": ["トラップ", "ウルトラショット"], "スパイガジェット": ["トラップ", "サメライド"], "シャープマーカーGECK": ["ポイズンミスト", "アメフラシ"], "ジェットスイーパーカスタム": ["ポイズンミスト", "アメフラシ"], "Rブラスターエリート": ["ポイズンミスト", "キューインキ"], "ヒッセン": ["ポイズンミスト", "ジェットパック"], "スプラスピナーコラボ": ["ポイズンミスト", "グレートバリア"], "キャンピングシェルターCREM": ["ポイズンミスト", "デコイチラシ"], "24式張替傘・乙": ["ポイズンミスト", "ウルトラチャクチ"], "トライストリンガー": ["ポイズンミスト", "メガホンレーザー5.1ch"], "ジムワイパー・ヒュー": ["ポイズンミスト", "カニタンク"], "スペースシューター": ["ポイントセンサー", "メガホンレーザー5.1ch"], "ホットブラスターカスタム": ["ポイントセンサー", "ウルトラチャクチ"], "H3リールガン": ["ポイントセンサー", "エナジースタンド"], "ダイナモローラー冥(メイ)": ["ポイントセンサー", "メガホンレーザー5.1ch"], "フィンセント・ヒュー": ["ポイントセンサー", "マルチミサイル"], "スクイックリンα": ["ポイントセンサー", "グレートバリア"], "スクリュースロッシャーネオ": ["ポイントセンサー", "ウルトラショット"], "エクスプロッシャー": ["ポイントセンサー", "アメフラシ"], "バレルスピナーデコ": ["ポイントセンサー", "テイオウイカ"], "ノーチラス47": ["ポイントセンサー", "アメフラシ"], "ケルビン525デコ": ["ポイントセンサー", "ウルトラショット"], "デュアルスイーパー蹄(テイ)": ["ポイントセンサー", "スミナガシート"], "フルイドVカスタム": ["ポイントセンサー", "ホップソナー"], "プライムシューター": ["ラインマーカー", "カニタンク"], ".96ガロン爪(ソウ)": ["ラインマーカー", "エナジースタンド"], "ジェットスイーパー": ["ラインマーカー", "キューインキ"], "Rブラスターエリートデコ": ["ラインマーカー", "メガホンレーザー5.1ch"], "ワイドローラーコラボ": ["ラインマーカー", "アメフラシ"], "バケットスロッシャーデコ": ["ラインマーカー", "ショクワンダー"], "オーバーフロッシャーデコ": ["ラインマーカー", "テイオウイカ"], "24式張替傘・甲": ["ラインマーカー", "グレートバリア"], "トライストリンガー燈(トウ)": ["ラインマーカー", "ジェットパック"], "N-ZAP89": ["ロボットボム", "デコイチラシ"], "ホットブラスター": ["ロボットボム", "グレートバリア"], "ボトルガイザーフォイル": ["ロボットボム", "スミナガシート"], "カーボンローラー": ["ロボットボム", "ショクワンダー"], "ホクサイ彗(スイ)": ["ロボットボム", "テイオウイカ"], "スクイックリンβ": ["ロボットボム", "ショクワンダー"], "14式竹筒銃・甲": ["ロボットボム", "メガホンレーザー5.1ch"], "ハイドラント": ["ロボットボム", "ナイスダマ"], "クアッドホッパーブラック": ["ロボットボム", "サメライド"], "パラシェルターソレーラ": ["ロボットボム", "ジェットパック"], "フルイドV": ["ロボットボム", "ウルトラハンコ"], "ジムワイパー封(フウ)": ["ロボットボム", "ナイスダマ"], "わかばシューター": ["スプラッシュボム", "グレートバリア"], "スプラシューターコラボ": ["スプラッシュボム", "トリプルトルネード"], "プライムシューターFRZN": ["スプラッシュボム", "マルチミサイル"], "ノヴァブラスター": ["スプラッシュボム", "ショクワンダー"], "ロングブラスターカスタム": ["スプラッシュボム", "テイオウイカ"], "クラッシュブラスター": ["スプラッシュボム", "ウルトラショット"], "L3リールガン箔(ハク)": ["スプラッシュボム", "ジェットパック"], "ダイナモローラーテスラ": ["スプラッシュボム", "デコイチラシ"], "パブロ": ["スプラッシュボム", "メガホンレーザー5.1ch"], "スプラチャージャー": ["スプラッシュボム", "キューインキ"], "スプラスコープ": ["スプラッシュボム", "キューインキ"], "バケットスロッシャー": ["スプラッシュボム", "トリプルトルネード"], "ヒッセンASH": ["スプラッシュボム", "スミナガシート"], "イグザミナー・ヒュー": ["スプラッシュボム", "カニタンク"], "スパッタリーOWL": ["スプラッシュボム", "メガホンレーザー5.1ch"], "デュアルスイーパー": ["スプラッシュボム", "ホップソナー"]};
+var GEAR_COMMON = ["インク効率アップ(メイン)", "インク効率アップ(サブ)", "インク回復力アップ", "ヒト移動速度アップ", "イカダッシュ速度アップ", "スペシャル増加量アップ", "スペシャル減少量ダウン", "スペシャル性能アップ", "復活時間短縮", "スーパージャンプ時間短縮", "サブ性能アップ", "相手インク影響軽減", "サブ影響軽減", "アクション強化"];
+var GEAR_EXCLUSIVE = {"アタマ": ["スタートダッシュ", "ラストスパート", "逆境強化", "カムバック"], "フク": ["イカニンジャ", "リベンジ", "サーマルインク", "復活ペナルティアップ"], "クツ": ["ステルスジャンプ", "対物攻撃力アップ", "受け身術"]};
+var ALL_WEAPONS = [];
+Object.keys(WEAPON_CATEGORIES).forEach(function(k){ WEAPON_CATEGORIES[k].forEach(function(w){ ALL_WEAPONS.push(w); }); });
+
+var players=[
+  {name:"プレイヤー1", enabled:new Set(ALL_WEAPONS)},
+  {name:"プレイヤー2", enabled:new Set(ALL_WEAPONS)},
+  {name:"プレイヤー3", enabled:new Set(ALL_WEAPONS)},
+  {name:"プレイヤー4", enabled:new Set(ALL_WEAPONS)}
+];
+var filters={weapon:new Set(), sub:new Set(), special:new Set()};
+var gearWithPlay=false, editPlayerIdx=0;
+
+function buildPool(categories, selected){
+  if(!selected || selected.size===0) return new Set(ALL_WEAPONS);
+  var pool=new Set();
+  selected.forEach(function(name){ (categories[name]||[]).forEach(function(w){ pool.add(w); }); });
+  return pool;
+}
+function assignWeapons(){
+  var base=buildPool(WEAPON_CATEGORIES,filters.weapon);
+  var subPool=buildPool(SUB_CATEGORIES,filters.sub), spPool=buildPool(SPECIAL_CATEGORIES,filters.special);
+  base=new Set(Array.from(base).filter(function(w){ return subPool.has(w)&&spPool.has(w); }));
+  if(base.size===0) return null;
+  var pools=players.map(function(p){
+    return Array.from(base).filter(function(w){ return p.enabled.has(w); });
+  });
+  for(var i=0;i<pools.length;i++) if(pools[i].length===0) return null;
+  var order=players.map(function(_,i){return i;}).sort(function(a,b){return pools[a].length-pools[b].length;});
+  var assigned={}, used=new Set();
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function backtrack(k){
+    if(k>=order.length) return true;
+    var pi=order[k];
+    var cands=shuffle(pools[pi].filter(function(w){return !used.has(w);}));
+    for(var i=0;i<cands.length;i++){
+      assigned[pi]=cands[i]; used.add(cands[i]);
+      if(backtrack(k+1)) return true;
+      used.delete(cands[i]); delete assigned[pi];
+    }
+    return false;
+  }
+  return backtrack(0) ? assigned : null;
+}
+function rollGear(){
+  var out={};
+  ["アタマ","フク","クツ"].forEach(function(slot){
+    var list=GEAR_COMMON.concat(GEAR_EXCLUSIVE[slot]||[]);
+    out[slot]=list[Math.floor(Math.random()*list.length)];
+  });
+  return out;
+}
+function grantCoins(){
+  var lo=CFG.rouletteReward[0], hi=CFG.rouletteReward[1], parts=[];
+  players.forEach(function(p){
+    var amt=lo+Math.floor(Math.random()*(hi-lo+1));
+    S.coins+=amt; parts.push(p.name+" +"+amt);
+  });
+  renderStatus();
+  return "🪙 スロットのコイン獲得: "+parts.join(" / ")+"（所持コイン: "+S.coins.toLocaleString()+"）";
+}
+function filterSummary(){
+  function fmt(sel, cats){ var arr=Object.keys(cats).filter(function(n){return sel.has(n);}); return arr.length?arr.join("、"):"指定なし"; }
+  return "メイン（武器種）: "+fmt(filters.weapon,WEAPON_CATEGORIES)+"<br>サブウェポン: "+fmt(filters.sub,SUB_CATEGORIES)+"<br>スペシャルウェポン: "+fmt(filters.special,SPECIAL_CATEGORIES);
+}
+function showRouletteError(msg){
+  var e=$("rouletteErr");
+  if(!msg){ e.classList.remove("show"); e.textContent=""; return; }
+  e.textContent=msg; e.classList.add("show");
+}
+function doPlay(){
+  showRouletteError("");
+  if(players.length===0){ showRouletteError("⚠️ 参加者がいません。参加者を追加してください。"); return; }
+  var result=assignWeapons();
+  if(!result){
+    showRouletteError("⚠️ 指定された条件を満たす武器の組み合わせが見つかりませんでした。抽選条件や対象武器の設定を確認してください。");
+    return;
+  }
+  var html="<p class='mini' style='margin-top:0'>"+filterSummary()+"</p>";
+  players.forEach(function(p,i){
+    var w=result[i], info=WEAPON_INFO[w]||["不明","不明"];
+    html+="<div class='ritem'><span class='rname'>"+escapeHtml(p.name)+"</span> → <span class='rweapon'>"+w+"</span>"+
+      "<div class='rsub'>サブ: "+(info[0]||"不明")+" ／ スペシャル: "+(info[1]||"不明")+"</div>";
+    if(gearWithPlay){
+      var g=rollGear();
+      html+="<div class='rsub'>🎽 ギア: "+"アタマ "+g["アタマ"]+" / フク "+g["フク"]+" / クツ "+g["クツ"]+"</div>";
+    }
+    html+="</div>";
+  });
+  html+="<div class='rewardline'>"+grantCoins()+"</div>";
+  $("rouletteResult").innerHTML=html;
+}
+function doGear(){
+  showRouletteError("");
+  if(players.length===0){ showRouletteError("⚠️ 参加者がいません。参加者を追加してください。"); return; }
+  var html="";
+  players.forEach(function(p){
+    var g=rollGear();
+    html+="<div class='ritem'><span class='rname'>"+escapeHtml(p.name)+"</span>"+
+      "<div>　アタマ: "+g["アタマ"]+"</div><div>　フク: "+g["フク"]+"</div><div>　クツ: "+g["クツ"]+"</div></div>";
+  });
+  html+="<div class='rewardline'>"+grantCoins()+"</div>";
+  $("rouletteResult").innerHTML="<h3 style='margin-top:0'>🎽 ギア抽選結果</h3>"+html;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+/* players UI */
+function renderPlayers(){
+  var box=$("playerList"); box.innerHTML="";
+  players.forEach(function(p,i){
+    var row=document.createElement("div"); row.className="playerrow";
+    var input=document.createElement("input");
+    input.value=p.name; input.maxLength=20; input.setAttribute("aria-label","参加者"+(i+1)+"の名前");
+    input.addEventListener("input",function(){ p.name=input.value; renderEditChips(); });
+    row.appendChild(input);
+    var del=document.createElement("button"); del.className="del"; del.textContent="✕"; del.title="削除";
+    del.addEventListener("click",function(){
+      players.splice(i,1);
+      if(editPlayerIdx>=players.length) editPlayerIdx=Math.max(0,players.length-1);
+      renderPlayers(); renderEditChips(); renderEditor();
+    });
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+  $("addPlayerBtn").disabled = players.length>=8;
+}
+$("addPlayerBtn").addEventListener("click",function(){
+  if(players.length>=8) return;
+  players.push({name:"プレイヤー"+(players.length+1), enabled:new Set(ALL_WEAPONS)});
+  renderPlayers(); renderEditChips();
+});
+/* filters UI */
+(function(){
+  var box=$("filterBox");
+  var groups=[["weapon","メイン（武器種）",WEAPON_CATEGORIES],["sub","サブウェポン",SUB_CATEGORIES],["special","スペシャルウェポン",SPECIAL_CATEGORIES]];
+  groups.forEach(function(g){
+    var fs=document.createElement("fieldset");
+    var lg=document.createElement("legend"); lg.textContent=g[1]; fs.appendChild(lg);
+    var chips=document.createElement("div"); chips.className="chips";
+    Object.keys(g[2]).forEach(function(name){
+      var b=document.createElement("button"); b.className="chip"; b.textContent=name; b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",function(){
+        if(filters[g[0]].has(name)){ filters[g[0]].delete(name); b.setAttribute("aria-pressed","false"); }
+        else { filters[g[0]].add(name); b.setAttribute("aria-pressed","true"); }
+      });
+      chips.appendChild(b);
+    });
+    fs.appendChild(chips); box.appendChild(fs);
+  });
+})();
+$("filterResetBtn").addEventListener("click",function(){
+  filters={weapon:new Set(), sub:new Set(), special:new Set()};
+  document.querySelectorAll("#filterBox .chip").forEach(function(c){ c.setAttribute("aria-pressed","false"); });
+});
+$("gearToggle").addEventListener("click",function(){
+  gearWithPlay=!gearWithPlay;
+  this.setAttribute("aria-pressed", gearWithPlay?"true":"false");
+});
+$("playBtn").addEventListener("click",doPlay);
+$("gearBtn").addEventListener("click",doGear);
+/* weapon editor */
+function renderEditChips(){
+  var box=$("editPlayerChips"); box.innerHTML="";
+  players.forEach(function(p,i){
+    var b=document.createElement("button"); b.className="chip";
+    b.textContent=p.name||("プレイヤー"+(i+1));
+    b.setAttribute("aria-pressed", i===editPlayerIdx?"true":"false");
+    b.addEventListener("click",function(){ editPlayerIdx=i; renderEditChips(); renderEditor(); });
+    box.appendChild(b);
+  });
+}
+function renderEditor(){
+  var box=$("weaponEditor"); box.innerHTML="";
+  if(players.length===0){ box.innerHTML="<p class='mini'>参加者がいません。</p>"; return; }
+  var p=players[editPlayerIdx];
+  var count=document.createElement("p"); count.className="mini";
+  count.textContent="対象武器: "+p.enabled.size+" / "+ALL_WEAPONS.length;
+  box.appendChild(count);
+  Object.keys(WEAPON_CATEGORIES).forEach(function(cat){
+    var det=document.createElement("details"); det.className="wcat";
+    var sum=document.createElement("summary");
+    var onCount=WEAPON_CATEGORIES[cat].filter(function(w){return p.enabled.has(w);}).length;
+    sum.textContent=cat+"（"+onCount+"/"+WEAPON_CATEGORIES[cat].length+"）";
+    det.appendChild(sum);
+    var body=document.createElement("div"); body.className="wbody";
+    var row=document.createElement("div"); row.className="btnrow";
+    var all=document.createElement("button"); all.className="btn sub"; all.textContent="全選択";
+    all.addEventListener("click",function(){ WEAPON_CATEGORIES[cat].forEach(function(w){p.enabled.add(w);}); renderEditor(); });
+    var none=document.createElement("button"); none.className="btn sub"; none.textContent="全解除";
+    none.addEventListener("click",function(){ WEAPON_CATEGORIES[cat].forEach(function(w){p.enabled.delete(w);}); renderEditor(); });
+    row.appendChild(all); row.appendChild(none); body.appendChild(row);
+    var chips=document.createElement("div"); chips.className="chips";
+    WEAPON_CATEGORIES[cat].forEach(function(w){
+      var b=document.createElement("button"); b.className="chip"; b.textContent=w;
+      b.setAttribute("aria-pressed", p.enabled.has(w)?"true":"false");
+      b.addEventListener("click",function(){
+        if(p.enabled.has(w)){ p.enabled.delete(w); b.setAttribute("aria-pressed","false"); }
+        else { p.enabled.add(w); b.setAttribute("aria-pressed","true"); }
+        count.textContent="対象武器: "+p.enabled.size+" / "+ALL_WEAPONS.length;
+        var oc=WEAPON_CATEGORIES[cat].filter(function(x){return p.enabled.has(x);}).length;
+        sum.textContent=cat+"（"+oc+"/"+WEAPON_CATEGORIES[cat].length+"）";
+      });
+      chips.appendChild(b);
+    });
+    body.appendChild(chips); det.appendChild(body); box.appendChild(det);
+  });
+}
+renderPlayers(); renderEditChips(); renderEditor();
+</script>
+</body>
+</html>
