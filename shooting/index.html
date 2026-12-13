@@ -601,6 +601,20 @@
         box-shadow: 0 0 0 1px var(--ink-lime), 0 0 14px rgba(185, 247, 61, .35);
       }
       .diff-btn.sel .ddesc { color: var(--ink-lime); }
+      /* ===== モード選択・ステージ選択（タイトル画面、難易度選択と同じ見た目） ===== */
+      .mode-select { width: 100%; max-width: 340px; margin-top: 12px; }
+      .mode-select h2 {
+        margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: .12em; color: #fff;
+      }
+      .mode-select h2 .en {
+        font-family: "Bungee", sans-serif; font-size: 10.5px; letter-spacing: .22em;
+        color: var(--ink-lime); margin-left: 8px;
+      }
+      .mode-btn .dname { font-family: inherit; font-size: 13px; font-weight: 800; }
+      .mode-btn .ddesc { font-size: 10px; line-height: 1.45; }
+      @media (max-width: 760px) {
+        .mode-select { max-width: 100%; }
+      }
       .diff-badge.easy { background: #46d6f0; }
       @media (max-width: 760px) {
         .diff-select { max-width: 100%; }
@@ -786,6 +800,21 @@
             </div>
             <p>押し寄せるオクタリアン軍団の弾幕をかわし、ショットで撃ち抜け！<br />
             ステージ最後にはボスがスペルカードで待ち構える。</p>
+            <div class="mode-select">
+              <h2>モードをえらぶ<span class="en">MODE SELECT</span></h2>
+              <div class="diff-row">
+                <button type="button" class="diff-btn mode-btn" id="modeBtnMain" aria-pressed="false"><span class="dname">メインモード</span><span class="ddesc">ステージを選んで単体でプレイ</span></button>
+                <button type="button" class="diff-btn mode-btn" id="modeBtnBossRush" aria-pressed="false"><span class="dname">ボスラッシュ</span><span class="ddesc">道中なし・ボス2体と連続戦闘</span></button>
+                <button type="button" class="diff-btn mode-btn sel" id="modeBtnArcade" aria-pressed="true"><span class="dname">アーケード</span><span class="ddesc">1面から2面まで連続クリア</span></button>
+              </div>
+            </div>
+            <div class="mode-select" id="stageSelect" hidden>
+              <h2>ステージをえらぶ<span class="en">STAGE SELECT</span></h2>
+              <div class="diff-row">
+                <button type="button" class="diff-btn mode-btn sel" id="stageBtn0" aria-pressed="true"><span class="dname">1面 デカライン下町</span><span class="ddesc">ボス：ウツホ</span></button>
+                <button type="button" class="diff-btn mode-btn" id="stageBtn1" aria-pressed="false"><span class="dname">2面 マサバ海峡大橋</span><span class="ddesc">ボス：フウカ</span></button>
+              </div>
+            </div>
             <div class="weapon-select">
               <h2>ブキをえらぶ<span class="en">WEAPON SELECT</span></h2>
               <div class="weapon-grid" id="weaponGrid"></div>
@@ -799,36 +828,6 @@
             </div>
             <button class="big-btn" id="startBtn" type="button">ゲームスタート</button>
             <button class="sub-btn" id="titleOptionsBtn" type="button">オプション（音量・設定）</button>
-            <p style="font-size:12.5px"><span class="pc-only">移動： 矢印キー / WASD　・　ショット： Z<br />
-            低速移動＆当たり判定表示： Shift / スペース　・　サブ： X　・　スペシャル： C　・　ポーズ： P<br />
-            決定（タイトル／ポーズ／リザルト）： Z / Enter　・　マニューバーはShift / Vを押すたびに拡散／集束が切り替わる（Vは方向入力中ならその方向へステップし、ステップ中は無敵。ステップは連続2回までで1回につきインク20％消費、約1秒あけると連続回数がリセットされる。スペースは低速移動のみ）<br />
-            チャージャーはショット押し続けでためて、離すと発射（最大までためるとレーザー）。ためている間は赤い点線で射線が表示される<br />
-            シューターのサブはスプラッシュボム： Xで前方に投げると爆発する<br />
-            チャージャーのサブはスプラッシュシールド： Xで前方に展開して攻撃を防ぐ。触れたザコ敵は倒れる（ボスには効かない）<br />
-            ワイパーはショットで横振りの斬撃を飛ばし、押し続けてためて離すとタメ斬り（縦向きの斬撃）になる（横振りは約0.43秒に1回まで。クールダウン中は自機の上に残り時間が出る）<br />
-            ワイパーのサブはクイックボム： Xですばやく投げて、着弾と同時に爆発する<br />
-            ワイパーのスペシャルはマルチミサイル： Cで発動すると10秒のロックオン時間に入り、射撃ボタン（Z）を押すたびに前方の敵を1体ずつ最大4体までロックオンする（回転するレティクルが付く）。ロックオン中はメイン・サブの攻撃はできない。10秒が終わると、ロックオンした敵の周りに合計12発のミサイルが落下して爆発する<br />
-            フデのサブはポイントセンサー： Xで前方へ投げると、着弾地点から大きな波が広がって、波の範囲内の敵にセンサーが付いて、受けるダメージが1.5倍になる<br />
-            スピナーはショット押し続けてためて、離すとためた段階に応じてしばらく撃ち続ける（押し直すと射撃を中断してため直す）<br />
-            スピナーのサブはトーピード： Xで投げると、着弾地点から一番近い敵へ向かって飛んでいき、命中すると周りに小さな爆弾を落とす<br />
-            スピナーのスペシャルはグレートバリア： Cで発動すると、その場に大きな円形のバリアを設置する。外から中へは敵弾が入ってこられない（敵そのものは入ってくる）<br />
-            ブラスターは弾が少し進むと爆発し、直撃すると大ダメージ。Vで短射程／長射程が切り替わる（長射程は火力が下がる代わりに遠くまで届く）<br />
-            ブラスターのサブはスプリンクラー： Xで前方に1つ設置して小さい弾をばらまく。スペシャルはスミナガシート： Cで薄い板のようなシートを展開し、触れた敵弾は小さくなり、触れた敵はしばらく動きが遅くなる<br /></span><span class="sp-only">タッチ操作： スティックは普段は表示されず、プレイ中に画面のどこでもタッチすると、その場所に半透明のスティックが出て移動できる<br />
-            移動だけでは弾は出ず、右側の大きな射撃ボタンを押している間だけ撃つ（チャージャーは押している間でチャージ、離すと発射）。左利きモード（HUDの「左利き配置」）では射撃ボタンと丸ボタンの配置が左右反転する<br />
-            丸ボタンでサブ／スペシャル／モード切替<br />
-            マニューバーはモードボタンで拡散／集束が、ブラスターは短射程／長射程が切り替わる<br />
-            シューターのサブはスプラッシュボム： サブボタンで前方に投げると爆発する<br />
-            チャージャーのサブはスプラッシュシールド： サブボタンで前方に展開して攻撃を防ぐ。触れたザコ敵は倒れる（ボスには効かない）。壊れたあとしばらくは再展開できず、その間サブボタンは黒くなって色がだんだん戻る<br />
-            ワイパーは射撃ボタンで横振りの斬撃を飛ばし、押し続けてためて離すとタメ斬り（縦向きの斬撃）になる（横振りは約0.43秒に1回まで。クールダウン中は自機の上に残り時間が出る）<br />
-            ワイパーのサブはクイックボム： サブボタンですばやく投げて、着弾と同時に爆発する<br />
-            ワイパーのスペシャルはマルチミサイル： スペシャルボタンで発動すると10秒のロックオン時間に入り、射撃ボタンを押すたびに前方の敵を1体ずつ最大4体までロックオンする（回転するレティクルが付く）。ロックオン中はメイン・サブの攻撃はできない。10秒が終わると、ロックオンした敵の周りに合計12発のミサイルが落下して爆発する<br />
-            フデのサブはポイントセンサー： サブボタンで前方へ投げると、着弾地点から大きな波が広がって、波の範囲内の敵にセンサーが付いて、受けるダメージが1.5倍になる<br />
-            スピナーは射撃ボタン押し続けてためて、離すとためた段階に応じてしばらく撃ち続ける（押し直すと射撃を中断してため直す）<br />
-            スピナーのサブはトーピード： サブボタンで投げると、着弾地点から一番近い敵へ向かって飛んでいき、命中すると周りに小さな爆弾を落とす<br />
-            スピナーのスペシャルはグレートバリア： スペシャルボタンで発動すると、その場に大きな円形のバリアを設置する。外から中へは敵弾が入ってこられない（敵そのものは入ってくる）<br />
-            ブラスターは弾が少し進むと爆発し、直撃すると大ダメージ。モードボタンで短射程／長射程が切り替わる（長射程は火力が下がる代わりに遠くまで届く）<br />
-            ブラスターのサブはスプリンクラー： サブボタンで前方に1つ設置して小さい弾をばらまく。スペシャルはスミナガシート： スペシャルボタンで薄い板のようなシートを展開し、触れた敵弾は小さくなり、触れた敵はしばらく動きが遅くなる<br /></span>
-            インクタンクはブキごとに違い、自機の周りの細い円ゲージで表示。ショットとサブで減り、撃つのをやめると回復するほか、敵を倒す・グレイズでも回復する。ただしクールタイム中はインクが回復しない（インクロック）。スペシャルを使うとインク全回復</p>
           </div>
 
           <div class="overlay" id="clearOverlay" hidden>
@@ -934,26 +933,27 @@
       <div class="howto-inner">
         <h2>遊び方</h2>
         <ul>
-          <li>道中のザコ敵の弾幕を避けながらショットで撃破し、各ステージ最後のボスを倒して進め。ステージは2面あり、1面「デカライン下町」のボス「ウツホ」を倒すと、スコア・グレイズ・残機・スペシャル・ブキを引き継いだまま2面「マサバ海峡大橋」へ続く。その際、ウツホはスペシャル用のパウチ2つと残機2つを確定で落とすので、全部回収してから次へ進もう。2面のボスは「タココマンダー・改」。ステージ開始時は、ステージ名の表示が消えてから敵が現れ始める。</li>
+          <li>モードは3つ。タイトル画面で選べる。メインモードは、1面「デカライン下町」（ボス「ウツホ」）と2面「マサバ海峡大橋」（ボス「フウカ」）のどちらかを選んで単体でプレイするモードで、クリアしたら結果表示になって次のステージへは進まない（2面単体でも通常の初期状態から始まる）。ボスラッシュモードは道中なしで、ウツホ→フウカの順にボスと連続で戦うモードで、スコア・グレイズ・残機・スペシャル・ブキは引き継ぐが、ボス間で残機は回復せず、ウツホ撃破時のパウチ・残機の確定ドロップも出ない。アーケードモードは1面から連続でクリアしていくモードで、1面のボス「ウツホ」を倒すと、スコア・グレイズ・残機・スペシャル・ブキを引き継いだまま2面「マサバ海峡大橋」へ続く。その際、ウツホはスペシャル用のパウチ2つと残機2つを確定で落とすので、全部回収してから次へ進もう。道中のザコ敵の弾幕を避けながらショットで撃破し、各ステージ最後のボスを倒して進め。ステージ開始時は、ステージ名の表示が消えてから敵が現れ始める。</li>
           <li>タイトル画面で難易度を選べる。NORMALは通常の弾幕で、EASYは弾幕の密度を減らしたモード（敵弾の数が少なくなり、発射間隔が広がって、弾の速さも少しゆっくりになる）。</li>
           <li>オプション画面はタイトル画面の「オプション（音量・設定）」と、ポーズメニューの「オプション」から開ける。BGMとSEの音量をそれぞれ0〜100％で調整できるほか、サウンドのON/OFF・難易度・左利き配置もここで切り替えられる（タイトル画面やHUDのボタンと同じ設定で、どちらで変えても同期する）。</li>
           <li>BGMは道中曲とボス戦曲の2曲で、それぞれループ再生される。ボスが近づくと道中曲が止まって警告音が1回鳴り、鳴り終わるとボスが登場してボス戦中はボス戦曲に切り替わる。ポーズ中やサウンドOFFのときは全部止まる。</li>
           <li>ザコ敵は上から降りてくるだけじゃない。横切る隊列、斜めの突入、弧を描く侵入、左右に切り返すジグザグ、画面端で待ち伏せてから突進してくるスナイパーなど、動きのバリエーションに注意。</li>
-          <li>道中の敵は全てオクタリアンで、見た目は<a href="https://wikiwiki.jp/splatoon2mix/%E3%82%AA%E3%82%AF%E3%82%BF%E3%83%AA%E3%82%A2%E3%83%B3%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">Splatoon2攻略Wiki「オクタリアン一覧」</a>の各オクタリアンのデザインを、ボス「ウツホ」の絵柄に合わせてデフォルメしたイラスト。1面に出てくるのは、基本のタコトルーパー、上位兵のバイタコトルーパー、回転しながら弾をばらまくタコトルーパーボンボン、狙撃のタコスナイパー、小型のタコポッド、そして青いマシンに乗ったタテタコトルーパー（前面の大きなタテが壊れるまで本体にダメージが通らず、タテが傷つくとヒビ表示が出る）の6種。2面では、素早く動き回るスタコラー、さらに小さいトビタコポッド、プロペラで空を飛んでホバリングしながら大きく左右に揺れて狙撃してくるタコプターも加わり、敵は少し硬く弾も少し速くなる。そして道中の最後には中ボスのタココマンダーが出現する。背の高いピンクの体にクリーム色の腹、頭の黒い帽子、サングラスに紫の唇という姿で、台座つきのスピナーに似た多銃身の武器を持ち、一方向へ弾を発射し続けてくる。その発射方向はぐるりと360度回っていくので、渦を巻くように流れてくる弾の隙間を縫って反撃しよう。タココマンダーを倒すと、その直後にチェックポイントが設置される（2面の開始時点もチェックポイントになる）。その後にゲームオーバーになっても、リザルト画面の「チェックポイントから再挑戦」から、記録時点のスコア・グレイズを引き継いで再挑戦できる（残機・スペシャルは初期状態に戻る）。</li>
+          <li>道中の敵は全てオクタリアンで、見た目は<a href="https://wikiwiki.jp/splatoon2mix/%E3%82%AA%E3%82%AF%E3%82%BF%E3%83%AA%E3%82%A2%E3%83%B3%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">Splatoon2攻略Wiki「オクタリアン一覧」</a>の各オクタリアンのデザインを、ボス「ウツホ」の絵柄に合わせてデフォルメしたイラスト。1面に出てくるのは、基本のタコトルーパー、上位兵のバイタコトルーパー、回転しながら弾をばらまくタコトルーパーボンボン、狙撃のタコスナイパー、小型のタコポッド、そして青いマシンに乗ったタテタコトルーパー（前面の大きなタテが壊れるまで本体にダメージが通らず、タテが傷つくとヒビ表示が出る）の6種。2面では、素早く動き回るスタコラー、さらに小さいトビタコポッド、プロペラで空を飛んでホバリングしながら大きく左右に揺れて狙撃してくるタコプターも加わり、敵は少し硬く弾も少し速くなる。そして道中の最後には中ボスのタココマンダーが出現する。背の高いピンクの体にクリーム色の腹、頭の黒い帽子、サングラスに紫の唇という姿で、台座つきのスピナーに似た多銃身の武器を持ち、一方向へ弾を発射し続けてくる。その発射方向はぐるりと360度回っていくので、渦を巻くように流れてくる弾の隙間を縫って反撃しよう。タココマンダーを倒すと、その直後にチェックポイントが設置される（アーケードモードでは2面の開始時点もチェックポイントになる。ボスラッシュモードでは各ボスの開始時点がチェックポイントになる）。その後にゲームオーバーになっても、リザルト画面の「チェックポイントから再挑戦」から、記録時点のスコア・グレイズを引き継いで再挑戦できる（残機・スペシャルは初期状態に戻る）。</li>
           <li>ドロップアイテム：少し強い敵（バイタコトルーパーなど）以降を倒すと、すごく小さなオレンジのボールのスコアアイテムを落とす。スコアアイテムは自動で自機へ吸い込まれ、そのとき跳ね上がって弧を描きながら向かってくる（影と大きさで高さが分かる）。点数は敵の強さで変わる。硬い敵（タコトルーパーボンボン／タテタコトルーパー）を倒すと確率で、中ボスのタココマンダーを倒すと確定で、スペシャル用の銀色のパウチ（サーモンランで頭につけているもの）と残機のどちらか一方をランダムに落とす。こちらはゆっくり下へ流れるので自機で触れて取るほか、自機に近づいてグレイズ範囲の2倍以内に入ると吸い込まれる。パウチを取るとスペシャルが1つ増える（最大3つまで。満タンのとき取るとスコアになる）。残機を取ると残機が1つ増える。</li>
-          <li>ボスは複数のスペルカード（五月雨ウツボ・ウツボ大渦・ウツボ大転身）を使い分け、その合間には通常弾幕フェイズが挟まる。ボスバーの右端には、現在のスペルカード（フェイズ）の残り時間が表示される。最初のスペル「五月雨ウツボ」は本体に攻撃が通らない耐久スペルで、上から下へ通り過ぎるウツボが通り道に起爆弾を残していく。起爆弾は数秒後に予告サークルの範囲で爆発するので、範囲を避けて30秒耐えきれば次へ進める（この間、ボスの体力バーは残り時間を表示する）。2番目のスペル「ウツボ大渦」も本体に攻撃が通らない耐久スペルで、この間ウツホは画面上部中央に固定されて動かない。発動と同時に6匹のウツボがウツホを中心にゆっくり渦を描いて回り始め、渦はウツホのすぐ近くから内側から徐々に外へ広がっていく。ウツボたちは通り道が重ならないよう等間隔に渦を巻く。ウツボは最終的に画面からいなくなる。ウツボは下の層にいるので薄暗く見え、体に触れても被弾しない。危ないのは、ウツボが通った跡に残る黄色いインク玉のほうで、自機の半分ほどの大きさで、触れると被弾する。インク玉はスペシャルで消すこともできるが、消えてから6秒後に同じ位置・数で復活する。さらにウツホは2秒ごとに全方位へ弾幕を放ってくる。その弾はゆるやかにカーブしながら広がり、曲がって戻ってくることなく画面外へ消えていく。ウツボが全て画面からいなくなって8秒たつと、残ったインク玉は即座に消滅し、代わりにウツボが約6匹、曲線を描いて全方向へそこそこ速く飛び出して、その軌道上にインク玉を敷き詰めていく。その間、ウツホの全方位弾幕は止まる。このスペル中は自機の動きがゆっくりになるので、インク玉の隙間を縫いながら弾幕をかわして耐えきれば次へ進める。3番目のスペル「ウツボ大転身」は耐久ではなく、本体（ウツホ）の体力を削り切って突破するスペル。ウツボが集まった一つの塊が画面上部から現れて、2秒間自機を狙ってから（突進方向は照準線で予告される）その方向へゆっくり突進し、通り道には進行方向と垂直を中心に少しブレながら広がる弾が残る。突進はウツボの体の先端まで画面の中に収まる範囲で止まり、画面外へは出ていかない。突進のあとは3秒待機して、初めに戻ってまた狙い直すのを繰り返す。塊を形作るウツボの体に触れても被弾するので、塊と垂直弾をかわしながら本体を撃ち続けよう。通常弾幕のうち最初と最後は、渦を巻くように広がる弾と、3発ずつ自機を狙ってくる弾を織り交ぜた弾幕で、フェイズが進むほど激しくなる。スペル1のあとの通常弾幕だけは様子が違い、ウツホは短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放ってくる。時折、横に長い弾を縦向きにしたような、少し速い縦長の弾（縦斬り）も織り交ぜてくるが、撃つ前には一瞬ためる時間があり、その間は照準線で方向が予告される。10秒撃つと1秒のクールタイムが入るので、その隙に攻めよう。さらにその間、ウツホは定期的にスプリンクラーを2つ放出する。スプリンクラーは画面の左半分と右半分に1つずつ、画面上部のランダムな位置に置かれ、対称の二方向へ小さい弾をばら撒きながら発射方向が回転し続け、5秒経つと消滅する。スペルカードが始まるときは専用の発動音が小さく鳴る。通常弾幕とスペルカードの間でフェイズが切り替わるときは、その時点で画面上にある敵弾が全部消える。スペルを被弾せずに破るとボーナス（通常弾幕フェイズはボーナス対象外）。2面のボス「タココマンダー・改」は、回転連射や二重螺旋、全方位連射などのスペルカードを使ってくる。</li>
+          <li>ボスは複数のスペルカード（五月雨ウツボ・ウツボ大渦・ウツボ大転身）を使い分け、その合間には通常弾幕フェイズが挟まる。ボスバーの右端には、現在のスペルカード（フェイズ）の残り時間が表示される。最初のスペル「五月雨ウツボ」は本体に攻撃が通らない耐久スペルで、上から下へ通り過ぎるウツボが通り道に起爆弾を残していく。起爆弾は数秒後に予告サークルの範囲で爆発するので、範囲を避けて30秒耐えきれば次へ進める（この間、ボスの体力バーは残り時間を表示する）。2番目のスペル「ウツボ大渦」も本体に攻撃が通らない耐久スペルで、この間ウツホは画面上部中央に固定されて動かない。発動と同時に6匹のウツボがウツホを中心にゆっくり渦を描いて回り始め、渦はウツホのすぐ近くから内側から徐々に外へ広がっていく。ウツボたちは通り道が重ならないよう等間隔に渦を巻く。ウツボは最終的に画面からいなくなる。ウツボは下の層にいるので薄暗く見え、体に触れても被弾しない。危ないのは、ウツボが通った跡に残る黄色いインク玉のほうで、自機の半分ほどの大きさで、触れると被弾する。インク玉はスペシャルで消すこともできるが、消えてから6秒後に同じ位置・数で復活する。さらにウツホは2秒ごとに全方位へ弾幕を放ってくる。その弾はゆるやかにカーブしながら広がり、曲がって戻ってくることなく画面外へ消えていく。ウツボが全て画面からいなくなって8秒たつと、残ったインク玉は即座に消滅し、代わりにウツボが約6匹、曲線を描いて全方向へそこそこ速く飛び出して、その軌道上にインク玉を敷き詰めていく。その間、ウツホの全方位弾幕は止まる。敷き詰めが終わって2秒たつと、敷かれたインク玉の渦全体がウツホを中心に回転を始める。基本は時計回りだが、回転が始まる時点で自機が画面左上にいる場合だけ反時計回りになる。渦が6分の1ほど回ったら回転は終わり、インク玉は消滅する。その後はウツホが全方位へ14発の弾幕を同じように放ってくるので、スペルが終わるまでかわし続けよう。このスペル中は自機の動きがゆっくりになるので、インク玉の隙間を縫いながら弾幕をかわして耐えきれば次へ進める。3番目のスペル「ウツボ大転身」は耐久ではなく、本体（ウツホ）の体力を削り切って突破するスペル。ウツボが集まった一つの塊が画面上部から現れて、2秒間自機を狙ってから（突進方向は照準線で予告される）その方向へゆっくり突進し、通り道には進行方向と垂直を中心に少しブレながら広がる弾が残る。突進はウツボの体の先端まで画面の中に収まる範囲で止まり、画面外へは出ていかない。突進のあとは3秒待機して、初めに戻ってまた狙い直すのを繰り返す。塊を形作るウツボの体に触れても被弾するので、塊と垂直弾をかわしながら本体を撃ち続けよう。通常弾幕のうち最初と最後は、渦を巻くように広がる弾と、3発ずつ自機を狙ってくる弾を織り交ぜた弾幕で、フェイズが進むほど激しくなる。スペル1のあとの通常弾幕だけは様子が違い、ウツホは短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放ってくる。時折、横に長い弾を縦向きにしたような、少し速い縦長の弾（縦斬り）も織り交ぜてくるが、撃つ前には一瞬ためる時間があり、その間は照準線で方向が予告される。10秒撃つと1秒のクールタイムが入るので、その隙に攻めよう。さらにその間、ウツホは定期的にスプリンクラーを2つ放出する。スプリンクラーは画面の左半分と右半分に1つずつ、画面上部のランダムな位置に置かれ、対称の二方向へ小さい弾をばら撒きながら発射方向が回転し続け、5秒経つと消滅する。スペルカードが始まるときは専用の発動音が小さく鳴る。通常弾幕とスペルカードの間でフェイズが切り替わるときは、その時点で画面上にある敵弾が全部消える。スペルを被弾せずに破るとボーナス（通常弾幕フェイズはボーナス対象外）。2面のボス「フウカ」は、回転連射や二重螺旋、全方位連射などのスペルカードを使ってくる。</li>
           <li>敵弾に近づく（かすり）とグレイズでスコアアップ。当たり判定は中心の小さい点だけ。グレイズ範囲は自機の周りのインクの輪とぴったり同じで、敵弾の中心が輪の内側に入るとグレイズになる。ピンチではスペシャル（<kbd>C</kbd>）で弾を全部消せる。スペシャルを使うとインクも全回復する。</li>
-          <li>ブキはタイトル画面で選べる。今はシューター・マニューバー・チャージャー・ワイパー・フデ・スピナー・ブラスターの7種が使えて、それぞれ性能が違う。選んだブキは自機の横に表示される。ほかのブキは準備中。</li>
-          <li>インクタンク：ブキごとに使い勝手が違う。自機の周りの細い円ゲージと右側HUDのINKで残量が分かる（残り少ないと色が変わる）。ショットやサブで減り、サブはインクを多めに使う。撃つのをやめると自動で回復するほか、敵を倒したりグレイズしても回復する。ただし「インクロック」として、クールタイム（ワイパーの横振り、ブラスターの発射間隔、各サブの再使用待ち、シールドの再展開待ち、スペシャル直後など）が明けるまでは、自動回復も撃破・グレイズでの回復もしない（その間、自機の周りのインクゲージは灰色になる）。空になると「インク不足！」と表示されて撃てなくなる。スペシャル（<kbd>C</kbd>）を使うと満タンまで全回復する。復活時も満タンになる。</li>
-          <li>ブキごとのタンク：シューター・マニューバー・ワイパー・フデ・スピナー・ブラスターは回復がはやめ、チャージャーはやや遅め。チャージャーはためた量に応じてインクを使う。</li>
+          <li>ブキはタイトル画面で選べる。今はシューター・マニューバー・チャージャー・ワイパー・フデ・スピナー・スロッシャー・ブラスターの8種が使えて、それぞれ性能が違う。選んだブキは自機の横に表示される。ほかのブキは準備中。</li>
+          <li>インクタンク：ブキごとに使い勝手が違う。自機の周りの細い円ゲージと右側HUDのINKで残量が分かる（残り少ないと色が変わる）。ショットやサブで減り、サブはインクを多めに使う。撃つのをやめると自動で回復するほか、敵を倒したりグレイズしても回復する。ただし「インクロック」として、クールタイム（ワイパーの横振り、ブラスター・スロッシャーの発射間隔、各サブの再使用待ち、シールドの再展開待ち、スペシャル直後など）が明けるまでは、自動回復も撃破・グレイズでの回復もしない（その間、自機の周りのインクゲージは灰色になる）。空になると「インク不足！」と表示されて撃てなくなる。スペシャル（<kbd>C</kbd>）を使うと満タンまで全回復する。復活時も満タンになる。</li>
+          <li>ブキごとのタンク：シューター・マニューバー・ワイパー・フデ・スピナー・スロッシャー・ブラスターは回復がはやめ、チャージャーはやや遅め。チャージャーはためた量に応じてインクを使う。</li>
           <li>スマホ操作：タッチ端末ではタッチコンソールが出る（PCではゲーム画面の左、スマホ縦持ちではゲーム画面の下）。スマホ縦持ちではボタン類が右側に寄っていて、コンソール左側の「スティックエリア」がスティック操作用の余白になっている。スティックは普段は表示されず、プレイ中に画面のどこでも（ボタン以外の場所）タッチすると、その場所に半透明のスティックが出て、倒した方向・量で移動できる。スティック操作時の移動速度はPCのキー操作と同じで、最大まで倒せばキー操作と同じ速度がすぐ出る。指を離すとスティックは消える。移動はスティック専用で、倒しただけでは弾は出ない。射撃はコンソール右側の大きな「射撃」ボタンを押している間だけ続く（チャージャーは押している間でチャージ開始、離した瞬間に発射。ワイパーは短く押して離すと横振り（1回だけ）、押し続けるとタメ斬りのチャージになって（タメ中は弾が出ない）、離すと縦向きの斬撃を放つ。スピナーは押している間でチャージ、離すとためた分だけ撃ち続ける。フデは射撃ボタンをタッチすると2回振り、押しっぱなしを続けるとフデを前に突き出して速く走る「フデ走り」になる（走った跡に残るインクの線は、触れた敵や敵弾を消す。フデ走りのインクは移動した距離に応じて減る）。スティックの横の丸ボタンでサブ／スペシャル／モード切替ができ、スティックを倒したまま別指で押せる。HUDの「左利き配置」をONにすると、射撃ボタンと丸ボタンの配置が左右反転する左利きモードになる。ポーズ中はコンソールのボタンを押せない。PCはスイッチ方式ではなく、キーボードのショットキー（Z）を押している間だけ撃つ従来の操作（スペースは低速移動用）。スマホ版ではプレイ中に画面がスクロールしないよう固定され、下の遊び方や右側のHUDパネルは表示されず、画面外に表示するのはハイスコア・スコア・残機・スペシャルだけで、ゲーム画面には重ねず、ゲーム画面の上の外側バーに表示される（画面に収まらないときは、キャラの比率を変えずにゲーム画面が自動で縮小される）。ポーズボタンとボスHPバー、ステージ名は以前と同じくゲーム画面の中に表示される。</li>
           <li>シューター：正面にまっすぐ撃つ、扱いやすい標準ブキ。サブはスプラッシュボム：<kbd>X</kbd>で前方へ投げると爆発し、周りの敵や敵弾をまとめて吹き飛ばす。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはウルトラショット：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあとショットボタンを押すたびに巨大な弾を1発ずつ、3発まで撃てる（押しっぱなしでは出ない）。巨大な弾は進みながら当たった敵弾をかき消していく。発動中は自機の上に残り発数が出る。</li>
           <li>マニューバー：自機の左右から撃つブキ。<kbd>Shift</kbd> / <kbd>V</kbd>を押すたびに、拡散（左右に広がる）と集束（前方中央に集まる）が切り替わる（押しっぱなしでは切り替わらない）。スペースは低速移動のみで、モードは切り替わらない。スマホではコンソールの「モード」ボタンでも切り替えられる。Vキー（スマホではモードボタン）で切り替えるとき、方向入力（矢印キー／WASD／スティック）をしていると、その方向へ自機4.5個分ほどステップ（スライド）し、ステップ中は無敵になる。ステップは連続2回までで、1回につきインクを20％消費する。約1秒ステップしないと連続回数はリセットされる。インクが20％未満のときや連続2回を使い切ったときはステップできず、モード切り替えだけが行われ、自機の上に理由が表示される（連続回数は自機の下にも表示される）。方向入力がないときはその場で切り替わるだけ。Shiftキーでの切り替えではステップしない。現在のモードは自機の下に表示される。サブはポイズンミスト：<kbd>X</kbd>で投げると、着弾地点にしばらく残る毒の霧が出る。霧を通った敵弾は小さくなり、霧の中にいる敵は動きが遅くなり、ボスが霧の中にいる間は少しずつダメージを受け続ける。スペシャルはウルトラチャクチ：<kbd>C</kbd>で発動すると敵弾を全部消し、自機がその場で真上へ大きくジャンプする。空中は無敵で操作はできない。着地判定は前方に計3つあり、前方70度の方向に左右の拳の着地判定が1つずつ、中央に本体の着地判定が1つある。まず前方2つの拳が着地して爆発し、そのあと本体が着地して周囲へ大きな爆発ダメージを与える。拳と本体、どちらの着地にもダメージ判定と効果音があり、それぞれの範囲内の敵弾も消す。発動中は浮いている自機の上にアイコンと名前が出て、元の位置と拳の着地地点には着地範囲のリングが出る。</li>
           <li>チャージャー：ショットボタンを押し続けてためて、離すと発射するブキ。ためるほど弾が強くなり、しっかりためると敵を貫通する。最大までためるとレーザーになる。ためている間は、撃つ方向（前方）に赤い点線の射線が表示される。サブはスプラッシュシールド：<kbd>X</kbd>で自機の前方にシールドを展開して、敵の攻撃を受け止める。シールドに触れたザコ敵はそのまま倒れる（ボスには効かない）。傷つくにつれて色が変わり、壊れたあとしばらくは再展開できない。スマホ版では再展開までの間、サブボタンが黒くなり、時間が経つにつれて色がだんだん戻っていく。スペシャルはキューインキ：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあと約5.5秒間、前方（真上）のみに竜巻を発生させて、狭い範囲に入った敵弾をその場で消滅させ、吸い込んだものとして数える（弾を自機へ引き寄せたりはせず、範囲に入った時点で消える。範囲は進行方向ではなく前方のみ）。吸い込むほど竜巻は大きくなっていく。吸い込めるのは動いている敵弾だけで、動かない弾幕や敵・ウツボなどの生物は消滅しない。竜巻に触れた敵は消滅はしないが、動きが遅くなる。一定数吸い込むか約5.5秒たつと発射可能になり、ショットボタンを押すと吸い込んだ量に応じた大きさ・威力の爆発弾を発射する。爆発弾はボム系統と同じで、一定距離（約320px）進むと着弾して周囲に大きく爆発し、敵に直撃してもその場で爆発する。吸い込み中は吸い込む音が鳴り続け、弾を吸い込むたびに「スポッ」という音が鳴る。吸い込んだ数・残り時間・発射可能かどうかは自機の上に表示される。</li>
-          <li>ワイパー：横振りで横に長い斬撃を前方へ飛ばすブキ。斬撃は敵を貫通するので、横に並んだ敵をまとめて斬れる。振ると、自機の手元から刀が弧を描く動きと軌跡が見える。ショットボタンを短く押して離すと横振り（1回につき弾は1つだけ）。横振りは前の発射から約0.43秒（26フレーム）経つまで次が出ず、クールダウン中は自機の上にゲージと残り秒数が出て、無理に撃とうとすると「横振りクールダウン中！」と表示される（タメ斬りには影響しない）。押し続けるとタメ斬りのチャージになり（タメ中は弾が出ない）、離すと縦向きの強い斬撃を放つ。タメた量で斬撃の強さが変わり、タメ中は自機の上にゲージが出る。タメ斬りは刀を後ろへ引いてから斬り下ろす動きになる。サブはクイックボム：<kbd>X</kbd>ですばやく前方へ投げると、着弾と同時に爆発する。インク消費が少なくクールダウンも短いので、続けて投げやすい。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはマルチミサイル：<kbd>C</kbd>で発動すると敵弾を全部消し、10秒のロックオン時間に入る。ロックオン時間中はメイン・サブの攻撃はできず、射撃ボタンを押すたびに前方（自機より上）の敵とボスを1体ずつ、最大4体までロックオンできる（ロックオンした敵には回転するレティクルが付く。同じ敵は重ねてロックできない）。10秒が終わると、ロックオンした敵の周りに合計12発のミサイルが自動で落下し（12発はロックした数で分け合い、4体なら各3発、1体ならその周りに12発。着弾点は目標の周りに散る）、着弾で爆発して周りの敵も巻き込む。ロックオンした敵が発射前に倒れたら、その敵はロックから外れて別の敵をロックし直せる。1体もロックしないまま10秒が終わるとミサイルは出ない。ロックオン中（残り時間とロック数）と落下中は、自機の上に状態が出る。</li>
+          <li>ワイパー：横振りで横に長い斬撃を前方へ飛ばすブキ。斬撃は敵を貫通するので、横に並んだ敵をまとめて斬れる。振ると、自機の手元から刀が弧を描く動きと軌跡が見える。ショットボタンを短く押して離すと横振り（1回につき弾は1つだけ）。横振りは前の発射から0.25秒（15フレーム）経つまで次が出ず、クールダウン中は自機の上にゲージと残り秒数が出て、無理に撃とうとすると「横振りクールダウン中！」と表示される（タメ斬りには影響しない）。押し続けるとタメ斬りのチャージになり（タメ中は弾が出ない）、離すと縦向きの強い斬撃を放つ。タメた量で斬撃の強さが変わり、タメ中は自機の上にゲージが出る。タメ斬りは刀を後ろへ引いてから斬り下ろす動きになる。サブはクイックボム：<kbd>X</kbd>ですばやく前方へ投げると、着弾と同時に爆発する。インク消費が少なくクールダウンも短いので、続けて投げやすい。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはマルチミサイル：<kbd>C</kbd>で発動すると敵弾を全部消し、10秒のロックオン時間に入る。ロックオン時間中はメイン・サブの攻撃はできず、射撃ボタンを押すたびに前方（自機より上）の敵とボスを1体ずつ、最大4体までロックオンできる（ロックオンした敵には回転するレティクルが付く。同じ敵は重ねてロックできない）。10秒が終わると、ロックオンした敵の周りに合計12発のミサイルが自動で落下し（12発はロックした数で分け合い、4体なら各3発、1体ならその周りに12発。着弾点は目標の周りに散る）、着弾で爆発して周りの敵も巻き込む。ロックオンした敵が発射前に倒れたら、その敵はロックから外れて別の敵をロックし直せる。1体もロックしないまま10秒が終わるとミサイルは出ない。ロックオン中（残り時間とロック数）と落下中は、自機の上に状態が出る。</li>
           <li>フデ：ショットボタンを連打するたびに筆を振って、前方へ扇状にインクをまき散らすブキ。振ると、自機の手元から筆先が弧を描く動きと軌跡が見える。インクは同時ではなく、振る向きに沿って片側から順に出て、出始めは小さく、飛びながら大きくなる。射程は短めなので、近づいてまとめて当てると強い。押しっぱなしでは振り続けず、押すたびに1回振る。押しっぱなしを続けると「フデ走り」になって、フデを前方に突き出したまま速く走れる。突き出したフデに触れた敵は小ダメージを受けて少し弾かれるので、走りながらなぎ払える。走った跡にはインクの線が約1秒残り、置かれてから0.2秒たった線に触れた敵や敵弾は消える。走っている間は、移動した距離に応じてインクを消費する（止まっている間は減らない）。サブはポイントセンサー：<kbd>X</kbd>で前方へ投げると、着弾地点から大きな波が広がって、波の範囲内の敵にセンサーが付く。センサーが付いた敵へのダメージは1.5倍になる。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはショクワンダー：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあと7秒間「ショクワン状態」になる。状態中は無敵で、発動した場所には「もどる場所」の目印が残る。状態中にサブ（<kbd>X</kbd>／サブボタン）を押すと、スプラッシュボムの射程くらいの位置（前方）へ白く光る紐のような触手が伸び、着弾した瞬間に自機がその位置へ一気に突進する。突進のあとは通常通りフデで攻撃できる（状態中はフデ走りにはならない）。7秒たつか、敵弾を10発受けると状態が解除され、発動した場所へジャンプして戻る。ジャンプ中も無敵で、戻ってから0.2秒の間も無敵が続く。発動中は自機の上に残り時間と受けた弾の数が出る。</li>
           <li>スピナー：チャージャーのようにショットボタンを押し続けてためるブキ。ためずに離すと単発のショット、ためて離すとその段階のまましばらく撃ち続ける。タメの段階が上がるごとに弾が速く・密になり、撃ち続ける時間も長くなる。撃ち続けている間にもう一度ボタンを押し始めると、射撃を中断してため直す。スピナーはほかのブキより移動が少し速い代わりに、ためている間は少し遅くなる。サブはトーピード：<kbd>X</kbd>で投げると、着弾地点から一番近い敵へ向かって飛んでいき、命中すると周りに小さな爆弾を6つ落とす（少し遅れて爆発する）。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはグレートバリア：<kbd>C</kbd>で発動すると敵弾を全部消し、その場（発動した位置）に大きな円形のバリアを設置する。バリアは設置した位置に残り続け、自機についてこない。バリアの円の外から中へは敵弾が入ってこられないが、敵そのものはバリアを素通りして侵入してくるし、バリアの内側で生まれた敵弾は消えずにそのまま飛ぶ（外へ出ることもできる）。自分のショットはバリアに妨げられない。バリアは約17秒で消えるが、外からの敵弾を1発防ぐごとに持続時間が0.25秒ずつ削られ、残り時間が尽きると消える。持続中は約0.8秒間隔でリングが脈動し、バリアの音が鳴り続ける。残り時間が減るとバリアの色が変わり、バリアの上には残り時間が表示される。</li>
           <li>ブラスター：撃った弾が少し進むと爆発するブキ。爆発で周りの敵をまとめて攻撃でき、敵に直撃させるとさらに大きなダメージになる。発射はゆっくりめ。<kbd>V</kbd>を押すたびに短射程と長射程が切り替わり（スマホではコンソールの「モード」ボタン）、長射程は火力が下がる代わりに遠くまで届く。切り替え時は自機の上に、現在のモードは自機の下に表示される。サブはスプリンクラー：<kbd>X</kbd>で前方に1つ設置すると、しばらくの間回転しながら周りへ小さい弾をばらまく。スペシャルはスミナガシート：<kbd>C</kbd>で発動すると、前方に薄い一枚の板のような大きなシートを投げて展開する。シートはゆっくり前に進み、ダメージはない代わりに、触れた敵弾はポイズンミストに触れたときと同じように小さくなって当たり判定も縮み、触れた敵はポイズンミストのときと同じ移動速度低下が7秒間続く。</li>
+          <li>スロッシャー：バケツを振って前方へ液体をばらまくブキ。ショットボタンを押すたびに1回だけ振り、押しっぱなしでは連続で出ない。液体の着弾地点にはしばらくインクが残り、触れた敵にダメージを与える。サブはキューバンボム：<kbd>X</kbd>で前方へ投げると着弾地点（近くに敵がいればその敵）にくっつき、ビープ音のあと少しして爆発して周りの敵や敵弾を吹き飛ばす。スペシャルはトリプルトルネード：<kbd>C</kbd>で発動すると敵弾を全部消し、前方3方向へ竜巻を放つ。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。</li>
         </ul>
       </div>
     </div>
@@ -982,6 +982,14 @@ var bossImg = new Image();
 var bossImgReady = false;
 bossImg.onload = function() { bossImgReady = true; };
 bossImg.src = 'assets/boss-utsuho.png';
+
+/* ボス画像（ステージ2のボス「フウカ」：amiibo写真をもとにウツホと同じ作風
+   （太い輪郭・フラットな色・デフォルメ）で生成し、背景透過・縮小済み。
+   新素材はバイナリをpushできないため data URI で埋め込む） */
+var bossFuukaImg = new Image();
+var bossFuukaImgReady = false;
+bossFuukaImg.onload = function() { bossFuukaImgReady = true; };
+bossFuukaImg.src = 'data:image/png;base64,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';
 
 /* ウツボ画像（スペル「五月雨ウツボ」で上から下へ通り過ぎるイエローウツボ：
    ウツホに合うくらいに少しだけデフォルメした細長い姿で、黒背景は透過済み。
@@ -1020,12 +1028,12 @@ for (var eik in ENEMY_IMGS) {
 }
 
 /* ================= ブキ選択 ================= */
-/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／ブラスターの7種で、
-   この7種は性能差を設定済み。サブは7種とも実装済み（シューター＝スプラッシュボム、
+/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／スロッシャー／ブラスターの8種で、
+   この8種は性能差を設定済み。サブは8種とも実装済み（シューター＝スプラッシュボム、
    マニューバー＝ポイズンミスト、チャージャー＝スプラッシュシールド、ワイパー＝クイックボム、
-   フデ＝ポイントセンサー、スピナー＝トーピード、ブラスター＝スプリンクラー）。スペシャルも7種とも実装済み
+   フデ＝ポイントセンサー、スピナー＝トーピード、スロッシャー＝キューバンボム、ブラスター＝スプリンクラー）。スペシャルも8種とも実装済み
    （シューター＝ウルトラショット、マニューバー＝ウルトラチャクチ、チャージャー＝キューインキ、
-   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、ブラスター＝スミナガシート）。 */
+   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシート）。 */
 var WEAPONS = [
   { id: 'shooter',  name: 'シューター',   img: 'assets/weapon-shooter.png',  selectable: true,
     desc: '正面にまっすぐ撃つ、扱いやすい標準ブキ。', sub: 'スプラッシュボム', subId: 'splash-bomb', subReady: true,
@@ -1059,7 +1067,11 @@ var WEAPONS = [
     subDesc: 'Xキーで投げると、着弾地点から一番近い敵へ向かって飛んでいき、命中すると周りに小さな爆弾を落とす。',
     special: 'グレートバリア', specialId: 'great-barrier', specialReady: true,
     specialDesc: 'Cキーで発動すると敵弾を全部消し、その場に大きな円形のバリアを展開する。バリアはその場に残り続け、外から中へは敵弾が入ってこられない（敵そのものは入ってくるし、中で生まれた弾は消えない）。弾を1発防ぐごとに持続時間が少しずつ削られ、残り時間が尽きると消える。' },
-  { id: 'slosher',  name: 'スロッシャー', img: 'assets/weapon-slosher.png',  selectable: false },
+  { id: 'slosher',  name: 'スロッシャー', img: 'assets/weapon-slosher.png',  selectable: true,
+    desc: 'バケツを振って前方へ液体をばらまくブキ。押すたびに1回だけ振り、着弾地点にはしばらくインクが残る。', sub: 'キューバンボム', subId: 'suction-bomb', subReady: true,
+    subDesc: 'Xキーで前方へ投げると着弾地点にくっつき、ビープ音のあと少しして爆発し、周りの敵や敵弾を吹き飛ばす。',
+    special: 'トリプルトルネード', specialId: 'triple-tornado', specialReady: true,
+    specialDesc: 'Cキーで発動すると敵弾を全部消し、前方3方向へ竜巻を放つ。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。' },
   { id: 'blaster',  name: 'ブラスター',   img: 'assets/weapon-blaster.png',  selectable: true,
     desc: '撃った弾が少し進むと爆発するブキ。爆発で周りの敵をまとめて攻撃でき、直撃させるとさらに大きなダメージになる。Vキー（スマホではモードボタン）で短射程と長射程が切り替わり、長射程は火力が下がる代わりに遠くまで届く。', sub: 'スプリンクラー', subId: 'sprinkler', subReady: true,
     subDesc: 'Xキーで前方に1つ設置する。しばらくの間、回転しながら周りへ小さい弾をばらまく。',
@@ -1102,6 +1114,7 @@ var INK_TANKS = {
   brush:    { max: 100, shotCost: 2.2, regenDelay: 18, regenRate: 0.95, label: '容量100 ／ 1振り（インクの流れ3〜5本） 2.2 ／ 回復 はやい' },
   spinner:  { max: 100, shotCost: 0.55, regenDelay: 20, regenRate: 0.85, label: '容量100 ／ 1発 0.55（タメ段階で連射間隔が変わる） ／ 回復 はやい' },
   wiper:    { max: 100, shotCost: 5, regenDelay: 20, regenRate: 0.85, label: '容量100 ／ 横振り1回 5・タメ斬り 8〜14（タメ量で変化） ／ 回復 はやい' },
+  slosher:  { max: 100, shotCost: 8, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1振り 8 ／ 回復 はやい' },
   blaster:  { max: 100, shotCost: 9, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1発 9 ／ 回復 はやい' }
 };
 var SPLASH_INK_RATIO = 0.6; /* スプラッシュボムのインク消費：タンク容量の60% */
@@ -1263,15 +1276,15 @@ var WIPER_P = {
   slashSpd: 7.5,     /* 横長弾の速さ */
   slashLen: 30,      /* 横長弾の半分の長さ（中心から端まで） */
   slashThick: 6,     /* 横長弾の厚み（当たり判定の半径） */
-  slashDmg: 6,       /* 横長弾の威力 */
+  slashDmg: 6.6,     /* 横長弾の威力（6から10％上げた） */
   slashRange: 462,   /* 横長弾の射程（px。330の1.4倍） */
-  slashCooldown: 26, /* 横振りのクールダウン（フレーム。約0.43秒に1回まで。従来30フレーム＝0.5秒から15％短縮した25.5フレームを丸めた値。前の横振りから26フレーム経つまでは次の横振りは出ない。タメ斬りには影響しない） */
+  slashCooldown: 15, /* 横振りのクールダウン（フレーム。0.25秒に1回まで。従来26フレーム＝約0.43秒から短縮。前の横振りから15フレーム経つまでは次の横振りは出ない。タメ斬りには影響しない） */
   chargeStart: 24,   /* 押し続けてタメ斬りのチャージが始まるまで（約0.4秒） */
   chargeMax: 22,     /* フルチャージまで（約0.36秒＝チャージ音 wiper-charge.wav の長さ） */
   chargeMin: 8,      /* これ未満のタメで離してもタメ斬りは出ない */
   tallSpdMin: 9.5, tallSpdMax: 13,   /* 縦斬り弾の速さ（タメ量で変化） */
-  tallLenMin: 24, tallLenMax: 40,    /* 縦斬り弾の半分の長さ（タメ量で変化） */
-  tallThick: 6.5,    /* 縦斬り弾の厚み（当たり判定の半径） */
+  tallLenMin: 27.6, tallLenMax: 46,  /* 縦斬り弾の半分の長さ（タメ量で変化。範囲15％増加で24→27.6／40→46） */
+  tallThick: 7.475,  /* 縦斬り弾の厚み（当たり判定の半径。範囲15％増加で6.5→7.475。見た目も同じ値で描く） */
   tallDmgMin: 10, tallDmgMax: 24,    /* 縦斬り弾の威力（タメ量で変化） */
   tallRange: 602,    /* 縦斬り弾の射程（px。430の1.4倍） */
   tallCostMin: 8, tallCostMax: 14   /* タメ斬りのインク消費（タメ量で変化） */
@@ -1324,6 +1337,32 @@ var SPRINKLER_SUB = { inkCost: 55, flight: 32, dist: 190, cooldown: 24, spraySpd
    シートに触れた敵（ボス含む）はポイズンミストの移動速度低下（SLOW.mul 倍）が
    slowDur フレーム（7秒）継続する（触れている間は更新され、離れてから7秒残る） */
 var SUMINAGA = { dur: 660, speed: 0.55, height: 150, throwDur: 26, throwDist: 300, slowDur: 420 };
+/* スロッシャー（仮決め）：バケツを振って前方へ液体の塊を扇状にばらまく。
+   ショットボタンを押した瞬間に1回だけ振り、長押しでは連続発射しない
+   （updatePlayer 側で firePressed のみを見る）。発射間隔は interval フレーム
+   （42フレーム＝約0.7秒）で、ブラスターと同じくインクロック対象。
+   液体は blobs 個の塊（各 dmg）が前方へ飛び、中央の塊が着弾した地点
+   （射程いっぱい進んだ所／敵・ボスに当たった所）にインクの水たまりが
+   puddleLife フレーム（36フレーム＝0.6秒）残り、触れた敵・ボスに
+   puddleDmg のダメージを1回だけ与える（同じ相手には重ねない）。
+   インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
+var SLOSHER = { interval: 42, blobs: 5, spread: 0.30, speed: 9.2, range: 238,
+                dmg: 6, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10 };
+/* キューバンボム（スロッシャーのサブ。仮決め）：前方へ投げ、着弾地点の
+   近くに敵・ボスがいればその相手にくっついてついていき、いなければ
+   着弾地点にくっついて止まる。吸着後 fuse フレーム（75フレーム＝約1.25秒）
+   で爆発し、radius 内の敵・ボスに dmg のダメージを与えて範囲内の敵弾も
+   消す。インク消費はスプラッシュボム（60）より少し重い65、威力・半径は
+   スプラッシュボム（30／84）より少し上。音は登録済みの実音源3種を使う */
+var CUBAN = { inkCost: 65, flight: 48, dist: 280, radius: 88, dmg: 36,
+              fuse: 75, cooldown: 24, maxActive: 2, stickRange: 52 };
+/* トリプルトルネード（スロッシャーのスペシャル。仮決め）：発動すると
+   前方3方向（正面と左右 spread ラジアン斜め）へ竜巻を放つ。竜巻は
+   speed で life フレーム（170フレーム＝約2.8秒）進み、半径 r 内の
+   敵・ボスに hitCd フレームごとに dmg のダメージを与え（同じ相手への
+   連続ヒット間隔）、触れた敵弾を消す。共通効果（敵弾全消去・発動時
+   ダメージ・インク全回復・無敵）は他スペシャルと同じ（useBomb 側） */
+var TORNADO = { speed: 3.2, life: 170, r: 30, dmg: 4, hitCd: 18, spread: 0.42 };
 function inkTank() { return INK_TANKS[weaponId] || INK_TANKS.shooter; }
 function chargerInkCost(ratio) { var t = inkTank(); return t.minCost + (t.fullCost - t.minCost) * ratio; }
 var weaponImgs = {};
@@ -1377,7 +1416,7 @@ function subDefById(id) {
    （黒背景は透過処理済み）。ブキ側は specialId でこの表を参照する。
    割り当て済みはシューター＝ウルトラショット、マニューバー＝ウルトラチャクチ、
    チャージャー＝キューインキ、ワイパー＝マルチミサイル、フデ＝ショクワンダー、
-   スピナー＝グレートバリアの6ブキ分。
+   スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシートの8ブキ分。
    ウルトラチャクチのアイコンは、支給アイコンのチャクチ（拳を叩きつける絵柄）を流用する
    ※2026-12-02 アイコン取り違え修正：支給20種を見た目で再確認した。
    グレートバリア＝地面の装置から張るドーム状バリアの絵柄（special-great-barrier.png）。
@@ -1581,6 +1620,7 @@ function initAudio() {
   loadCubanSounds();
   loadShokuSounds();
   loadBlasterFireSound();
+  loadSlosherFireSound();
 }
 function beep(f0, f1, dur, type, vol) {
   if (!AC || !soundOn) return;
@@ -1864,8 +1904,8 @@ function sMissileExplosion() {
    ・投げ音（cuban-throw.wav、約0.50秒）：ボムを投げた瞬間に鳴らす
    ・信管ビープ音（cuban-beep.wav、約0.60秒）：吸着後の信管中に鳴らす
    ・爆発音（cuban-explosion.wav、約0.45秒）：爆発する瞬間に鳴らす
-   キューバンボムはまだどのブキにも割り当てていない（割り当ては ryota の指示
-   待ち）ため、ここでは音源の読み込みと再生の仕組みだけを用意しておく。
+   スロッシャーのサブとして割り当て済み（throwSuctionBomb／stickSuctionBomb／
+   explodeSuctionBomb 側で鳴らす）。
    音が読み込めない間は、シンセ音が代替になる */
 var cubanThrowBuf = null, cubanBeepBuf = null, cubanBoomBuf = null, cubanSndLoading = false;
 function loadCubanSounds() {
@@ -1880,7 +1920,7 @@ function loadCubanSounds() {
   loadOne('assets/cuban-beep.wav', function(b) { cubanBeepBuf = b; });
   loadOne('assets/cuban-explosion.wav', function(b) { cubanBoomBuf = b; });
 }
-/* 投げ音：キューバンボムを投げた瞬間に鳴らす（未割り当てのため呼び出し元はまだない） */
+/* 投げ音：キューバンボムを投げた瞬間に鳴らす */
 function sCubanThrow() {
   if (!AC || !soundOn) return;
   if (cubanThrowBuf) {
@@ -1892,7 +1932,7 @@ function sCubanThrow() {
     beep(420, 920, 0.14, 'sine', 0.06); /* 読み込み完了までの予備音 */
   }
 }
-/* 信管ビープ音：キューバンボムが吸着して信管が進んでいる間に鳴らす（未割り当て） */
+/* 信管ビープ音：キューバンボムが吸着した瞬間と、爆発の少し前に鳴らす */
 function sCubanBeep() {
   if (!AC || !soundOn) return;
   if (cubanBeepBuf) {
@@ -1904,7 +1944,7 @@ function sCubanBeep() {
     beep(1250, 1250, 0.07, 'square', 0.045); /* 読み込み完了までの予備音 */
   }
 }
-/* 爆発音：キューバンボムが爆発する瞬間に鳴らす（未割り当て） */
+/* 爆発音：キューバンボムが爆発する瞬間に鳴らす */
 function sCubanExplosion() {
   if (!AC || !soundOn) return;
   if (cubanBoomBuf) {
@@ -2437,6 +2477,36 @@ var lastSprinklerSnd = 0;
 function sSprinklerSpray() { var n = performance.now(); if (n - lastSprinklerSnd < 130) return; lastSprinklerSnd = n; beep(1500, 1100, 0.03, 'square', 0.014); }
 function sSuminagaActivate() { beep(180, 640, 0.4, 'sine', 0.07); beep(120, 300, 0.5, 'triangle', 0.06); }
 function sSuminagaSpread() { beep(300, 900, 0.3, 'sawtooth', 0.05); }
+/* スロッシャーの発射音：実音源 slosher-fire-full.mp3（約5.8KB、振り始め〜
+   着弾約0.66秒）。新素材はバイナリをpushできないため data URI で埋め込み、
+   ブラスター発射音と同じく fetch＋decodeAudioData で読み込む。
+   音が読み込めない間だけシンセ音が代替になる */
+var slosherFireBuf = null, slosherFireLoading = false;
+var SLOSHER_FIRE_SRC = 'data:audio/mpeg;base64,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l0/itQ5B5IfbsEOq2ZSZABDPAhsAiAtTitAaXXbWfDgGwYMicoJoOP6htDSqLEm0B1A3igzha3NnOV+f5lDTKnJWGZzBtDOwvzThruQZSO+QKkx+XkdzB2FCDaK9XfdbRX89gBHAah6OBaHAgEQDlx4DwsFQyN4WiCGBgda3Vz+ShsqtyOsvy2JrsER2AQpM4iMpWNWLeJPF//tUxEaAiqj5aWwkaYlcnmzgww2xvEFugQEhbTNY6v/dT7HUcoqNGxMtGjfV9H8Yn3+wMRUD4QAAYC/sQsYhrieo9Jzsh+L8FUwU80xRyS1wlsolx0rJmxWEMZjyJgSgKt6nMBGKwN51QHNiFRmcBE9AQFexm5VzYz/2qqvqoCS7KWTM2d5L+1VVuevn5VRpQCsAU4C6J0LGTlHl6nUkinR4Dsk6JYVoUzi5pyO0JJFpbqWzkSBK6kMheJwQzbJh//tUxEWAy2kzXweYbsllHqtg9I1pEyJjmeaTfBoECEpJT0X7VBCC++h0yyJzuiF81EJHD9CoAn6MWAU0bGDlhKjTBLIAA2BUnqOJnBuCB4YDdThK0qxqmEjMteGk8UUsqw4ISEYMgd7LvI7UxtGnJ9DqKY0DSNhJDD7yh81JxRc27lG1/bOkdRkPvebnb67vD7Obv//Z/4isklUyAUMOBrAvAktx1F4RIyxwFCSWo0xeosxIKO13kJrmyjIwGQm4//tUxECACzB1YYekcokkCGyw9hho0DY8aFx2IjyxEkXMXPUJ3NvVAeAQ1Yu+koXHsi/hQmLB9UEkqmFTqMTiPPSGOJMyERhssRC4nFpdxWJrp2aO5DwQA3ZgFHY+gKPk3anl7i192GgBc8ck9UHQ5di6IdatAaLAqYCap4FRM/3sBoDOAicIIAAVSYCqJQ8FhUpqNBfUJQSnPlSJPR1gLaDMlJLwcfoCJGqrttzThQjEspE01FUMGxoiFgVuU920//tUxESACYx9X4ewZYE6Dyr48w2gBFQ0daTA2gNHWO/JIBUN1AQkruttjbccaTCJMJEKMfh9n8hJ1pxhSKvP/qQ5HhAIGKm7NqdKUpDVjrPw3UhK756Ih2+oQxl2O5swRFyRLvYE07oudWoes05tuyeBuG6xtAEq+F0EYXDQHxTBYtEIDwleVSaenQhLXcZjCgICx6+qqeGAnwCGpIGhEPAIrDVklLAUaAVxE5BYCk+t9gFOgI0e6uAXVRyBAraM//tUxEyASXCdcaeYbnEeiipw9gw8mOJlF1Qs6JYESaIRXH0lL1JKVZAfJRmsAqzNqpBhUNYa5BiONrBVqAQUIKAQyHQkSPLCQNQKJfQp7OwJgIkFQEWAstsVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxFgDySh7IqwwZUAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+function loadSlosherFireSound() {
+  if (!AC || slosherFireLoading || slosherFireBuf) return;
+  slosherFireLoading = true;
+  fetch(SLOSHER_FIRE_SRC).then(function(r) { return r.arrayBuffer(); }).then(function(ab) {
+    AC.decodeAudioData(ab, function(buf) { slosherFireBuf = buf; }, function() { slosherFireLoading = false; });
+  }).catch(function() { slosherFireLoading = false; });
+}
+function sSlosherShot() {
+  if (!AC || !soundOn) return;
+  if (slosherFireBuf) {
+    var src = AC.createBufferSource(); src.buffer = slosherFireBuf;
+    var g = AC.createGain(); g.gain.value = 1.0;
+    src.connect(g); g.connect(seDestination());
+    src.start();
+  } else {
+    beep(300, 900, 0.22, 'sine', 0.07); beep(700, 240, 0.18, 'triangle', 0.05); /* 読み込み完了までの予備音（水をばらまくシンセ音） */
+  }
+}
+/* トリプルトルネードの発動音（仮のシンセ音）：風が渦巻いて上がっていく音 */
+function sTornadoActivate() {
+  beep(180, 720, 0.45, 'sawtooth', 0.06);
+  beep(240, 980, 0.5, 'triangle', 0.07);
+  setTimeout(function() { beep(320, 1240, 0.4, 'sine', 0.05); }, 120);
+}
 /* スペルカード発動音：支給wav「nc3469.wav」（約2.5秒）を assets/spell.wav として同梱して使う。
    スペルカードが始まる瞬間に1回だけ、音量を下げて（ゲイン0.3）再生する。
    通常弾幕フェイズでは鳴らない（startSpell がスペルのときだけ sSpell を呼ぶ） */
@@ -2694,6 +2764,9 @@ var paused = false;
 var frame = 0;
 var score = 0, graze = 0, hiScore = 0;
 var stageIdx = 0;
+var gameMode = 'arcade';    /* プレイ中のモード：'main'（ステージ単体）| 'bossrush'（ボス2体連続）| 'arcade'（1面→2面連続。従来の流れ）。タイトル画面で選択し、リスタート・再挑戦でも同じモードで始まる */
+var mainStageSel = 0;       /* メインモードで選んだステージ（0＝1面デカライン下町／1＝2面マサバ海峡大橋） */
+var MODE_LABELS = { main: 'メインモード', bossrush: 'ボスラッシュモード', arcade: 'アーケードモード' };
 var scrollY = 0;
 
 /* 床に散ったインク飛沫（絵柄のみ・当たり判定なし） */
@@ -2717,6 +2790,9 @@ var mmLockT = 0; /* マルチミサイルのロックオン時間の残りフレ
 var items = []; /* ドロップアイテム：{ kind:'score'|'pouch'|'life', ... }。score は自機へ弧を描いて吸い込まれ、pouch/life はゆっくり下へ流れて触れると取得（updateItems / drawItems 参照） */
 var playerSprinklers = []; /* ブラスターのサブ「スプリンクラー」（プレイヤー用）：設置中は { x, y, life, ang, sprayT, seed } */
 var suminaga = null; /* ブラスターのスペシャル「スミナガシート」：展開中は { x, y, t, phase }、無いときは null（ダメージはないので命中管理は持たない） */
+var sloshPuddles = []; /* スロッシャーの着弾地点に残るインクの水たまり：{ x, y, t, life, hitSet, bossHit, seed }（0.6秒残り、触れた敵・ボスに1回だけダメージ） */
+var suctionBombs = []; /* キューバンボム（吸着後）：{ x, y, t, fuse, target, ox, oy, beep2, seed }（target が敵オブジェクト／'boss' ならついていく） */
+var tornadoes = []; /* トリプルトルネードの竜巻：{ x, y, vx, vy, t, life, hitAt, bossHitAt, seed } */
 var shield = null; /* スプラッシュシールド：展開中は { hits, flash }、無いときは null */
 var greatBarrier = null; /* グレートバリア：設置中は { x, y, r, t, flash }（設置位置に固定。t＝残り時間フレーム）、無いときは null */
 var boss = null;
@@ -2752,7 +2828,7 @@ function newPlayer() {
            spinFiring: false, spinFireT: 0, spinFireDur: 0, spinFireStage: 0, /* スピナー用：離したあとの連射中かどうか／連射の残り時間と総時間／離した時点で確定したタメ段階 */
            wiperHoldT: 0, wiperCharging: false, wiperChargeT: 0, wiperFullCued: false, /* ワイパー用：ショットを押し続けているフレーム数（タメ斬りのチャージ開始判定）／タメ斬りのチャージ中かどうか／タメ量（フレーム）／フルチャージの知らせを出したかどうか */
            wiperSwingT: 0, wiperSwingDir: 1, wiperNextDir: 1, wiperSwingVert: false, /* ワイパー用：振りアニメーションの残りフレーム／今回の横振りの向き（アニメーション用）／次に振る向き（振るたびに反転）／タメ斬りの縦振りアニメーションかどうか */
-           wiperSlashCd: 0, wiperCdWarnT: 0, /* ワイパー用：横振りのクールダウン残りフレーム（0より大きい間は次の横振りが出ない。横振りを撃つたびに WIPER_P.slashCooldown＝26フレーム＝約0.43秒にセットされる）／クールダウン中表示の間引き */
+           wiperSlashCd: 0, wiperCdWarnT: 0, sloshSwingT: 0, sloshSwingDir: 1, /* スロッシャー用：バケツを振るアニメーションの残りフレームと向き（振るたびに反転） */ /* ワイパー用：横振りのクールダウン残りフレーム（0より大きい間は次の横振りが出ない。横振りを撃つたびに WIPER_P.slashCooldown＝15フレーム＝0.25秒にセットされる）／クールダウン中表示の間引き */
            stepT: 0, stepFromX: 0, stepFromY: 0, stepToX: 0, stepToY: 0, stepRotDir: 1, /* マニューバーのモードチェンジ・ステップ用：スライドの残りフレーム（0より大きい間はステップ中）／開始位置／目標位置／ステップ中の回転演出の向き（1＝時計回り、-1＝反時計回り。見た目のみ） */
            stepChain: 0, stepChainT: 0, stepWarnT: 0, /* ステップの連続回数／連続回数がリセットされるまでの残りフレーム（約1秒ステップしないと0に戻る）／ステップ不可表示の間引き */
            ink: t.max, inkMax: t.max, inkDelay: 0, inkWarnT: 0, inkLockT: 0, /* インクタンク（inkLockTはスプラッシュボム直後の回復ロック。クールタイム全般のインクロック判定は inkLocked 側） */
@@ -2772,15 +2848,15 @@ function consumeInk(amount) {
   return true;
 }
 /* インクロック判定：クールタイムが明けるまではインクが回復しない。
-   対象は、ワイパーの横振りクールダウン（wiperSlashCd）、ブラスターの発射間隔
-   （fireT。ほかのブキの連射間隔は対象外）、各サブの再使用待ち（subCd）、
+   対象は、ワイパーの横振りクールダウン（wiperSlashCd）、ブラスター・
+   スロッシャーの発射間隔（fireT。ほかのブキの連射間隔は対象外）、各サブの再使用待ち（subCd）、
    シールドの再展開待ち（shieldCd）、スペシャル直後（bombCd）、スプラッシュボム
    直後の回復ロック（inkLockT）。自動回復（updatePlayer）と撃破・グレイズでの
    即回復（recoverInk）の両方で使う。スペシャルの全回復と復活時の満タンは例外 */
 function inkLocked(p) {
   if (!p) return false;
   return p.inkLockT > 0 || p.wiperSlashCd > 0 || p.subCd > 0 || p.shieldCd > 0 ||
-         p.bombCd > 0 || (weaponId === 'blaster' && p.fireT > 0);
+         p.bombCd > 0 || ((weaponId === 'blaster' || weaponId === 'slosher') && p.fireT > 0);
 }
 /* インクを即回復する（撃破・グレイズ用）。満タン以上にはならず、自動回復の待ち時間はリセットしない。
    インクロック中（クールタイムが明けていない間）は回復しない */
@@ -3322,39 +3398,41 @@ function updateBrushTrail() {
 /* ================= ステージ構成 ================= */
 var STAGES = [
   { name: 'デカライン下町', sub: 'オクタリアン軍団襲来', bossName: 'ウツホ', bossShort: 'ウツホ', bossColor: '#f5c81e' },
-  /* ステージ2（仮決め）：テーマはマサバ海峡大橋、ボスはタココマンダー・改。
-     ウツホ撃破後、スコア・グレイズ・残機・スペシャル・ブキを引き継いで続く */
-  { name: 'マサバ海峡大橋', sub: 'オクタリアン増援部隊', bossName: 'タココマンダー・改', bossShort: 'コマンダー・改', bossColor: '#ff5c8a' }
+  /* ステージ2：テーマはマサバ海峡大橋、ボスはフウカ（弾幕パターンは
+     従来の2面ボスのものを流用）。ウツホ撃破後、スコア・グレイズ・残機・
+     スペシャル・ブキを引き継いで続く */
+  { name: 'マサバ海峡大橋', sub: 'オクタリアン増援部隊', bossName: 'フウカ', bossShort: 'フウカ', bossColor: '#2e6bff' }
 ];
 
 function buildSpawns(stage) {
+  /* 道中敵の削減（仮決め）：ボス戦に対して道中が難しすぎるため、中ボス（commander）とその護衛は変えず、
+     それ以外の雑魚敵を両ステージとも約24％減らした（1面64→48体、2面62→48体）。波の種類・出現時刻は維持し、各波の体数を削った */
   var q = [];
   function at(sec, fn) { q.push({ at: Math.round(sec * 49), fn: fn }); } /* 出現間隔：前回の高速化から少しだけ緩めた */
   if (stage === 0) {
     at(1.0, function(){ spawnEnemy('octo', 110); spawnEnemy('octo', 370); });
     at(4.0, function(){ spawnEnemy('octo', 240); });
-    at(5.5, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', -30 - i * 58, { pattern: 'cross', dir: 1, y: 175 }); }); /* 左から横切り隊 */
-    at(7.0, function(){ for (var i = 0; i < 4; i++) spawnEnemy('octopod', 90 + i * 100); });
+    at(5.5, function(){ for (var i = 0; i < 2; i++) spawnEnemy('octopod', -30 - i * 58, { pattern: 'cross', dir: 1, y: 175 }); }); /* 左から横切り隊 */
+    at(7.0, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', 90 + i * 150); });
     at(9.5, function(){ spawnEnemy('octo', 36, { pattern: 'diag', dir: 1 }); spawnEnemy('octo', 444, { pattern: 'diag', dir: -1 }); }); /* 両角から斜め突入 */
     at(11,  function(){ spawnEnemy('weaver', 140); spawnEnemy('weaver', 340); });
-    at(13.5, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', W + 30 + i * 52, { pattern: 'cross', dir: -1, y: 120 }); }); /* 右から横切り隊 */
-    at(15,  function(){ spawnEnemy('octo', 80); spawnEnemy('octo', 240); spawnEnemy('octo', 400); });
+    at(13.5, function(){ for (var i = 0; i < 2; i++) spawnEnemy('octopod', W + 30 + i * 52, { pattern: 'cross', dir: -1, y: 120 }); }); /* 右から横切り隊 */
+    at(15,  function(){ spawnEnemy('octo', 120); spawnEnemy('octo', 360); });
     at(17.5, function(){ spawnEnemy('weaver', -30, { pattern: 'arc', dir: 1, y: 72 }); spawnEnemy('weaver', W + 30, { pattern: 'arc', dir: -1, y: 72 }); }); /* 横からカーブ侵入 */
     at(19,  function(){ spawnEnemy('weaver', 240); });
     at(21.5, function(){ spawnEnemy('octo', 150, { pattern: 'zigzag' }); spawnEnemy('octo', 330, { pattern: 'zigzag', dir: -1 }); }); /* ジグザグ降下 */
-    at(23,  function(){ for (var i = 0; i < 5; i++) spawnEnemy('octopod', 60 + i * 90, { dir: i % 2 ? 1 : -1 }); });
+    at(23,  function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', 90 + i * 150, { dir: i % 2 ? 1 : -1 }); });
     at(25.5, function(){ spawnEnemy('sniper', -30, { pattern: 'ambush', dir: 1, y: 130 }); spawnEnemy('sniper', W + 30, { pattern: 'ambush', dir: -1, y: 190 }); }); /* 端で待ち伏せ */
     at(27,  function(){ spawnEnemy('spinner', 240); });
     at(30,  function(){ spawnEnemy('weaver', -30, { pattern: 'cross', dir: 1, y: 150 }); spawnEnemy('octo', W + 30, { pattern: 'cross', dir: -1, y: 230 }); }); /* 撃ちながら横断 */
-    at(32,  function(){ spawnEnemy('sniper', 120); spawnEnemy('sniper', 360); });
-    at(34.5, function(){ spawnEnemy('octopod', 60, { pattern: 'diag', dir: 1 }); spawnEnemy('octopod', 420, { pattern: 'diag', dir: -1 }); spawnEnemy('octo', 240, { pattern: 'zigzag' }); });
-    at(36,  function(){ spawnEnemy('weaver', 240); spawnEnemy('octo', 100); spawnEnemy('octo', 380); });
-    at(39,  function(){ spawnEnemy('octo', -30, { pattern: 'arc', dir: 1, y: 60 }); for (var i = 0; i < 3; i++) spawnEnemy('octopod', -30 - i * 52, { pattern: 'cross', dir: 1, y: 260 }); });
-    at(41,  function(){ for (var i = 0; i < 5; i++) spawnEnemy('octopod', 60 + i * 90); });
-    at(44.5, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', -30 - i * 58, { pattern: 'cross', dir: 1, y: 140 }); for (var j = 0; j < 3; j++) spawnEnemy('octopod', W + 30 + j * 58, { pattern: 'cross', dir: -1, y: 300 }); }); /* 両側から挟み撃ち横切り */
-    at(12.5, function(){ spawnEnemy('weaver', 150); spawnEnemy('weaver', 330); }); /* 上位兵の隊 */
+    at(32,  function(){ spawnEnemy('sniper', 240); });
+    at(34.5, function(){ spawnEnemy('octopod', 60, { pattern: 'diag', dir: 1 }); spawnEnemy('octopod', 420, { pattern: 'diag', dir: -1 }); });
+    at(36,  function(){ spawnEnemy('octo', 100); spawnEnemy('octo', 380); });
+    at(39,  function(){ spawnEnemy('octo', -30, { pattern: 'arc', dir: 1, y: 60 }); for (var i = 0; i < 2; i++) spawnEnemy('octopod', -30 - i * 52, { pattern: 'cross', dir: 1, y: 260 }); });
+    at(41,  function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', 90 + i * 150); });
+    at(44.5, function(){ for (var i = 0; i < 2; i++) spawnEnemy('octopod', -30 - i * 58, { pattern: 'cross', dir: 1, y: 140 }); for (var j = 0; j < 2; j++) spawnEnemy('octopod', W + 30 + j * 58, { pattern: 'cross', dir: -1, y: 300 }); }); /* 両側から挟み撃ち横切り */
+    at(12.5, function(){ spawnEnemy('weaver', 240); }); /* 上位兵の隊 */
     at(20.5, function(){ spawnEnemy('trooper', 240); }); /* タテタコトルーパー */
-    at(29,  function(){ spawnEnemy('weaver', 240); });
     at(43,  function(){ spawnEnemy('trooper', 150); spawnEnemy('weaver', 330); });
     at(47.5, function(){ spawnEnemy('commander', 240); addText(240, 290, 'タココマンダー出現！', '#ff8ad4', 17); }); /* 中ボス：出現直後から一方向への回転連射を開始 */
     at(52,  function(){ spawnEnemy('octo', 120); spawnEnemy('octo', 360); }); /* コマンダーの護衛 */
@@ -3365,25 +3443,25 @@ function buildSpawns(stage) {
        ステージ1で外したトビタコポッド／スタコラー／タコプターが登場し、組み合わせも少し濃いめ。敵は少し硬く（spawnEnemy）、
        弾も少し速い（ds）。中ボスのタココマンダーはステージ1と同じ時刻に出る
        （チェックポイントの保険判定 stageT>=2548 をそのまま使うため） */
-    at(1.0, function(){ spawnEnemy('octo', 240); spawnEnemy('octo', 150, { y: -75 }); spawnEnemy('octo', 330, { y: -75 }); spawnEnemy('octo', 70, { y: -120 }); spawnEnemy('octo', 410, { y: -120 }); }); /* V字隊形で降りてくる（1面にない隊形） */
-    at(4.0, function(){ for (var i = 0; i < 4; i++) spawnEnemy('octopodS', 80 + i * 105); }); /* トビタコポッド隊 */
+    at(1.0, function(){ spawnEnemy('octo', 240); spawnEnemy('octo', 150, { y: -75 }); spawnEnemy('octo', 330, { y: -75 }); }); /* V字隊形で降りてくる（1面にない隊形） */
+    at(4.0, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopodS', 90 + i * 150); }); /* トビタコポッド隊 */
     at(6.0, function(){ spawnEnemy('painter', 130); spawnEnemy('painter', 350); }); /* スタコラー */
-    at(8.5, function(){ for (var i = 0; i < 4; i++) spawnEnemy('octopod', W + 30 + i * 54, { pattern: 'cross', dir: -1, y: 165 }); });
+    at(8.5, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', W + 30 + i * 54, { pattern: 'cross', dir: -1, y: 165 }); });
     at(11,  function(){ spawnEnemy('copter', 140); spawnEnemy('copter', 340); }); /* タコプター隊 */
     at(13.5, function(){ spawnEnemy('weaver', -30, { pattern: 'arc', dir: 1, y: 72 }); spawnEnemy('weaver', W + 30, { pattern: 'arc', dir: -1, y: 72 }); });
-    at(16,  function(){ spawnEnemy('octo', 70, { pattern: 'zigzag' }); spawnEnemy('octo', 240, { pattern: 'zigzag', dir: -1 }); spawnEnemy('octo', 410, { pattern: 'zigzag' }); });
+    at(16,  function(){ spawnEnemy('octo', 70, { pattern: 'zigzag' }); spawnEnemy('octo', 410, { pattern: 'zigzag', dir: -1 }); });
     at(18.5, function(){ spawnEnemy('sniper', -30, { pattern: 'ambush', dir: 1, y: 125 }); spawnEnemy('sniper', W + 30, { pattern: 'ambush', dir: -1, y: 195 }); });
     at(21,  function(){ spawnEnemy('trooper', 240); });
-    at(23.5, function(){ for (var i = 0; i < 4; i++) { spawnEnemy('octopodS', 90 + i * 100); spawnEnemy('octopodS', 140 + i * 100, { y: -85 }); } }); /* 二列のトビタコポッド隊 */
+    at(23.5, function(){ for (var i = 0; i < 3; i++) { spawnEnemy('octopodS', 90 + i * 100); spawnEnemy('octopodS', 140 + i * 100, { y: -85 }); } }); /* 二列のトビタコポッド隊 */
     at(26,  function(){ spawnEnemy('spinner', 150); spawnEnemy('painter', 350); });
-    at(29,  function(){ spawnEnemy('copter', 110); spawnEnemy('copter', 370); spawnEnemy('weaver', 240); });
+    at(29,  function(){ spawnEnemy('copter', 110); spawnEnemy('copter', 370); });
     at(31.5, function(){ spawnEnemy('octo', 36, { pattern: 'diag', dir: 1 }); spawnEnemy('octo', 444, { pattern: 'diag', dir: -1 }); spawnEnemy('sniper', 240); });
-    at(34,  function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopodS', -30 - i * 50, { pattern: 'cross', dir: 1, y: 240 }); for (var j = 0; j < 3; j++) spawnEnemy('octopod', W + 30 + j * 56, { pattern: 'cross', dir: -1, y: 130 }); });
-    at(36.5, function(){ spawnEnemy('weaver', 120); spawnEnemy('weaver', 360); spawnEnemy('painter', 240); });
+    at(34,  function(){ for (var i = 0; i < 2; i++) spawnEnemy('octopodS', -30 - i * 50, { pattern: 'cross', dir: 1, y: 240 }); for (var j = 0; j < 2; j++) spawnEnemy('octopod', W + 30 + j * 56, { pattern: 'cross', dir: -1, y: 130 }); });
+    at(36.5, function(){ spawnEnemy('weaver', 120); spawnEnemy('weaver', 360); });
     at(39,  function(){ spawnEnemy('spinner', 340); spawnEnemy('copter', 130); });
-    at(41.5, function(){ for (var i = 0; i < 5; i++) spawnEnemy('octopod', 60 + i * 90, { dir: i % 2 ? 1 : -1 }); });
+    at(41.5, function(){ for (var i = 0; i < 3; i++) spawnEnemy('octopod', 90 + i * 150, { dir: i % 2 ? 1 : -1 }); });
     at(43.5, function(){ spawnEnemy('trooper', 140); spawnEnemy('sniper', 350); });
-    at(45.5, function(){ spawnEnemy('painter', -30, { pattern: 'arc', dir: 1, y: 90 }); spawnEnemy('painter', W + 30, { pattern: 'arc', dir: -1, y: 90 }); spawnEnemy('sniper', 240); }); /* 両側同時カーブ＋中央狙撃の挟撃 */
+    at(45.5, function(){ spawnEnemy('painter', -30, { pattern: 'arc', dir: 1, y: 90 }); spawnEnemy('painter', W + 30, { pattern: 'arc', dir: -1, y: 90 }); }); /* 両側同時カーブの挟撃 */
     at(47.5, function(){ spawnEnemy('commander', 240); addText(240, 290, 'タココマンダー出現！', '#ff8ad4', 17); }); /* 中ボス */
     at(52,  function(){ spawnEnemy('painter', 120); spawnEnemy('painter', 360); }); /* コマンダーの護衛 */
   }
@@ -3569,8 +3647,9 @@ function makeBoss(stage) {
           if (t % (isEasy() ? 210 : 150) === 30) spawnEel(); /* EASYではウツボの出現間隔を広げる */
         } },
       wiperPhase(), /* 通常第二：渦巻きではなく横長弾＋縦斬り弾＋スプリンクラー（wiperPhase 参照） */
-      { name: '渦符「ウツボ大渦」', spell: true, survive: true, noDamage: true, vortex: true, hp: 240, dur: 2400, fire: function(b, t) {
-          /* ウツボ大渦：本体へのダメージが意味を持たない耐久スペル（40秒＝2400フレーム耐えきれば次へ）。
+      { name: '渦符「ウツボ大渦」', spell: true, survive: true, noDamage: true, vortex: true, hp: 240, dur: 2880, fire: function(b, t) {
+          /* ウツボ大渦：本体へのダメージが意味を持たない耐久スペル（48秒＝2880フレーム耐えきれば次へ。
+             後半に渦の回転と14発全方位が加わった分、従来の40秒から8秒延ばしてある）。
              このスペル中、ウツホは画面上部中央に固定されて動かない（updateBoss 側）。
              発動と同時に6匹のウツボがウツホを軸に渦を描いて回り始め（onStart）、渦は
              ウツホのすぐ近くから始まって内側から徐々に外へ広がり、渦の腕が等間隔に
@@ -3585,10 +3664,26 @@ function makeBoss(stage) {
              去ってから8秒たつと、残ったインク玉は即座に消滅し、代わりにウツボ約6匹が
              曲線を描いて全方向へ飛び、その軌道上にインク玉を敷き詰める後半が始まる
              （updateVortexEels／startVortexRush 側）。後半が始まったらウツホはこの
-             射撃を止める */
+             射撃を止める。敷設が終わって2秒後に設置弾幕の渦が回転し（約60度／4秒）、
+             回転が終わると設置弾幕は消滅して、ウツホが14発（EASYは9発）の全方位弾を
+             同じ見た目・カーブ・間隔でスペル終了まで撃ち続ける（vortexPhase 参照） */
           var bInt = isEasy() ? 160 : VORTEX.barrageInt;   /* EASYでは間隔を広げ、弾数も減らす */
-          var bCnt = isEasy() ? 18 : VORTEX.barrageCount;
-          if (!vortexRushStarted && t % bInt === 60) {
+          var bCnt = isEasy() ? 16 : VORTEX.barrageCount; /* NORMAL 28→25発に合わせ、EASYも18→16発へ比例調整 */
+          if (vortexPhase === 'barrage') {
+            /* 最終局面：設置弾幕が消えたあとの14発全方位（EASYは25→16発の比例で14→9発）。
+               見た目・カーブ・速さ・間隔は前半の全方位弾幕と同じで、発数だけ少ない。
+               消滅から0.5秒後に1回目を撃ち、スペル終了（時間切れ）まで続ける */
+            vortexBarrageT++;
+            if (vortexBarrageT % bInt === 30) {
+              var fCnt = isEasy() ? VORTEX.finalBarrageCountEasy : VORTEX.finalBarrageCount;
+              var fBase = b.vortAng || 0;
+              for (var fi = 0; fi < fCnt; fi++) {
+                fireBullet(b.x, b.y + 10, fBase + fi / fCnt * Math.PI * 2, VORTEX.barrageSpd * ds(), BULLET_COLORS.violet, 5, { curve: VORTEX.bulletCurve });
+              }
+              b.vortAng = fBase + 0.42;
+              beep(392, 262, 0.14, 'triangle', 0.05);
+            }
+          } else if (!vortexRushStarted && t % bInt === 60) {
             var base = b.vortAng || 0;
             for (var vi = 0; vi < bCnt; vi++) {
               fireBullet(b.x, b.y + 10, base + vi / bCnt * Math.PI * 2, VORTEX.barrageSpd * ds(), BULLET_COLORS.violet, 5, { curve: VORTEX.bulletCurve });
@@ -3611,7 +3706,7 @@ function makeBoss(stage) {
         },
         onStart: function(b) { spawnSwarmEels(); } }
     ],
-    [ /* ステージ2: タココマンダー・改（仮決め。通常弾幕とスペルを交互に使う） */
+    [ /* ステージ2: フウカ（通常弾幕とスペルを交互に使う。弾幕パターンは従来の2面ボスのものを流用） */
       normalPhase(1),
       { name: '砲符「回転連射・改」', spell: true, hp: 300, dur: 3600, fire: function(b, t) {
           /* 中ボスの回転連射を強化したもの：一方向へ連射し続け、発射方向が
@@ -3732,23 +3827,37 @@ function updateEels() {
    （黄色いインク玉）は吸い込まれるのではなく即座に消滅する（スペシャルで消されて
    復活待ちの玉も一緒に消える）。その直後、ウツボ約6匹がウツホから曲線を描いて
    全方向へそこそこ速く飛び、その軌道上にインク玉が敷き詰められる
-   （startVortexRush／updateRushEels 側）。後半が始まったらウツホの全方位弾幕は
+   （startVortexRush／updateRushEels 側）。後半が始まったらウツホの前半の全方位弾幕は
    止まる。敷き詰められた玉は従来の設置弾幕と同じ inkBalls で、触れると被弾し、
-   スペシャルで消せて6秒後に復活する。制限時間の延長はしない（後半は約30秒時点で
-   始まり、ウツボは数秒で画面外へ去るので40秒の制限内に収まる）。
+   スペシャルで消せて6秒後に復活する。
+   さらにその先（2026-12-13 追加）：敷設が終わってから2秒後に、設置弾幕の渦全体が
+   ウツホを中心に回転を始める。基本は時計回りで、回転開始時点でプレイヤーが
+   画面左上（左半分かつ上半分）にいる場合のみ反時計回り。約60度（6分の1回転）を
+   4秒かけて回ったら回転は終了し、設置弾幕は消滅する（復活待ちの玉も一緒に消える。
+   回転中にスペシャルで消された玉は、復活待ちの控えも一緒に回転させるので、復活する
+   ときは回転後の位置に戻る）。消滅後はウツホが14発（EASY 9発）の全方位弾を前半と
+   同じ見た目・カーブ・間隔でスペル終了まで撃ち続ける。この分、制限時間は
+   40秒→48秒に延ばしてある（後半は約30秒時点で始まり、敷設約2.5秒＋待ち2秒＋
+   回転4秒で約38.5秒、残り約9.5秒が14発全方位の局面になる）。
    このスペル中は自機の移動速度が speedMul 倍（40％ダウン）になる（updatePlayer 側）。
    数値はいずれも仮決め */
 var VORTEX = { count: 6, rotSpd: 0.020, rStart: 55, rGrow: 0.458, rGone: 660, /* count＝渦の腕の数（8→6に減らした。多いほど通り道の隙間が減る）。rotSpd＝回転速度（0.018→0.020に少し大きくした）。rStart＝渦が始まる内側の半径（ウツホのすぐ近く、全匹共通）。rGrow＝内側から外へ徐々に広がる速さ（0.378→0.458。回転を大きくした上で、腕の間隔が少し広がるよう調整）。全匹同じ rotSpd／rGrow／rStart で回し、開始角度だけを等間隔にずらすと、腕と腕の半径間隔は「1回転で広がる半径ぶん（rGrow÷rotSpd×2π）÷匹数」＝約24.0pxで一定になる（約22.0pxからほんの少し広げた）。rGone＝ウツボが画面の外へ出切ったとみなす半径（560→660。広がりが速くなった分、ウツボが去るまでの時間が以前とほぼ同じ約22秒になるよう引き上げた） */
-               dropDist: 93, ballR: 6, barrageInt: 120, barrageCount: 28, barrageSpd: 1.9, /* dropDist＝インク玉を落とす間隔（46→58に広げ、通り道の玉と玉の間にも少し隙間を作る。2026-12-06に58×1.6≒93へさらに広げた。実際のドロップ間隔は毎回この基準の0.7〜1.3倍の乱数でばらける（平均は同じ。vortexNextDrop 参照）） */
+               dropDist: 93, ballR: 6, barrageInt: 120, barrageCount: 25, barrageSpd: 1.9, /* barrageCount＝ウツホの全方位弾の発数（28→25発。EASYは18→16発に比例調整） */ /* dropDist＝インク玉を落とす間隔（46→58に広げ、通り道の玉と玉の間にも少し隙間を作る。2026-12-06に58×1.6≒93へさらに広げた。実際のドロップ間隔は毎回この基準の0.7〜1.3倍の乱数でばらける（平均は同じ。vortexNextDrop 参照）） */
                bulletCurve: 0.0012, bulletDragK: 0.0004, bulletMinMul: 0.62, /* 全方位弾のカーブ量（rad/フレーム）と、距離による減速の係数・下限。以前は curve 0.0055／drag 0.0009／下限0.42 で、弾が大きく曲がって自機の方へ戻ってきていたため、カーブをゆるやかにし減速も弱めた（画面外へ出るまでの方向の変化は最大でも約25度ほどで、戻ってくることはない） */
                rushDelay: 480, /* ウツボが全て去ってから後半が始まるまでの時間（8秒）。この間に残ったインク玉はそのまま残り、全方位弾幕も続く */
                rushCount: 6, rushSpd: 4.2, rushTurn: 0.012, rushDropDist: 24, /* 後半のウツボ：匹数（約6匹。EASYでは4匹）／速さ（そこそこ速い 4.2px/フレーム）／進行方向の曲がり具合（rad/フレーム。曲線の半径は約350pxのゆるやかな弧）／軌道上にインク玉を敷き詰める間隔（移動距離24pxごと） */
+               rotWait: 120, rotFrames: 240, rotAngle: Math.PI / 3, /* 後半の渦回転：敷設完了から回転開始までの待ち（2秒）／回転にかける時間（4秒で約60度＝6分の1回転、15度/秒。仮決め）／回転する総角度（約60度） */
+               finalBarrageCount: 14, finalBarrageCountEasy: 9, /* 回転終了・設置弾幕消滅後の全方位弾の発数（NORMAL 14発／EASYは25→16発の比例で9発。仮決め） */
                speedMul: 0.6 };
 var vortexEels = [];
 var inkBalls = [];
 var rushEels = [];            /* 後半で曲線を描いて飛ぶウツボ（渦ウツボとは別枠。当たり判定なし・薄暗い表示は渦ウツボと同じ） */
 var vortexRushT = -1;         /* ウツボが全て去ってから後半が始まるまでのカウントダウン（-1＝未開始） */
-var vortexRushStarted = false; /* 後半が始まったかどうか（始まったら全方位弾幕は止まり、再開しない） */
+var vortexRushStarted = false; /* 後半が始まったかどうか（始まったら前半の全方位弾幕は止まる） */
+var vortexPhase = 'vortex';    /* 後半の進行：vortex（渦敷設）→ rush（ウツボ飛び出し・敷設）→ wait（敷設完了後2秒待ち）→ rotate（渦の回転）→ barrage（設置弾幕消滅後の14発全方位） */
+var vortexPhaseT = 0;          /* wait／rotate の残りフレーム */
+var vortexRotDir = 1;          /* 渦の回転方向：1＝時計回り、-1＝反時計回り（回転開始時に決める） */
+var vortexBarrageT = 0;        /* 最終局面の14発全方位の発射タイマー */
 /* インク玉のドロップ間隔（通り道の移動距離）：基準（NORMAL＝VORTEX.dropDist、
    EASY＝154）の0.7〜1.3倍の乱数で毎回決める。平均は基準と同じになるので、
    玉の総量や密度の平均は従来とほぼ変わらず、配置だけが少しばらける */
@@ -3758,6 +3867,7 @@ function spawnVortexEels() {
   inkBalls = [];
   inkBallRevive = null;
   rushEels = []; vortexRushT = -1; vortexRushStarted = false; /* 後半の状態も初期化する */
+  vortexPhase = 'vortex'; vortexPhaseT = 0; vortexRotDir = 1; vortexBarrageT = 0;
   var cnt = isEasy() ? 4 : VORTEX.count; /* EASYではウツボをさらに減らして（5→4）インク玉の密度を下げる */
   /* 渦の腕の間隔：開始半径は全匹そろえて rStart のままにし、開始角度だけを等間隔に
      分ける。こうすると各腕は半径方向に「渦が1回転で広がるぶん（ピッチ）÷匹数」
@@ -3780,7 +3890,9 @@ function spawnVortexEels() {
 function updateVortexEels() {
   /* 後半の開始判定・進行のために、玉が1つも無い状態でも処理を続ける場面がある
      （ウツボが去った後の待ち時間と、後半のウツボが飛んでいる間）ので、その条件も残す */
-  if ((!vortexEels.length && !inkBalls.length && !rushEels.length && vortexRushStarted) || !boss || boss.state !== 'fight') return;
+  /* 最終局面（barrage）で玉もウツボも無くなったら何もしない。それ以外の後半
+     （wait／rotate）は、スペシャルで玉が全部消えていてもタイマーと回転を進める */
+  if ((!vortexEels.length && !inkBalls.length && !rushEels.length && vortexPhase === 'barrage') || !boss || boss.state !== 'fight') return;
   var curSp = boss.spells[boss.spellIdx];
   if (!curSp || !curSp.vortex) return; /* ウツボ大渦のフェイズ以外では何もしない（後半のカウントダウンも進めない） */
   var cx = boss.x, cy = boss.y; /* 渦の軸はウツホ自身（このスペル中は固定） */
@@ -3817,6 +3929,7 @@ function updateVortexEels() {
     else if (--vortexRushT <= 0) startVortexRush(cx, cy);
   }
   if (rushEels.length) updateRushEels();
+  updateVortexLatePhase(cx, cy); /* 敷設完了→2秒待ち→渦の回転→設置弾幕消滅→14発全方位 */
   /* インク玉に触れても被弾 */
   if (p && p.alive && p.invuln <= 0) {
     for (var j = 0; j < inkBalls.length; j++) {
@@ -3840,6 +3953,7 @@ function updateVortexEels() {
    vortexRushStarted を見て撃たなくなる）。数値はいずれも仮決め */
 function startVortexRush(cx, cy) {
   vortexRushStarted = true;
+  vortexPhase = 'rush'; vortexPhaseT = 0;
   /* 残った設置弾幕は即座に消滅する（復活待ちの控えも含めて全部） */
   for (var i = 0; i < inkBalls.length; i++) burst(inkBalls[i].x, inkBalls[i].y, '#f7b731', 2, 1.2);
   inkBalls = [];
@@ -3874,6 +3988,50 @@ function updateRushEels() {
       }
     }
     if (e.x < -70 || e.x > W + 70 || e.y < -70 || e.y > H + 70 || e.t > 420) rushEels.splice(i, 1); /* 画面外へ出切ったら消える */
+  }
+}
+
+/* ウツボ大渦の後半の続き（2026-12-13 追加）：ウツボの敷設が終わったら2秒待ち、
+   設置弾幕（黄色いインク玉）の渦全体をウツホ中心に約60度回転させる。回転方向は
+   基本時計回りで、回転開始時点でプレイヤーが画面左上（左半分かつ上半分）に
+   いる場合のみ反時計回り。回転が終わったら設置弾幕は消滅し（復活待ちの控えも
+   一緒に消す）、以降はスペル定義の fire 側が14発全方位を撃ち続ける。
+   スペシャルで消されて復活待ちの玉も回転させるので、回転中に復活しても
+   回転後の渦の位置に戻る（復活のタイミング自体は従来通り発動から6秒後） */
+function rotateInkBalls(cx, cy, dAng) {
+  var cos = Math.cos(dAng), sin = Math.sin(dAng);
+  function rot(b) {
+    var dx = b.x - cx, dy = b.y - cy;
+    b.x = cx + dx * cos - dy * sin;
+    b.y = cy + dx * sin + dy * cos;
+  }
+  for (var i = 0; i < inkBalls.length; i++) rot(inkBalls[i]);
+  if (inkBallRevive) for (var j = 0; j < inkBallRevive.balls.length; j++) rot(inkBallRevive.balls[j]);
+}
+function updateVortexLatePhase(cx, cy) {
+  if (vortexPhase === 'rush') {
+    if (!rushEels.length) { /* 敷設完了：ここから2秒待って回転を始める */
+      vortexPhase = 'wait'; vortexPhaseT = VORTEX.rotWait;
+    }
+  } else if (vortexPhase === 'wait') {
+    if (--vortexPhaseT <= 0) {
+      vortexPhase = 'rotate'; vortexPhaseT = VORTEX.rotFrames;
+      /* 基本は時計回り。回転開始時点でプレイヤーが画面左上にいる場合のみ反時計回り */
+      vortexRotDir = (player && player.x < W / 2 && player.y < H / 2) ? -1 : 1;
+      addText(cx, cy + 76, vortexRotDir > 0 ? '渦が時計回りに回り始めた！' : '渦が反時計回りに回り始めた！', '#e3b3ff', 13);
+      beep(262, 392, 0.25, 'triangle', 0.06);
+    }
+  } else if (vortexPhase === 'rotate') {
+    rotateInkBalls(cx, cy, vortexRotDir * VORTEX.rotAngle / VORTEX.rotFrames);
+    if (--vortexPhaseT <= 0) {
+      /* 約60度回り切ったら回転終了。設置弾幕は消滅し、14発全方位の局面へ */
+      for (var i = 0; i < inkBalls.length; i++) burst(inkBalls[i].x, inkBalls[i].y, '#f7b731', 2, 1.2);
+      inkBalls = [];
+      inkBallRevive = null; /* 復活待ちの玉も一緒に消える（14発局面に玉は戻らない） */
+      vortexPhase = 'barrage'; vortexBarrageT = 0;
+      addText(cx, cy + 76, '設置弾幕が消えた！ 全方位弾幕が来る！', '#e3b3ff', 13);
+      beep(196, 523, 0.3, 'triangle', 0.06);
+    }
   }
 }
 
@@ -4040,7 +4198,7 @@ function clearPhaseBullets() {
   clearBullets();
   pendingAims = [];
   eels = []; eelMines = []; /* 五月雨ウツボのウツボと起爆弾も残さない */
-  vortexEels = []; rushEels = []; inkBalls = []; inkBallRevive = null; vortexRushT = -1; vortexRushStarted = false; /* ウツボ大渦の渦ウツボ・後半のウツボとインク玉（復活待ちの控え・後半の状態も）残さない */
+  vortexEels = []; rushEels = []; inkBalls = []; inkBallRevive = null; vortexRushT = -1; vortexRushStarted = false; vortexPhase = 'vortex'; vortexPhaseT = 0; vortexBarrageT = 0; /* ウツボ大渦の渦ウツボ・後半のウツボとインク玉（復活待ちの控え・後半の状態も）残さない */
   swarmEels = []; /* ウツボ大転身の塊も残さない */
   bossSprinklers = []; /* 通常第二フェイズのスプリンクラーも残さない */
 }
@@ -4132,7 +4290,16 @@ function finishBoss() {
   phase = 'cleared'; phaseT = 0;
   document.getElementById('bossBox').hidden = true;
   syncStageBgm(); /* ボス撃破でボス戦曲は止まる */
-  if (stageIdx < STAGES.length - 1) {
+  if (gameMode === 'bossrush' && stageIdx < STAGES.length - 1) {
+    /* ボスラッシュでウツホを倒した場合：パウチ・残機の確定ドロップは出さず
+       （ボス間で残機は回復しない）、そのまま次のボス（フウカ）へ続く。
+       移行の判定は update の cleared フェイズ側 */
+    addText(W / 2, 210, 'ウツホ撃破！ 次はフウカ！', '#ffe95e', 16);
+  } else if (gameMode === 'main' && stageIdx < STAGES.length - 1) {
+    /* メインモードで1面をクリアした場合：次のステージへは進まず、結果表示へ。
+       確定ドロップも出さない */
+    addText(W / 2, 210, 'ウツホ撃破！', '#ffe95e', 16);
+  } else if (gameMode === 'arcade' && stageIdx < STAGES.length - 1) {
     /* 次のステージがある場合（ウツホ撃破時）：スペシャル用のパウチ2つと
        残機2つを確定でドロップする。全部回収したら、スコア・グレイズ・
        残機・スペシャル・ブキを引き継いだまま次のステージへ続く
@@ -4199,7 +4366,7 @@ function playerDie() {
 }
 function useBomb() {
   var p = player;
-  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || mmLockT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
+  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || mmLockT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
   p.bombs--; p.bombCd = 40; p.invuln = Math.max(p.invuln, 130);
   var n = eBullets.length;
   clearBullets();
@@ -4288,6 +4455,11 @@ function useBomb() {
     burst(p.x, p.y, '#ffffff', 10, 2.4);
     sBarrierActivate(); /* 設置・展開音（支給音源の展開音） */
     addText(p.x, p.y - 34, 'グレートバリア！', '#ff8f1f', 14);
+  } else if (weaponId === 'slosher') {
+    /* スロッシャーのスペシャルはトリプルトルネード：弾消しなどの共通効果の
+       あと、前方3方向（正面と左右斜め）へ竜巻を放つ。竜巻は進みながら
+       触れた敵・ボスにダメージを与え、敵弾を消す（進行は updateTornadoes 側） */
+    startTripleTornado(p);
   } else if (weaponId === 'blaster') {
     /* ブラスターのスペシャルはスミナガシート：弾消しなどの共通効果のあと（発動時
        ダメージは上記の通りブラスターだけ無効）、前方へ薄い板のような大きなシートを
@@ -4614,7 +4786,251 @@ function drawSuminaga() {
   }
 }
 
-/* ================= サブ：スプラッシュボム（シューター）／ポイズンミスト（マニューバー）／スプラッシュシールド（チャージャー）／クイックボム（ワイパー）／ポイントセンサー（フデ）／トーピード（スピナー）／スプリンクラー（ブラスター） =================
+/* ================= スロッシャー：水たまり／キューバンボム（サブ）／トリプルトルネード（スペシャル） ================= */
+/* スロッシャーの着弾：中央の液体の塊が着弾した地点にインクの水たまりを残す。
+   水たまりは puddleLife フレーム（0.6秒）残り、その間に触れた敵・ボスに
+   puddleDmg のダメージを1回だけ与える（進行は updateSloshPuddles 側） */
+function spawnSloshPuddle(x, y) {
+  sloshPuddles.push({ x: Math.max(16, Math.min(W - 16, x)), y: Math.max(16, Math.min(H - 16, y)),
+                      t: 0, life: SLOSHER.puddleLife, hitSet: {}, bossHit: false,
+                      seed: Math.random() * 6.283 });
+  burst(x, y, INK_P, 12, 2.4);
+}
+function updateSloshPuddles() {
+  for (var i = sloshPuddles.length - 1; i >= 0; i--) {
+    var pd = sloshPuddles[i];
+    pd.t++;
+    if (pd.t >= pd.life) { sloshPuddles.splice(i, 1); continue; }
+    for (var j = enemies.length - 1; j >= 0; j--) {
+      var e = enemies[j];
+      if (e.dead || pd.hitSet[e.id]) continue;
+      var dx = e.x - pd.x, dy = e.y - pd.y, rr = SLOSHER.puddleR + e.r;
+      if (dx * dx + dy * dy < rr * rr) {
+        pd.hitSet[e.id] = true;
+        damageEnemy(e, SLOSHER.puddleDmg); score += 10;
+        burst(e.x, e.y, INK_P, 5, 1.8);
+      }
+    }
+    if (!pd.bossHit && boss && !boss.invuln && boss.state !== 'dying') {
+      var bdx = boss.x - pd.x, bdy = boss.y - pd.y, brr = SLOSHER.puddleR + boss.r;
+      if (bdx * bdx + bdy * bdy < brr * brr) {
+        pd.bossHit = true;
+        damageBoss(SLOSHER.puddleDmg); score += 10;
+        burst(boss.x, boss.y, INK_P, 6, 2);
+      }
+    }
+  }
+}
+function drawSloshPuddle(pd) {
+  var fade = 1 - pd.t / pd.life;
+  var grow = Math.min(1, pd.t / 6);
+  ctx.save();
+  ctx.translate(pd.x, pd.y);
+  ctx.globalAlpha = 0.55 * fade + 0.1;
+  ctx.fillStyle = '#ff8f1f';
+  ctx.beginPath();
+  for (var k = 0; k < 8; k++) {
+    var a = pd.seed + k / 8 * Math.PI * 2;
+    var rr = SLOSHER.puddleR * grow * (0.82 + 0.18 * Math.sin(pd.seed * 3 + k * 2.3));
+    var px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.72;
+    if (k === 0) ctx.moveTo(px, py); else ctx.quadraticCurveTo(Math.cos(a - 0.39) * rr * 1.05, Math.sin(a - 0.39) * rr * 0.76, px, py);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.35 * fade;
+  ctx.fillStyle = '#ffe9c4';
+  ctx.beginPath(); ctx.ellipse(-SLOSHER.puddleR * 0.3, -SLOSHER.puddleR * 0.22, SLOSHER.puddleR * 0.34 * grow, SLOSHER.puddleR * 0.16 * grow, -0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+/* スロッシャーのサブ：キューバンボム。前方へ投げ、着弾地点でくっついて
+   信管が進み、少しして爆発する。同時に出せるのは飛行中＋吸着中を合わせて
+   maxActive 個まで */
+function throwSuctionBomb(p) {
+  var active = suctionBombs.length;
+  for (var si = 0; si < subBombs.length; si++) if (subBombs[si].kind === 'cuban') active++;
+  if (active >= CUBAN.maxActive) {
+    if (p.subWarnT <= 0) { p.subWarnT = 50; addText(p.x, p.y - 46, 'キューバンボム設置中！', '#9be7ff', 12); }
+    return;
+  }
+  if (!consumeInk(CUBAN.inkCost)) { warnNoInk(); return; }
+  p.subCd = CUBAN.cooldown;
+  subBombs.push({ kind: 'cuban', x0: p.x, y0: p.y - 14, x: p.x, y: p.y - 14, tx: p.x,
+                  ty: Math.max(36, p.y - CUBAN.dist),
+                  t: 0, dur: CUBAN.flight, seed: Math.random() * 6.283 });
+  sCubanThrow(); /* 投げ音（実音源） */
+  addText(p.x, p.y - 34, 'キューバンボム！', '#ff8f1f', 11);
+}
+/* キューバンボムの着弾・吸着：着弾地点の近く（stickRange 内）に敵・ボスが
+   いれば一番近い相手にくっついてついていき、いなければ着弾地点に
+   くっついて止まる。吸着した瞬間に信管ビープ音を鳴らす */
+function stickSuctionBomb(sb) {
+  var best = null, bestD2 = CUBAN.stickRange * CUBAN.stickRange;
+  for (var i = 0; i < enemies.length; i++) {
+    var e = enemies[i];
+    if (e.dead) continue;
+    var dx = e.x - sb.tx, dy = e.y - sb.ty, d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; best = e; }
+  }
+  if (boss && boss.state !== 'dying') {
+    var bdx = boss.x - sb.tx, bdy = boss.y - sb.ty, bd2 = bdx * bdx + bdy * bdy;
+    if (bd2 < bestD2) { bestD2 = bd2; best = 'boss'; }
+  }
+  var tgt = best;
+  var tx = tgt === 'boss' ? boss.x : tgt ? tgt.x : sb.tx;
+  var ty = tgt === 'boss' ? boss.y : tgt ? tgt.y : sb.ty;
+  suctionBombs.push({ x: sb.tx, y: sb.ty, t: 0, fuse: CUBAN.fuse, target: tgt,
+                      ox: sb.tx - tx, oy: sb.ty - ty, beep2: false,
+                      seed: Math.random() * 6.283 });
+  burst(sb.tx, sb.ty, INK_P, 8, 2);
+  sCubanBeep(); /* 信管ビープ音（実音源） */
+  addText(sb.tx, Math.max(24, sb.ty - 24), tgt ? 'くっついた！' : '吸着！', '#ffd9a0', 11);
+  syncTouchConsole();
+}
+/* キューバンボムの爆発：範囲内の敵・ボスにダメージを与え、範囲内の敵弾も
+   消す（スプラッシュボムと同じ処理を少し大きめの数値で行う） */
+function explodeSuctionBomb(cb) {
+  explosions.push({ x: cb.x, y: cb.y, r: CUBAN.radius, t: 0, life: 18, color: '#ff8f1f', ring: '#ffe9c4' });
+  aoeDamage(cb.x, cb.y, CUBAN.radius, CUBAN.dmg);
+  for (var m = eBullets.length - 1; m >= 0; m--) { /* 爆発範囲の敵弾も消す */
+    var eb = eBullets[m], ex = eb.x - cb.x, ey = eb.y - cb.y;
+    if (ex * ex + ey * ey < CUBAN.radius * CUBAN.radius) eBullets.splice(m, 1);
+  }
+  burst(cb.x, cb.y, INK_P, 26, 3.6);
+  burst(cb.x, cb.y, '#ffffff', 8, 2.4);
+  sCubanExplosion(); /* 爆発音（実音源。読み込み前は従来の爆発音で代用） */
+  shake = Math.max(shake, 6);
+  syncTouchConsole();
+}
+function updateSuctionBombs() {
+  for (var i = suctionBombs.length - 1; i >= 0; i--) {
+    var cb = suctionBombs[i];
+    cb.t++;
+    if (cb.target === 'boss') {
+      if (boss && boss.state !== 'dying') { cb.x = boss.x + cb.ox; cb.y = boss.y + cb.oy; }
+      else cb.target = null; /* 相手がいなくなったらその場に残る */
+    } else if (cb.target) {
+      if (!cb.target.dead) { cb.x = cb.target.x + cb.ox; cb.y = cb.target.y + cb.oy; }
+      else cb.target = null;
+    }
+    if (!cb.beep2 && cb.t >= cb.fuse - 30) { cb.beep2 = true; sCubanBeep(); } /* 爆発の少し前にもう一度ビープ音 */
+    if (cb.t >= cb.fuse) { suctionBombs.splice(i, 1); explodeSuctionBomb(cb); }
+  }
+}
+function drawSuctionBomb(cb) {
+  var remain = cb.fuse - cb.t;
+  var blink = remain < 24 ? Math.floor(frame / 3) % 2 === 0 : Math.floor(frame / 9) % 2 === 0;
+  ctx.save();
+  /* 爆発範囲の予告（薄い円＋信管の進み具合の弧） */
+  ctx.globalAlpha = 0.10;
+  ctx.fillStyle = '#ff8f1f';
+  ctx.beginPath(); ctx.arc(cb.x, cb.y, CUBAN.radius, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = blink ? '#ff5a3c' : '#ffb35c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cb.x, cb.y, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (cb.t / cb.fuse)); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(cb.x, cb.y);
+  if (subImgReady['suction-bomb']) {
+    ctx.drawImage(subImgs['suction-bomb'], -15, -15, 30, 30);
+  } else {
+    ctx.fillStyle = '#23242c';
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8f1f';
+    ctx.fillRect(-11, 3, 22, 4);
+  }
+  ctx.fillStyle = blink ? '#ff5a3c' : '#ffe95e';
+  ctx.beginPath(); ctx.arc(0, -13, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+/* スロッシャーのスペシャル：トリプルトルネードの発動。前方3方向へ竜巻を放つ */
+function startTripleTornado(p) {
+  for (var k = -1; k <= 1; k++) {
+    var a = -Math.PI / 2 + k * TORNADO.spread;
+    tornadoes.push({ x: p.x + k * 16, y: p.y - 18,
+                     vx: Math.cos(a) * TORNADO.speed, vy: Math.sin(a) * TORNADO.speed,
+                     t: 0, life: TORNADO.life, hitAt: {}, bossHitAt: -999,
+                     seed: Math.random() * 6.283 });
+  }
+  burst(p.x, p.y - 18, '#7df0ff', 20, 3.4);
+  burst(p.x, p.y - 18, INK_P, 14, 2.6);
+  sTornadoActivate(); /* 発動音（仮のシンセ音） */
+  addText(p.x, p.y - 34, 'トリプルトルネード！', '#7df0ff', 14);
+  syncTouchConsole();
+}
+/* トリプルトルネードの進行：竜巻は進みながら、半径内の敵・ボスに
+   hitCd フレームごとにダメージを与え、触れた敵弾を消す */
+function updateTornadoes() {
+  for (var i = tornadoes.length - 1; i >= 0; i--) {
+    var tn = tornadoes[i];
+    tn.t++;
+    /* 進みながら少し左右に揺れる（進行方向と垂直に） */
+    var spd = Math.sqrt(tn.vx * tn.vx + tn.vy * tn.vy) || 1;
+    var wob = Math.sin(tn.t * 0.16 + tn.seed) * 0.55;
+    tn.x += tn.vx + (-tn.vy / spd) * wob;
+    tn.y += tn.vy + (tn.vx / spd) * wob;
+    if (tn.t % 2 === 0) { /* 渦巻く飛沫 */
+      var pa = tn.seed + tn.t * 0.55;
+      parts.push({ x: tn.x + Math.cos(pa) * TORNADO.r * 0.8, y: tn.y + Math.sin(pa) * TORNADO.r * 0.45,
+                   vx: -Math.sin(pa) * 1.6, vy: Math.cos(pa) * 0.8 - 0.6,
+                   r: 1.2 + Math.random() * 2, color: Math.random() < 0.5 ? '#7df0ff' : INK_P,
+                   t: 0, life: 10 + Math.random() * 7 });
+    }
+    for (var j = enemies.length - 1; j >= 0; j--) {
+      var e = enemies[j];
+      if (e.dead) continue;
+      if (tn.hitAt[e.id] !== undefined && tn.t - tn.hitAt[e.id] < TORNADO.hitCd) continue;
+      var dx = e.x - tn.x, dy = e.y - tn.y, rr = TORNADO.r + e.r;
+      if (dx * dx + dy * dy < rr * rr) {
+        tn.hitAt[e.id] = tn.t;
+        damageEnemy(e, TORNADO.dmg); score += 10;
+        burst(e.x, e.y, '#7df0ff', 4, 1.8);
+      }
+    }
+    if (boss && !boss.invuln && boss.state !== 'dying' && tn.t - tn.bossHitAt >= TORNADO.hitCd) {
+      var bdx = boss.x - tn.x, bdy = boss.y - tn.y, brr = TORNADO.r + boss.r;
+      if (bdx * bdx + bdy * bdy < brr * brr) {
+        tn.bossHitAt = tn.t;
+        damageBoss(TORNADO.dmg); score += 10;
+        burst(boss.x, boss.y, '#7df0ff', 5, 2);
+      }
+    }
+    for (var m = eBullets.length - 1; m >= 0; m--) { /* 触れた敵弾を消す */
+      var eb = eBullets[m], ex = eb.x - tn.x, ey = eb.y - tn.y, er = TORNADO.r + (eb.r || 5);
+      if (ex * ex + ey * ey < er * er) {
+        burst(eb.x, eb.y, eb.color || '#c44dff', 2, 1.4);
+        eBullets.splice(m, 1);
+      }
+    }
+    if (tn.t >= tn.life || tn.x < -50 || tn.x > W + 50 || tn.y < -60 || tn.y > H + 40) {
+      burst(tn.x, tn.y, '#7df0ff', 10, 2.4);
+      tornadoes.splice(i, 1);
+      if (!tornadoes.length) syncTouchConsole();
+    }
+  }
+}
+function drawTornado(tn) {
+  var fade = Math.min(1, tn.t / 12, (tn.life - tn.t) / 24);
+  if (fade < 0) fade = 0;
+  ctx.save();
+  ctx.translate(tn.x, tn.y);
+  /* 漏斗：下ほど細く上ほど広い渦を、回る弧の重なりで描く */
+  for (var k = 0; k < 6; k++) {
+    var f = k / 5; /* 0＝下（細い） 1＝上（広い） */
+    var rw = TORNADO.r * (0.32 + 0.75 * f);
+    var ry = 26 - f * 52;
+    var ra = tn.seed + frame * 0.42 - f * 2.6;
+    ctx.strokeStyle = 'rgba(125,240,255,' + ((0.30 + 0.45 * f) * fade).toFixed(3) + ')';
+    ctx.lineWidth = 2.4 + f * 1.6;
+    ctx.beginPath(); ctx.ellipse(0, ry, rw, rw * 0.30, 0, ra, ra + 2.3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,143,31,' + ((0.22 + 0.35 * f) * fade).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(0, ry, rw * 0.92, rw * 0.27, 0, ra + Math.PI, ra + Math.PI + 2.3); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(190,250,255,' + (0.5 * fade).toFixed(3) + ')';
+  ctx.beginPath(); ctx.ellipse(0, -26, TORNADO.r * 0.55, TORNADO.r * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+/* ================= サブ：スプラッシュボム（シューター）／ポイズンミスト（マニューバー）／スプラッシュシールド（チャージャー）／クイックボム（ワイパー）／ポイントセンサー（フデ）／トーピード（スピナー）／キューバンボム（スロッシャー）／スプリンクラー（ブラスター） =================
    Xキーで発動する。スプラッシュボムは画面の半分ほど先へ1秒（60フレーム）飛んで
    着弾と同時に爆発し、インクはタンクの60%を消費して直後0.2秒はインクが回復しない。
    ポイズンミストは少し短い射程に投げ、着弾地点に毒の霧を発生させる。
@@ -4643,6 +5059,7 @@ function useSub() {
   if (weaponId === 'wiper') { throwQuickBomb(p); return; }
   if (weaponId === 'brush') { throwPointSensor(p); return; }
   if (weaponId === 'spinner') { throwTorpedo(p); return; }
+  if (weaponId === 'slosher') { throwSuctionBomb(p); return; }
   if (weaponId === 'blaster') { deployPlayerSprinkler(p); return; }
   /* シューター：スプラッシュボム */
   var splashActive = 0;
@@ -5370,7 +5787,7 @@ function updatePlayer() {
   if (p.stepChainT > 0) { p.stepChainT--; if (p.stepChainT <= 0) p.stepChain = 0; }
   if (p.brushSwingT > 0) p.brushSwingT--; /* フデの振りエフェクト（手元から筆先の弧の軌跡）の進行 */
   if (p.wiperSwingT > 0) p.wiperSwingT--; /* ワイパーの振りアニメーションの進行 */
-  if (p.wiperSlashCd > 0) p.wiperSlashCd--; /* ワイパーの横振りクールダウン（約0.43秒＝26フレーム）の進行 */
+  if (p.wiperSlashCd > 0) p.wiperSlashCd--; /* ワイパーの横振りクールダウン（0.25秒＝15フレーム）の進行 */
   if (p.wiperCdWarnT > 0) p.wiperCdWarnT--; /* クールダウン中表示の間引き */
   /* ブキを変えたらタンク容量を合わせる（開始時は満タン） */
   var tankDef = inkTank();
@@ -5649,8 +6066,8 @@ function updatePlayer() {
       if (p.wiperCharging) { stopWiperChargeSound(); stopWiperKeepSound(); } /* ボタンを離したらチャージ音・キープ音も止める */
       if (!p.wiperCharging && p.wiperHoldT > 0) {
         /* 短く押して離した＝横振り1回だけ。弾は1つだけ出て、押し直すまで次は出ない。
-           さらに横振りには約0.43秒（26フレーム）のクールダウンがあり、前の横振りから
-           26フレーム経つまでは、その間に何度押しても次の横振りは出ない
+           さらに横振りには0.25秒（15フレーム）のクールダウンがあり、前の横振りから
+           15フレーム経つまでは、その間に何度押しても次の横振りは出ない
            （インクも消費しない）。タメ斬りにはこのクールダウンは影響しない */
         if (p.wiperSlashCd > 0) { warnWiperCooldown(); }
         else if (!consumeInk(tankDef.shotCost)) { warnNoInk(); }
@@ -5666,7 +6083,7 @@ function updatePlayer() {
                           seed: Math.random() * 6.283 });
           burst(p.x, p.y - 18, INK_P, 4, 2);
           sWiperHorizontal(); /* 横振りの音（実音源。読み込み前はシンセ音が予備） */
-          p.wiperSlashCd = WIPER_P.slashCooldown; /* 横振りを撃ったらクールダウン開始（約0.43秒＝26フレーム） */
+          p.wiperSlashCd = WIPER_P.slashCooldown; /* 横振りを撃ったらクールダウン開始（0.25秒＝15フレーム） */
         }
       }
       if (p.wiperCharging && p.wiperChargeT >= WIPER_P.chargeMin) {
@@ -5755,6 +6172,37 @@ function updatePlayer() {
       }
       if (p.spinFireT <= 0) p.spinFiring = false;
     }
+  } else if (weaponId === 'slosher') {
+    /* スロッシャー：ショットボタンを押した瞬間（firePressed）に1回だけ
+       バケツを振って、前方へ液体の塊を扇状にばらまく。長押しでは連続
+       発射せず、押し直しが必要。発射間隔は SLOSHER.interval フレーム
+       （約0.7秒）で、その間はインクロック対象（inkLocked 側）。
+       中央の塊（sloshCenter）が着弾した地点に水たまりが0.6秒残る
+       （着弾の判定は自機弾ループ側） */
+    if (p.sloshSwingT > 0) p.sloshSwingT--;
+    if (firePressed && p.fireT <= 0) {
+      if (!consumeInk(tankDef.shotCost)) { warnNoInk(); p.fireT = 10; }
+      else {
+        p.fireT = SLOSHER.interval;
+        p.sloshSwingDir = -(p.sloshSwingDir || 1);
+        p.sloshSwingT = 14;
+        for (var bk3 = 0; bk3 < SLOSHER.blobs; bk3++) {
+          var bt = SLOSHER.blobs === 1 ? 0 : bk3 / (SLOSHER.blobs - 1) * 2 - 1; /* -1〜1 */
+          var bang3 = -Math.PI / 2 + bt * SLOSHER.spread + (Math.random() - 0.5) * 0.04;
+          var bspd3 = SLOSHER.speed * (1 - Math.abs(bt) * 0.10) * (0.96 + Math.random() * 0.08);
+          var brange3 = SLOSHER.range * (1 - Math.abs(bt) * 0.08);
+          pBullets.push({ x: p.x + bt * 8, y: p.y - 16,
+                          vx: Math.cos(bang3) * bspd3, vy: Math.sin(bang3) * bspd3,
+                          dmg: SLOSHER.dmg, r: SLOSHER.r * (bt === 0 ? 1.15 : 0.92),
+                          slosher: true, sloshCenter: bt === 0,
+                          life: Math.max(8, Math.round(brange3 / bspd3)),
+                          seed: Math.random() * 6.283 });
+        }
+        burst(p.x, p.y - 20, INK_P, 9, 2.6);
+        p.y = Math.min(H - 14, p.y + 1.5); /* 振りの反動で少し下がる */
+        sSlosherShot(); /* 発射音（実音源 slosher-fire-full.mp3 の埋め込み） */
+      }
+    }
   } else if (weaponId === 'blaster') {
     /* ブラスター：前方へ大きなインク弾を1発撃つ。弾は一定距離進むと爆発し、
        爆発範囲内の敵・ボスにダメージを与える。敵・ボスに直撃した場合はその場で
@@ -5834,14 +6282,7 @@ function update() {
         for (var ci = 0; ci < enemies.length; ci++) if (enemies[ci].type === 'commander' && !enemies[ci].dead) { cmdAlive = true; break; }
         if (!cmdAlive) reachCheckpoint(null);
       }
-      if (!spawnQueue.length && enemies.length === 0) {
-        phase = 'warning'; phaseT = 0;
-        warningPlaysDone = 0;
-        var warn0 = ensureWarningBgm();
-        if (warn0) { try { warn0.currentTime = 0; } catch (e) {} }
-        bgmRestartReq = true; /* WebAudio側でも警告音を頭から鳴らす */
-        syncStageBgm(); /* 警告フェーズに入ったら道中曲を止めて警告音を頭から鳴らす */
-      }
+      if (!spawnQueue.length && enemies.length === 0) enterWarning();
     }
   } else if (phase === 'warning') {
     /* 警告音を1回鳴らし、鳴り終わってからボスが登場する。
@@ -5859,7 +6300,15 @@ function update() {
       updateBossHud();
     }
   } else if (phase === 'cleared') {
-    if (stageIdx < STAGES.length - 1) {
+    if (gameMode === 'bossrush' && stageIdx < STAGES.length - 1) {
+      /* ボスラッシュ：ウツホ撃破後、スコア・グレイズ・残機・スペシャル・ブキを
+         引き継いだまま（残機の回復・確定ドロップなし）次のボスへ。
+         次のボスの開始時点をチェックポイントにする */
+      if (phaseT > 80) {
+        checkpoint = { score: score, graze: graze, stageT: 0, stageIdx: stageIdx + 1, bossRush: true };
+        startBossRushStage(stageIdx + 1);
+      }
+    } else if (gameMode === 'arcade' && stageIdx < STAGES.length - 1) {
       /* 次のステージへ：ボスの確定ドロップ（パウチ2・残機2）を全部回収したら、
          状態（スコア・グレイズ・残機・スペシャル・ブキ）を引き継いで続ける。
          万一回収できないまま長く経ったら、残りを自動で回収して進める */
@@ -5888,6 +6337,9 @@ function update() {
   updatePlayerSprinklers(); /* ブラスターのサブ：プレイヤーのスプリンクラー（設置中以外は空） */
   updateItems(); /* ドロップアイテム（スコアの吸い込み／パウチ・残機の漂流と取得） */
   updateSuminaga(); /* ブラスターのスペシャル：スミナガシートの進行（展開中以外は何もしない） */
+  updateSloshPuddles(); /* スロッシャーの水たまり（0.6秒残って触れた敵にダメージ） */
+  updateSuctionBombs(); /* キューバンボムの信管（吸着中以外は空） */
+  updateTornadoes(); /* トリプルトルネードの竜巻（発動中以外は空） */
 
   /* サブ（スプラッシュボム）：放物線を描いて1秒飛び、着弾で爆発する */
   for (var si = subBombs.length - 1; si >= 0; si--) {
@@ -5896,7 +6348,23 @@ function update() {
     var pr = Math.min(1, sb.t / sb.dur);
     sb.x = sb.x0 + (sb.tx - sb.x0) * pr;
     sb.y = sb.y0 + (sb.ty - sb.y0) * pr - Math.sin(pr * Math.PI) * 30; /* 山なりに飛ぶ */
-    if (sb.t >= sb.dur) { subBombs.splice(si, 1); if (sb.kind === 'mist') spawnMist(sb); else if (sb.kind === 'torpedo') launchTorpedo(sb); else if (sb.kind === 'sensor') applySensor(sb); else if (sb.kind === 'quick') explodeQuickBomb(sb); else if (sb.kind === 'psprink') spawnPlayerSprinkler(sb); else explodeSplashBomb(sb); }
+    if (sb.kind === 'cuban' && sb.t > 8 && sb.t < sb.dur) {
+      /* キューバンボムは飛行中に敵・ボスに触れたらその場でくっつく
+         （着弾地点まで飛ばず、触れた相手について信管が進む） */
+      var cubHit = false;
+      for (var cbi = 0; cbi < enemies.length; cbi++) {
+        var cbe = enemies[cbi];
+        if (cbe.dead) continue;
+        var cbdx = cbe.x - sb.x, cbdy = cbe.y - sb.y, cbrr = cbe.r + 16;
+        if (cbdx * cbdx + cbdy * cbdy < cbrr * cbrr) { cubHit = true; break; }
+      }
+      if (!cubHit && boss && boss.state !== 'dying') {
+        var cbbx = boss.x - sb.x, cbby = boss.y - sb.y, cbbr = boss.r + 16;
+        if (cbbx * cbbx + cbby * cbby < cbbr * cbbr) cubHit = true;
+      }
+      if (cubHit) { sb.tx = sb.x; sb.ty = sb.y; subBombs.splice(si, 1); stickSuctionBomb(sb); continue; }
+    }
+    if (sb.t >= sb.dur) { subBombs.splice(si, 1); if (sb.kind === 'mist') spawnMist(sb); else if (sb.kind === 'torpedo') launchTorpedo(sb); else if (sb.kind === 'sensor') applySensor(sb); else if (sb.kind === 'quick') explodeQuickBomb(sb); else if (sb.kind === 'psprink') spawnPlayerSprinkler(sb); else if (sb.kind === 'cuban') stickSuctionBomb(sb); else explodeSplashBomb(sb); }
   }
   for (var xi = explosions.length - 1; xi >= 0; xi--) {
     explosions[xi].t++;
@@ -6122,6 +6590,8 @@ function update() {
         if (pb.kyuBomb) explodeKyuBomb(pb); /* キューインキの爆発弾は着弾地点に着いた所で爆発する */
         else if (pb.blaster) explodeBlaster(pb, null); /* ブラスターの弾は射程いっぱい進んだ所で爆発する */
         else if (pb.splash) burst(pb.x, pb.y, INK_P, 5, 2.1); /* フデの水しぶきは射程いっぱいの所で弾けて散る */
+        else if (pb.sloshCenter) spawnSloshPuddle(pb.x, pb.y); /* スロッシャーの中央の塊は着弾地点に水たまりを残す */
+        else if (pb.slosher) burst(pb.x, pb.y, INK_P, 5, 2.1);
         pBullets.splice(i, 1); continue;
       }
     }
@@ -6183,8 +6653,11 @@ function update() {
       }
     }
     if (hit && pb.kyuBomb) { explodeKyuBomb(pb); pBullets.splice(i, 1); continue; } /* キューインキの爆発弾は当たった所で爆発する */
-    if (hit) { if (Math.random() < 0.3) sHit(); burst(pb.x, pb.y, INK_P, 2, 1.2); pBullets.splice(i, 1); continue; }
-    if (pb.y < -20) { if (pb.blaster) explodeBlaster(pb, null); pBullets.splice(i, 1); }
+    if (hit) {
+      if (pb.sloshCenter) spawnSloshPuddle(pb.x, pb.y); /* スロッシャーの中央の塊は当たった所にも水たまりを残す */
+      if (Math.random() < 0.3) sHit(); burst(pb.x, pb.y, INK_P, 2, 1.2); pBullets.splice(i, 1); continue;
+    }
+    if (pb.y < -20) { if (pb.blaster) explodeBlaster(pb, null); else if (pb.sloshCenter) spawnSloshPuddle(pb.x, 24); pBullets.splice(i, 1); }
   }
 
   /* 敵 */
@@ -6265,7 +6738,7 @@ function update() {
     }
   }
 
-  /* フデ走りのインクの線：残り時間を減らし、線に触れた敵・敵弾を消す */
+/* フデ走りのインクの線：残り時間を減らし、線に触れた敵・敵弾を消す */
   updateBrushTrail();
 
   /* キューインキの吸い込み：敵弾の移動・被弾判定より前に、前方の竜巻の範囲の中の
@@ -6422,6 +6895,7 @@ function drawPlayerShape(x, y, focus, invuln) {
   }
   if (weaponId === 'brush') { if (dashing) drawBrushDash(); else drawBrushSwing(); } /* フデ：フデ走り中は突き出したフデ、それ以外は振りエフェクト */
   if (weaponId === 'wiper') drawWiperSwing(); /* ワイパー：横振り・タメ斬りの振りアニメーション */
+  if (weaponId === 'slosher') drawSlosherSwing(); /* スロッシャー：バケツを振るアニメーション */
   ctx.restore();
 }
 
@@ -6626,6 +7100,48 @@ function drawWiperSwing() {
     }
     drawWiperBlade(hx, hy, cur, R, fade);
   }
+  ctx.restore();
+}
+
+/* スロッシャーの振りアニメーション：バケツを前方へ振り下ろす動きと、
+   液体の軌跡（残像）を描く。drawPlayerShape のローカル座標で描く */
+function drawSlosherSwing() {
+  if (!player || !player.sloshSwingT || player.sloshSwingT <= 0) return;
+  var DUR = 14;
+  var prog = 1 - player.sloshSwingT / DUR; /* 0→1：振りの進み具合 */
+  var ease = 1 - Math.pow(1 - prog, 3);
+  var dir = player.sloshSwingDir || 1;
+  var hx = 11, hy = 6;
+  var R = 26;
+  var a0 = -Math.PI / 2 - dir * 1.15; /* 振り始め（後ろ上） */
+  var a1 = -Math.PI / 2 + dir * 0.55; /* 振り終わり（前方） */
+  var cur = a0 + (a1 - a0) * ease;
+  var fade = 1 - prog * 0.4;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (var s2 = 0; s2 < 10; s2++) {
+    var f0 = s2 / 10, f1 = (s2 + 1) / 10;
+    if (f0 >= ease) break;
+    var aa = a0 + (a1 - a0) * f0, ab = a0 + (a1 - a0) * Math.min(f1, ease);
+    ctx.strokeStyle = 'rgba(255,143,31,' + ((0.08 + 0.45 * f0) * fade).toFixed(3) + ')';
+    ctx.lineWidth = 3 + 6 * f0;
+    ctx.beginPath(); ctx.arc(hx, hy, R, aa, ab, dir < 0); ctx.stroke();
+  }
+  /* バケツ：手元から振り先へ、口を前方へ向けた台形のバケツ */
+  var tx = hx + Math.cos(cur) * R, ty = hy + Math.sin(cur) * R;
+  ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(cur + Math.PI / 2);
+  ctx.fillStyle = '#3a6ea5';
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-8, -7); ctx.lineTo(8, -7); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff8f1f';
+  ctx.beginPath(); ctx.ellipse(0, -7, 8, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 
@@ -6901,14 +7417,14 @@ function drawEnemyShape(e) {
 function drawBossShape(b) {
   ctx.save(); ctx.translate(b.x, b.y);
   if (b.state === 'change' && Math.floor(frame / 5) % 2 === 0) ctx.globalAlpha = 0.45;
-  if (stageIdx === 1 && enemyImgReady['commander']) {
-    /* ステージ2ボス「タココマンダー・改」（仮決め）：中ボスの絵を大きく表示し、
-       周りに回転するリングを付けて格上らしく見せる */
+  if (stageIdx === 1 && bossFuukaImgReady) {
+    /* ステージ2ボス「フウカ」：デフォルメイラスト（data URI埋め込み）を
+       ウツホより少し大きく表示し、周りに青い回転リングを付ける */
     var bob2 = Math.sin(b.t * 0.08) * 3;
-    ctx.strokeStyle = 'rgba(255,92,138,0.8)'; ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(46,107,255,0.8)'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(0, bob2, 42, frame * 0.04, frame * 0.04 + 4.4); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, bob2, 42, frame * 0.04 + Math.PI, frame * 0.04 + Math.PI + 4.4); ctx.stroke();
-    ctx.drawImage(enemyImgObjs['commander'], -38, -46 + bob2, 76, 92);
+    ctx.drawImage(bossFuukaImg, -23, -42 + bob2, 46, 85);
     ctx.restore();
     return;
   }
@@ -7303,7 +7819,7 @@ function drawSplashBomb(sb) {
   /* 着弾マーカー（点滅する円と十字） */
   ctx.save();
   ctx.globalAlpha = 0.55 + Math.sin(frame * 0.35) * 0.3;
-  ctx.strokeStyle = sb.kind === 'mist' ? '#d9a0ff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : '#ff8f1f'; ctx.lineWidth = 1.6;
+  ctx.strokeStyle = sb.kind === 'mist' ? '#d9a0ff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : '#ff8f1f'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(sb.tx, sb.ty, 11, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(sb.tx - 16, sb.ty); ctx.lineTo(sb.tx - 5, sb.ty);
@@ -7315,7 +7831,7 @@ function drawSplashBomb(sb) {
   /* 本体：高く上がるほど少し大きく見せる。支給アイコン（サブの見た目そのもの）を
      回転させながら飛ばす。アイコン未読み込みの間だけ従来の手描きボムで代用する */
   var sc = 1 + Math.sin(pr * Math.PI) * 0.35;
-  var sbSubId = sb.kind === 'mist' ? 'toxic-mist' : sb.kind === 'torpedo' ? 'torpedo' : sb.kind === 'sensor' ? 'point-sensor' : sb.kind === 'quick' ? 'burst-bomb' : sb.kind === 'psprink' ? 'sprinkler' : 'splash-bomb';
+  var sbSubId = sb.kind === 'mist' ? 'toxic-mist' : sb.kind === 'torpedo' ? 'torpedo' : sb.kind === 'sensor' ? 'point-sensor' : sb.kind === 'quick' ? 'burst-bomb' : sb.kind === 'psprink' ? 'sprinkler' : sb.kind === 'cuban' ? 'suction-bomb' : 'splash-bomb';
   ctx.save();
   ctx.translate(sb.x, sb.y);
   ctx.rotate(sb.seed + sb.t * 0.22);
@@ -7326,7 +7842,7 @@ function drawSplashBomb(sb) {
     ctx.fillStyle = '#23242c';
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(10, 9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = sb.kind === 'mist' ? '#a64dff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : '#ff8f1f'; /* 上部のインクキャップと底の帯 */
+    ctx.fillStyle = sb.kind === 'mist' ? '#a64dff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : '#ff8f1f'; /* 上部のインクキャップと底の帯 */
     ctx.beginPath(); ctx.arc(0, -9.5, 3.6, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(-8.4, 5.4, 16.8, 3.4);
     ctx.fillStyle = 'rgba(246,255,214,0.9)';
@@ -7761,6 +8277,8 @@ function render() {
   ctx.globalAlpha = 1;
   /* フデ走りのインクの線（床の上に残り、敵や自機より下に描く） */
   drawBrushTrail();
+  /* スロッシャーの水たまり（床の上に残り、敵や自機より下に描く） */
+  for (var pdq = 0; pdq < sloshPuddles.length; pdq++) drawSloshPuddle(sloshPuddles[pdq]);
   /* 敵・ボス */
   for (var i = 0; i < enemies.length; i++) drawEnemyShape(enemies[i]);
   if (boss) drawBossShape(boss);
@@ -7827,6 +8345,12 @@ function render() {
     if (pb.wide || pb.tall) { drawWiperSlash(pb); continue; } /* ワイパー：横長・縦長の斬撃弾は帯状に描く */
     if (pb.jet) { drawPressureJet(pb); continue; }
     if (pb.splash) { drawInkSplash(pb); continue; } /* フデ：中心は垂れのある雲状の主塊、左右は細い流れのしぶき */
+    if (pb.slosher) { /* スロッシャーの液体の塊：大きな雫＋グローでばらまいた液体らしく描く */
+      ctx.fillStyle = 'rgba(255,143,31,0.30)';
+      ctx.beginPath(); ctx.arc(pb.x, pb.y, br2 * 1.9, 0, Math.PI * 2); ctx.fill();
+      drawInkDrop(pb.x, pb.y, Math.atan2(pb.vy, pb.vx), br2, '#ff8f1f', 'rgba(255,237,204,0.9)', pb.seed || 0);
+      continue;
+    }
     if (pb.ultra) { /* ウルトラショットの巨大弾：二重のグロー＋太い雫で巨大さを見せる */
       ctx.fillStyle = 'rgba(255,143,31,0.28)';
       ctx.beginPath(); ctx.arc(pb.x, pb.y, br2 * 2.2, 0, Math.PI * 2); ctx.fill();
@@ -7870,6 +8394,8 @@ function render() {
   for (var tq = 0; tq < torpedoes.length; tq++) drawTorpedo(torpedoes[tq]);
   for (var msq = 0; msq < missiles.length; msq++) drawMissile(missiles[msq]); /* マルチミサイル（落下中） */
   for (var mbq = 0; mbq < miniBombs.length; mbq++) drawMiniBomb(miniBombs[mbq]);
+  for (var cbq = 0; cbq < suctionBombs.length; cbq++) drawSuctionBomb(suctionBombs[cbq]); /* キューバンボム（吸着中） */
+  for (var tnq = 0; tnq < tornadoes.length; tnq++) drawTornado(tornadoes[tnq]); /* トリプルトルネードの竜巻 */
   for (var xq = 0; xq < explosions.length; xq++) drawExplosion(explosions[xq]);
   for (var swq = 0; swq < sensorWaves.length; swq++) drawSensorWave(sensorWaves[swq]); /* ポイントセンサーの波 */
   drawLockOnReticles(); /* マルチミサイルのロックオン表示（ロックオン中の目標の周りのレティクル） */
@@ -8131,6 +8657,18 @@ function render() {
     ctx.fillStyle = blasterLong ? '#7df0ff' : '#ffb35c';
     ctx.fillText(blasterLong ? '長射程モード' : '短射程モード', player.x, player.y + 36);
   }
+  /* トリプルトルネード発動中：自機の上にスペシャルアイコン＋名前を表示する */
+  if (player && player.alive && weaponId === 'slosher' && state === 'playing' && tornadoes.length) {
+    var ttxt = 'トリプルトルネード！';
+    ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7df0ff';
+    ctx.fillText(ttxt, player.x, player.y - 40);
+    if (specialImgReady['triple-tornado']) {
+      var tw2 = ctx.measureText(ttxt).width;
+      ctx.drawImage(specialImgs['triple-tornado'], player.x - tw2 / 2 - 21, player.y - 53, 17, 17);
+    }
+  }
   /* 敵弾（紫のインク雫＋飛沫：進行方向を向く） */
   for (var k = 0; k < eBullets.length; k++) {
     var eb = eBullets[k];
@@ -8228,7 +8766,8 @@ function updateHud() {
   if (score > hiScore) hiScore = score;
   el('hudHi').textContent = hiScore.toLocaleString();
   el('hudScore').textContent = score.toLocaleString();
-  el('hudStage').textContent = state === 'title' ? '-' : STAGES[stageIdx].name;
+  el('hudStage').textContent = state === 'title' ? '-' :
+    gameMode === 'bossrush' ? 'ボスラッシュ（' + STAGES[stageIdx].bossName + '）' : STAGES[stageIdx].name;
   el('hudLives').innerHTML = iconRow(PLAYER_ICON, player ? Math.max(0, player.lives) : 3);
   el('hudBombs').innerHTML = iconRow(specialIconHtml(), player ? player.bombs : 3);
   el('hudGraze').textContent = graze;
@@ -8271,8 +8810,10 @@ function syncTouchConsole() {
   if (player && greatBarrier) spCount.textContent = 'グレートバリア あと' + Math.ceil(greatBarrier.t / 60) + '秒';
   if (player && missiles.length) spCount.textContent = 'マルチミサイル ' + missiles.length + '発 落下中';
   if (player && mmLockT > 0) spCount.textContent = 'マルチミサイル ロックオン あと' + Math.ceil(mmLockT / 60) + '秒 ' + mmLock.length + '/' + MULTI_MISSILE.maxTargets + '（射撃でロック）';
+  if (player && tornadoes.length) spCount.textContent = 'トリプルトルネード中！';
   if (player && suminaga) spCount.textContent = suminaga.phase === 'throw' ? 'スミナガシート 展開中！' : 'スミナガシート あと' + Math.max(0, Math.ceil((SUMINAGA.dur - suminaga.t) / 60)) + '秒';
   if (weaponId === 'blaster' && player && playerSprinklers.length) subName.textContent = 'スプリンクラー 設置中';
+  if (weaponId === 'slosher' && player && suctionBombs.length) subName.textContent = 'キューバンボム 吸着中';
   if (weaponId === 'brush' && player && player.shokuT > 0) subName.textContent = 'ショクワン触手（突進）';
   if (weaponId === 'maneuver') {
     modeState.textContent = (maneuverFocus ? '集束' : '拡散') + (player && player.stepChain > 0 ? '・ステップ' + player.stepChain + '/' + MANEUVER_STEP.maxChain : '');
@@ -8318,8 +8859,13 @@ setInterval(function(){ if (boss && state === 'playing') updateBossHud(); }, 200
 
 /* ================= ステージ進行 ================= */
 function showStageCard() {
-  el('stageCardName').textContent = STAGES[stageIdx].name;
-  el('stageCardSub').textContent = STAGES[stageIdx].sub;
+  if (gameMode === 'bossrush') {
+    el('stageCardName').textContent = 'ボスラッシュ';
+    el('stageCardSub').textContent = STAGES[stageIdx].bossName + ' 戦';
+  } else {
+    el('stageCardName').textContent = STAGES[stageIdx].name;
+    el('stageCardSub').textContent = STAGES[stageIdx].sub;
+  }
   var card = el('stageCard');
   card.classList.add('show');
   setTimeout(function(){ card.classList.remove('show'); }, 2100);
@@ -8331,8 +8877,9 @@ function startStage(idx, resumeCp) {
   stopBarrierLoopSound(); stopKyuSuctionSound(); /* ステージ開始時はループ音も止める */
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null; /* ブラスターのスプリンクラーとスミナガシートも残さない */
+  sloshPuddles = []; suctionBombs = []; tornadoes = []; /* スロッシャーの水たまり・キューバンボム・竜巻も残さない */
   items = []; /* ドロップアイテムも残さない */
-  eels = []; eelMines = []; vortexEels = []; rushEels = []; inkBalls = []; inkBallRevive = null; vortexRushT = -1; vortexRushStarted = false; swarmEels = []; bossSprinklers = [];
+  eels = []; eelMines = []; vortexEels = []; rushEels = []; inkBalls = []; inkBallRevive = null; vortexRushT = -1; vortexRushStarted = false; vortexPhase = 'vortex'; vortexPhaseT = 0; vortexBarrageT = 0; swarmEels = []; bossSprinklers = [];
   boss = null;
   el('bossBox').hidden = true;
   spawnQueue = buildSpawns(idx);
@@ -8361,6 +8908,24 @@ function startStage(idx, resumeCp) {
   if (resumeCp) addText(player.x, player.y - 84, 'チェックポイントから再開！', '#7df0ff', 14);
   updateHud();
 }
+/* 警告フェーズへ入る（道中終了時とボスラッシュ開始時で共用）：
+   警告音を頭から1回鳴らし、鳴り終わったらボスが登場する */
+function enterWarning() {
+  phase = 'warning'; phaseT = 0;
+  warningPlaysDone = 0;
+  var warn0 = ensureWarningBgm();
+  if (warn0) { try { warn0.currentTime = 0; } catch (e) {} }
+  bgmRestartReq = true; /* WebAudio側でも警告音を頭から鳴らす */
+  syncStageBgm(); /* 警告フェーズに入ったら道中曲を止めて警告音を頭から鳴らす */
+}
+/* ボスラッシュの各ボス開始：ステージの初期化（startStage）だけ流用し、
+   道中（waves）は飛ばして警告→ボス戦から始める。残機・スペシャル・スコア等は
+   player／グローバル側に残っているので、そのまま引き継がれる */
+function startBossRushStage(idx) {
+  startStage(idx);
+  spawnQueue = []; enemies = []; stageIntroT = 0; stageT = 0;
+  enterWarning();
+}
 function startGame() {
   initAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -8380,7 +8945,17 @@ function startGame() {
   el('optionsOverlay').hidden = true; optionsOpen = false;
   el('touchConsole').classList.remove('paused');
   fireSwitchOn = false; syncFireSwitch();
-  startStage(0);
+  /* モードごとの開始：メインモードは選んだステージ単体（2面単体でも通常の
+     初期状態）、ボスラッシュはウツホ戦から（道中なし）、アーケードは従来通り1面から。
+     ボスラッシュのチェックポイントは各ボスの開始時点（開始時点のスコア・グレイズを記録） */
+  if (gameMode === 'bossrush') {
+    checkpoint = { score: 0, graze: 0, stageT: 0, stageIdx: 0, bossRush: true };
+    startBossRushStage(0);
+  } else if (gameMode === 'main') {
+    startStage(mainStageSel);
+  } else {
+    startStage(0);
+  }
 }
 /* チェックポイントから再挑戦：タココマンダー撃破直後のスナップショット
    （スコア・グレイズ・ステージ進行）に戻って再開する。残機・スペシャルは
@@ -8406,14 +8981,21 @@ function startFromCheckpoint() {
   el('optionsOverlay').hidden = true; optionsOpen = false;
   el('touchConsole').classList.remove('paused');
   fireSwitchOn = false; syncFireSwitch();
-  startStage(cp.stageIdx || 0, cp);
+  /* ボスラッシュのチェックポイントはボス開始時点：道中を飛ばしてそのボスから再開する
+     （残機・スペシャルは初期状態に戻るのは他モードと同じ） */
+  if (cp.bossRush) startBossRushStage(cp.stageIdx || 0);
+  else startStage(cp.stageIdx || 0, cp);
 }
 function showClear() {
   state = 'clear';
   var lifeBonus = player.lives * 1000;
   score += lifeBonus;
-  el('clearTitle').textContent = '全クリ！ ' + STAGES[stageIdx].name + 'を制覇！';
+  el('clearTitle').textContent =
+    gameMode === 'bossrush' ? 'ボスラッシュ制覇！' :
+    gameMode === 'main' ? 'ステージクリア！ ' + STAGES[stageIdx].name + 'を制覇！' :
+    '全クリ！ ' + STAGES[stageIdx].name + 'を制覇！';
   el('clearTally').innerHTML =
+    MODE_LABELS[gameMode] + '<br />' +
     '残機ボーナス +' + lifeBonus.toLocaleString() + '<br />' +
     'グレイズ ' + graze + ' 回<br />' +
     '現在のスコア <b>' + score.toLocaleString() + '</b>';
@@ -8429,7 +9011,10 @@ function endGame(win) {
   syncStageBgm(); /* リザルト画面ではBGMは鳴らさない */
   el('endTitle').textContent = win ? '全ステージ制覇！' : 'ゲームオーバー';
   el('endTally').innerHTML =
-    (win ? 'オクタリアン軍団を退けた！<br />' : '到達ステージ： ' + STAGES[stageIdx].name + '<br />') +
+    MODE_LABELS[gameMode] + '<br />' +
+    (win ? 'オクタリアン軍団を退けた！<br />' :
+      gameMode === 'bossrush' ? '到達ボス： ' + STAGES[stageIdx].bossName + '<br />' :
+      '到達ステージ： ' + STAGES[stageIdx].name + '<br />') +
     '最終スコア <b>' + score.toLocaleString() + '</b><br />グレイズ ' + graze + ' 回' +
     (!win && checkpoint ? '<br />チェックポイントから再挑戦できます' : '');
   /* チェックポイント到達済みのゲームオーバー時だけ、専用ボタンを出す（勝利時は出さない） */
@@ -8909,10 +9494,34 @@ function showTitle() {
   el('titleOverlay').hidden = false;
   el('btnPause').textContent = 'ポーズ';
   buildWeaponGrid();
+  syncModeUI(); /* モード・ステージ選択の表示も現在の選択に合わせる */
   updateHud();
 }
 
+/* モード選択・ステージ選択（タイトル画面）：選んだモードはリスタート・再挑戦でも
+   そのまま使われ、ステージ選択はメインモードのときだけ出す */
+function syncModeUI() {
+  var pairs = [['modeBtnMain', 'main'], ['modeBtnBossRush', 'bossrush'], ['modeBtnArcade', 'arcade']];
+  for (var i = 0; i < pairs.length; i++) {
+    var b = el(pairs[i][0]), on = gameMode === pairs[i][1];
+    if (b) { b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  }
+  var ss = el('stageSelect');
+  if (ss) ss.hidden = gameMode !== 'main';
+  for (var j = 0; j < 2; j++) {
+    var sb = el('stageBtn' + j), son = mainStageSel === j;
+    if (sb) { sb.classList.toggle('sel', son); sb.setAttribute('aria-pressed', son ? 'true' : 'false'); }
+  }
+}
+function setGameMode(m) { gameMode = m; syncModeUI(); sCursor(); }
+function setMainStage(idx) { mainStageSel = idx; syncModeUI(); sCursor(); }
+
 /* ボタン */
+el('modeBtnMain').addEventListener('click', function() { setGameMode('main'); });
+el('modeBtnBossRush').addEventListener('click', function() { setGameMode('bossrush'); });
+el('modeBtnArcade').addEventListener('click', function() { setGameMode('arcade'); });
+el('stageBtn0').addEventListener('click', function() { setMainStage(0); });
+el('stageBtn1').addEventListener('click', function() { setMainStage(1); });
 el('diffBtnNormal').addEventListener('click', function() { setDifficulty('normal'); });
 el('diffBtnEasy').addEventListener('click', function() { setDifficulty('easy'); });
 el('startBtn').addEventListener('click', startGame);
@@ -8963,6 +9572,7 @@ el('btnHand').addEventListener('click', function() { seqHudHit('h'); });
 player = newPlayer(); player.bombCd = 0;
 buildWeaponGrid();
 syncDifficultyUI();
+syncModeUI();
 updateHud();
 var lastTs = 0, acc = 0, STEP = 1000 / 60;
 function loop(ts) {
