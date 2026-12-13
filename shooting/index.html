@@ -2754,7 +2754,12 @@ function saveRecords() {
 function markBossReached(idx) { if (!records.bosses[idx]) { records.bosses[idx] = true; saveRecords(); } }
 function markStageCleared(idx) { if (!records.cleared[idx]) { records.cleared[idx] = true; saveRecords(); } }
 function bossDisplayName(idx) { return records.bosses[idx] ? STAGES[idx].bossName : '？？？'; }
-function stageUnlocked(idx) { return idx === 0 || !!records.cleared[idx - 1]; }
+/* 隠しコマンドで全ステージを解放したかどうか（そのセッション限りで、記録
+   localStorage は書き換えない）。解放されてもボス名の表示は到達記録どおり */
+var debugUnlockAll = false;
+var dbgSeqZ = 0, dbgSeqTimer = null; /* タイトル画面での隠しコマンド入力の数え上げと、Z決定の開始待ちタイマー */
+function cancelDbgSeq() { dbgSeqZ = 0; if (dbgSeqTimer) { clearTimeout(dbgSeqTimer); dbgSeqTimer = null; } }
+function stageUnlocked(idx) { return debugUnlockAll || idx === 0 || !!records.cleared[idx - 1]; }
 var scrollY = 0;
 
 /* 床に散ったインク飛沫（絵柄のみ・当たり判定なし） */
@@ -8919,6 +8924,7 @@ function startBossRushStage(idx) {
   enterWarning();
 }
 function startGame() {
+  cancelDbgSeq(); /* タイトル画面のZ決定の開始待ちが残っていたら取り消す */
   initAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   score = 0; graze = 0;
@@ -9156,13 +9162,38 @@ window.addEventListener('keydown', function(ev) {
       if (state === 'over' || state === 'victory') { startGame(); ev.preventDefault(); return; }
     }
   }
+  /* タイトル画面でZ・V以外のキーを押したら隠しコマンドの数え上げをリセットする
+     （開始待ちタイマーはそのまま。Enter決定やスタートボタンは従来通り即開始） */
+  if (state === 'title' && !ev.repeat && ev.code !== 'KeyZ' && ev.code !== 'KeyV') dbgSeqZ = 0;
   /* 決定キー（射撃キー Z）：メニュー画面では Enter と同じ決定として働く */
   if (ev.code === 'KeyZ' && !ev.repeat && state !== 'playing') {
     if (state === 'gameover') { endGame(false); ev.preventDefault(); return; }
-    if (state === 'title' || state === 'clear' || state === 'over' || state === 'victory') {
+    if (state === 'title') {
+      /* 隠しコマンド（Zを3回押してからVで全ステージ解放）を受け付けるため、
+         Z決定の開始を400msだけ待つ。待っている間にZを押し直すと数え上げが
+         進んで待ち時間が延び、Vを押すと解放してタイトル画面に留まる。
+         何も押さなければ従来通りゲームが始まる（Enter・スタートボタンは即開始） */
+      dbgSeqZ = Math.min(dbgSeqZ + 1, 3);
+      if (dbgSeqTimer) clearTimeout(dbgSeqTimer);
+      dbgSeqTimer = setTimeout(function() {
+        dbgSeqTimer = null; dbgSeqZ = 0;
+        if (state === 'title' && !optionsOpen) startGame();
+      }, 400);
+      ev.preventDefault(); return;
+    }
+    if (state === 'clear' || state === 'over' || state === 'victory') {
       if (state === 'clear') el('clearOverlay').hidden = true;
       startGame(); ev.preventDefault(); return;
     }
+  }
+  /* 隠しコマンドの仕上げ：タイトル画面でZを3回押したあと（開始待ちの間）に
+     Vを押すと全ステージが解放される。ゲーム内には記載しない */
+  if (ev.code === 'KeyV' && !ev.repeat && state === 'title' && dbgSeqZ >= 3 && dbgSeqTimer) {
+    cancelDbgSeq();
+    debugUnlockAll = true;
+    syncModeUI();
+    beep(880, 1320, 0.12, 'sine', 0.05);
+    ev.preventDefault(); return;
   }
   if (state === 'playing' && paused) {
     /* ポーズ中：ポーズメニューの操作だけを受け付ける（移動キーで選択を上下、射撃キー／Enterで決定）。
@@ -9466,6 +9497,7 @@ function setLefty(on) {
 }
 
 function showTitle() {
+  cancelDbgSeq();
   state = 'title';
   paused = false;
   syncStageBgm(); /* タイトル画面ではBGMは鳴らさない */
