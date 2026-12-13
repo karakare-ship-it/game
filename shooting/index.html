@@ -1304,14 +1304,17 @@ var SUMINAGA = { dur: 660, speed: 0.55, height: 150, throwDur: 26, throwDist: 30
    ショットボタンを押した瞬間に1回だけ振り、長押しでは連続発射しない
    （updatePlayer 側で firePressed のみを見る）。発射間隔は interval フレーム
    （42フレーム＝約0.7秒）で、ブラスターと同じくインクロック対象。
-   液体は blobs 個の塊（各 dmg）が前方へ直線状に並んで飛び（着弾距離が
-   手前から奥へ段階的に伸びる）、一番奥の塊が着弾した地点
-   （射程いっぱい進んだ所／敵・ボスに当たった所）にインクの水たまりが
-   puddleLife フレーム（36フレーム＝0.6秒）残り、触れた敵・ボスに
-   puddleDmg のダメージを1回だけ与える（同じ相手には重ねない）。
-   インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
+   判定は原作（バケットスロッシャー）と同じ二箇所：自分から直線状に伸びる
+   液体の部分（手前の塊、lineDmg）と、前方の飛沫の塊である先端（一番奥の塊、
+   tipDmgで一番強い）。液体は blobs 個の塊が前方へ直線状に並んで飛び
+   （着弾距離が手前から奥へ段階的に伸びる）、塊はザコを貫通して進む。
+   同じ振りでは同じ相手に直線分・先端分を各1回だけ与える（判定は自機弾
+   ループ側）。先端の塊が着弾した地点（射程いっぱい進んだ所／ボスに当たった
+   所）にインクの水たまりが puddleLife フレーム（36フレーム＝0.6秒）残り、
+   触れた敵・ボスに puddleDmg のダメージを1回だけ与える（同じ相手には
+   重ねない）。インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
 var SLOSHER = { interval: 42, blobs: 5, speed: 9.2, range: 238,
-                dmg: 6, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10 };
+                lineDmg: 8, tipDmg: 14, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10 };
 /* キューバンボム（スロッシャーのサブ。仮決め）：前方へ投げ、着弾地点の
    近くに敵・ボスがいればその相手にくっついてついていき、いなければ
    着弾地点にくっついて止まる。吸着後 fuse フレーム（75フレーム＝約1.25秒）
@@ -2757,8 +2760,7 @@ function bossDisplayName(idx) { return records.bosses[idx] ? STAGES[idx].bossNam
 /* 隠しコマンドで全ステージを解放したかどうか（そのセッション限りで、記録
    localStorage は書き換えない）。解放されてもボス名の表示は到達記録どおり */
 var debugUnlockAll = false;
-var dbgSeqZ = 0, dbgSeqTimer = null; /* タイトル画面での隠しコマンド入力の数え上げと、Z決定の開始待ちタイマー */
-function cancelDbgSeq() { dbgSeqZ = 0; if (dbgSeqTimer) { clearTimeout(dbgSeqTimer); dbgSeqTimer = null; } }
+var dbgKeyQ = false, dbgKeyW = false; /* タイトル画面での隠しコマンド（QとWの同時押し）の押下状態 */
 function stageUnlocked(idx) { return debugUnlockAll || idx === 0 || !!records.cleared[idx - 1]; }
 var scrollY = 0;
 
@@ -2783,6 +2785,7 @@ var mmLockT = 0; /* マルチミサイルのロックオン時間の残りフレ
 var items = []; /* ドロップアイテム：{ kind:'score'|'pouch'|'life', ... }。score は自機へ弧を描いて吸い込まれ、pouch/life はゆっくり下へ流れて触れると取得（updateItems / drawItems 参照） */
 var playerSprinklers = []; /* ブラスターのサブ「スプリンクラー」（プレイヤー用）：設置中は { x, y, life, ang, sprayT, seed } */
 var suminaga = null; /* ブラスターのスペシャル「スミナガシート」：展開中は { x, y, t, phase }、無いときは null（ダメージはないので命中管理は持たない） */
+var sloshSwingSeq = 0; /* スロッシャーの振りごとの通し番号（同じ振りで同じ相手に直線分・先端分を重ねないため） */
 var sloshPuddles = []; /* スロッシャーの着弾地点に残るインクの水たまり：{ x, y, t, life, hitSet, bossHit, seed }（0.6秒残り、触れた敵・ボスに1回だけダメージ） */
 var suctionBombs = []; /* キューバンボム（吸着後）：{ x, y, t, fuse, target, ox, oy, beep2, seed }（target が敵オブジェクト／'boss' ならついていく） */
 var tornadoes = []; /* トリプルトルネードの竜巻：{ x, y, vx, vy, t, life, hitAt, bossHitAt, seed } */
@@ -6172,8 +6175,10 @@ function updatePlayer() {
        塊はほぼ真上に飛び、着弾距離が手前から奥へ段階的に伸びる）。
        長押しでは連続発射せず、押し直しが必要。発射間隔は
        SLOSHER.interval フレーム（約0.7秒）で、その間はインクロック対象
-       （inkLocked 側）。一番奥の塊（sloshCenter）が着弾した地点に
-       水たまりが0.6秒残る（着弾の判定は自機弾ループ側） */
+       （inkLocked 側）。判定は原作と同じ二箇所で、手前の塊は直線部分
+       （lineDmg・弱め）、一番奥の塊（sloshCenter）は先端の飛沫
+       （tipDmg・一番強い）として扱い、着弾した地点に水たまりが0.6秒残る
+       （当たり判定は自機弾ループ側） */
     if (p.sloshSwingT > 0) p.sloshSwingT--;
     if (firePressed && p.fireT <= 0) {
       if (!consumeInk(tankDef.shotCost)) { warnNoInk(); p.fireT = 10; }
@@ -6181,16 +6186,20 @@ function updatePlayer() {
         p.fireT = SLOSHER.interval;
         p.sloshSwingDir = -(p.sloshSwingDir || 1);
         p.sloshSwingT = 14;
+        sloshSwingSeq++;
         for (var bk3 = 0; bk3 < SLOSHER.blobs; bk3++) {
           /* 直線状：横へは広げず、着弾距離だけ手前（射程の52％）から
-             奥（射程いっぱい）へ段階的に伸ばして縦一列にばらまく */
+             奥（射程いっぱい）へ段階的に伸ばして縦一列にばらまく。
+             一番奥の塊が先端の飛沫で、大きくて一番強い */
           var bfrac3 = SLOSHER.blobs === 1 ? 1 : 0.52 + 0.48 * bk3 / (SLOSHER.blobs - 1);
+          var btip3 = bk3 === SLOSHER.blobs - 1;
           var bspd3 = SLOSHER.speed * (0.94 + Math.random() * 0.10);
           var brange3 = SLOSHER.range * bfrac3;
           pBullets.push({ x: p.x + (Math.random() - 0.5) * 6, y: p.y - 16,
                           vx: (Math.random() - 0.5) * 0.3, vy: -bspd3,
-                          dmg: SLOSHER.dmg, r: SLOSHER.r * (0.9 + 0.25 * bfrac3),
-                          slosher: true, sloshCenter: bk3 === SLOSHER.blobs - 1,
+                          dmg: btip3 ? SLOSHER.tipDmg : SLOSHER.lineDmg,
+                          r: SLOSHER.r * (btip3 ? 1.35 : 0.9 + 0.15 * bfrac3),
+                          slosher: true, sloshCenter: btip3, sloshSwing: sloshSwingSeq,
                           life: Math.max(8, Math.round(brange3 / bspd3)),
                           seed: Math.random() * 6.283 });
         }
@@ -6606,7 +6615,35 @@ function update() {
     var br = pb.r || 3.2;
     var dmg = pb.dmg || 1;
     var hit = false;
-    if (pb.wide || pb.tall) {
+    if (pb.slosher) {
+      /* スロッシャー：原作同様、直線部分（弱め）と先端の塊（強め）の
+         二箇所判定。同じ振りでは同じ相手に直線分・先端分を各1回だけ
+         与え、塊はザコを貫通して進む。先端の塊がボスに当たったときは
+         その場で水たまりを残して消える（着弾と同じ扱い） */
+      var sKey = pb.sloshCenter ? 'sloshTipSwing' : 'sloshLineSwing';
+      if (boss && boss.state !== 'dying' && Math.abs(pb.x - boss.x) < boss.r + br && Math.abs(pb.y - boss.y) < boss.r + br + 2) {
+        if (!boss.invuln && boss[sKey] !== pb.sloshSwing) {
+          boss[sKey] = pb.sloshSwing;
+          damageBoss(dmg); score += 10;
+          if (Math.random() < 0.3) sHit();
+          burst(pb.x, pb.y, INK_P, 3, 1.6);
+        }
+        if (pb.sloshCenter) hit = true; /* 先端はボスに当たったら着弾扱い */
+      }
+      if (!hit) {
+        for (var sj2 = 0; sj2 < enemies.length; sj2++) {
+          var se3 = enemies[sj2];
+          if (se3.dead || se3[sKey] === pb.sloshSwing) continue;
+          if (Math.abs(pb.x - se3.x) < se3.r + br && Math.abs(pb.y - se3.y) < se3.r + br + 2) {
+            se3[sKey] = pb.sloshSwing;
+            damageEnemy(se3, dmg); score += 10;
+            if (Math.random() < 0.3) sHit();
+            burst(se3.x, se3.y, INK_P, 3, 1.6);
+          }
+        }
+      }
+    }
+    else if (pb.wide || pb.tall) {
       /* ワイパーの斬撃弾：中心点ではなく線分への最短距離（slashDist）で判定する。
          ザコ敵は貫通し（同じ敵には1回だけ当たる）、ボスに当たったときは
          ほかの弾と同じくその場で消える */
@@ -8924,7 +8961,7 @@ function startBossRushStage(idx) {
   enterWarning();
 }
 function startGame() {
-  cancelDbgSeq(); /* タイトル画面のZ決定の開始待ちが残っていたら取り消す */
+  dbgKeyQ = dbgKeyW = false; /* 隠しコマンドの押下状態を持ち越さない */
   initAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   score = 0; graze = 0;
@@ -9148,6 +9185,16 @@ window.addEventListener('keydown', function(ev) {
     if ((ev.code === 'Escape' || ev.code === 'KeyP') && !ev.repeat) { closeOptions(); ev.preventDefault(); }
     return;
   }
+  /* 隠しコマンド：タイトル画面でQとWを同時押しすると全ステージが解放される。
+     ゲーム内には記載しない。解放はそのセッション限りで記録は書き換えない */
+  if (state === 'title' && !ev.repeat && (ev.code === 'KeyQ' || ev.code === 'KeyW')) {
+    if (ev.code === 'KeyQ') dbgKeyQ = true; else dbgKeyW = true;
+    if (dbgKeyQ && dbgKeyW && !debugUnlockAll) {
+      debugUnlockAll = true;
+      syncModeUI();
+      beep(880, 1320, 0.12, 'sine', 0.05);
+    }
+  }
   var isEnter = ev.code === 'Enter' || ev.code === 'NumpadEnter';
   /* 決定キー（Enter）：ポーズ画面・タイトル画面・リザルト画面などの選択決定に使う。
      射撃キー（Z）でも決定できる（下の各分岐）。ボタンにフォーカスがあるときの Enter は
@@ -9162,38 +9209,14 @@ window.addEventListener('keydown', function(ev) {
       if (state === 'over' || state === 'victory') { startGame(); ev.preventDefault(); return; }
     }
   }
-  /* タイトル画面でZ・V以外のキーを押したら隠しコマンドの数え上げをリセットする
-     （開始待ちタイマーはそのまま。Enter決定やスタートボタンは従来通り即開始） */
-  if (state === 'title' && !ev.repeat && ev.code !== 'KeyZ' && ev.code !== 'KeyV') dbgSeqZ = 0;
   /* 決定キー（射撃キー Z）：メニュー画面では Enter と同じ決定として働く */
   if (ev.code === 'KeyZ' && !ev.repeat && state !== 'playing') {
     if (state === 'gameover') { endGame(false); ev.preventDefault(); return; }
-    if (state === 'title') {
-      /* 隠しコマンド（Zを3回押してからVで全ステージ解放）を受け付けるため、
-         Z決定の開始を400msだけ待つ。待っている間にZを押し直すと数え上げが
-         進んで待ち時間が延び、Vを押すと解放してタイトル画面に留まる。
-         何も押さなければ従来通りゲームが始まる（Enter・スタートボタンは即開始） */
-      dbgSeqZ = Math.min(dbgSeqZ + 1, 3);
-      if (dbgSeqTimer) clearTimeout(dbgSeqTimer);
-      dbgSeqTimer = setTimeout(function() {
-        dbgSeqTimer = null; dbgSeqZ = 0;
-        if (state === 'title' && !optionsOpen) startGame();
-      }, 400);
-      ev.preventDefault(); return;
-    }
+    if (state === 'title') { startGame(); ev.preventDefault(); return; }
     if (state === 'clear' || state === 'over' || state === 'victory') {
       if (state === 'clear') el('clearOverlay').hidden = true;
       startGame(); ev.preventDefault(); return;
     }
-  }
-  /* 隠しコマンドの仕上げ：タイトル画面でZを3回押したあと（開始待ちの間）に
-     Vを押すと全ステージが解放される。ゲーム内には記載しない */
-  if (ev.code === 'KeyV' && !ev.repeat && state === 'title' && dbgSeqZ >= 3 && dbgSeqTimer) {
-    cancelDbgSeq();
-    debugUnlockAll = true;
-    syncModeUI();
-    beep(880, 1320, 0.12, 'sine', 0.05);
-    ev.preventDefault(); return;
   }
   if (state === 'playing' && paused) {
     /* ポーズ中：ポーズメニューの操作だけを受け付ける（移動キーで選択を上下、射撃キー／Enterで決定）。
@@ -9229,6 +9252,8 @@ window.addEventListener('keyup', function(ev) {
   if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') { shiftHeld = false; syncFocusHeld(); }
   else if (ev.code === 'Space') { spaceHeld = false; syncFocusHeld(); ev.preventDefault(); }
   else if (KEYMAP[ev.code]) { keys[KEYMAP[ev.code]] = false; }
+  if (ev.code === 'KeyQ') dbgKeyQ = false;
+  else if (ev.code === 'KeyW') dbgKeyW = false;
   if (ev.code === 'KeyZ') { firing = false; ev.preventDefault(); }
 });
 /* タッチ/マウス：相対ドラッグ移動（マウス用に残す。タッチは下のフローティングスティックを使う） */
@@ -9497,7 +9522,7 @@ function setLefty(on) {
 }
 
 function showTitle() {
-  cancelDbgSeq();
+  dbgKeyQ = dbgKeyW = false;
   state = 'title';
   paused = false;
   syncStageBgm(); /* タイトル画面ではBGMは鳴らさない */
