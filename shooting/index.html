@@ -41,7 +41,7 @@
         -webkit-font-smoothing: antialiased;
       }
       .layout {
-        max-width: 1080px;
+        max-width: 1240px;
         margin: 0 auto;
         padding: 14px 12px 28px;
         display: flex;
@@ -49,11 +49,13 @@
         align-items: flex-start;
         justify-content: center;
       }
-      .stage-col { flex: 0 1 500px; min-width: 0; }
+      .stage-col { flex: 0 1 640px; min-width: 0; }
       .frame {
         position: relative;
         width: 100%;
-        max-width: 500px;
+        /* 遊び方の項目を消した分、ゲーム画面を大きくする（500px→640px）。
+           縦が画面に収まらない場合は高さに合わせて縮小し、3:4は維持する */
+        max-width: min(640px, calc((100dvh - 28px) * .75));
         margin: 0 auto;
         border-radius: 14px;
         border: 3px solid #000;
@@ -160,20 +162,6 @@
       }
       .controls button.primary { background: var(--btn); color: var(--btn-text); border-color: transparent; }
       .controls button:active { transform: scale(.96); }
-      .howto {
-        max-width: 880px; margin: 0 auto; padding: 0 12px 30px;
-      }
-      .howto-inner {
-        background: var(--panel); border: 1px solid var(--panel-line);
-        border-radius: 14px; padding: 16px 20px;
-      }
-      .howto h2 { margin: 0 0 8px; font-size: 16px; }
-      .howto ul { margin: 0; padding-left: 1.2em; line-height: 1.85; font-size: 14px; }
-      .howto kbd {
-        font-family: inherit; font-weight: 700; font-size: 12.5px;
-        border: 1px solid var(--panel-line); border-bottom-width: 2px; border-radius: 6px;
-        padding: 0 6px; background: var(--bg);
-      }
       /* ===== タッチコンソール（スマホ用） =====
          ゲーム画面の左側に置く操作パネル。固定スティックは置かず（スティックは
          タッチした場所に出るフローティング式）、丸ボタンでサブ／スペシャル／モード切替、
@@ -327,17 +315,17 @@
         .layout { flex-direction: column; align-items: center; padding-top: 10px; }
         aside.hud { flex: none; width: 100%; max-width: 400px; order: 3; }
         .stage-col { order: 1; width: 100%; flex: 0 1 auto; }
-        /* スマホ版のゲーム画面も少し大きくする（上限440px。幅の狭い端末では画面幅いっぱい） */
-        .frame { max-width: 440px; }
+        /* スマホ版のゲーム画面も大きくする（上限560px。幅の狭い端末では画面幅いっぱい） */
+        .frame { max-width: 560px; }
         /* ゲーム画面外UI（ミニHUDの上のバー）もフレーム幅に合わせる。
            ボスバー／ステージ名／ポーズボタンはゲーム画面の中に表示するので幅合わせは不要 */
-        .top-ui { max-width: 440px; }
+        .top-ui { max-width: 560px; }
         /* スマホ縦持ちではコンソールをゲーム直下に置く。
            ボタン類（丸ボタン群＋射撃ボタン）は右側に詰め、左側はスティック操作用の
            余白（スティックエリア）として空ける。左利きモードでは左右反転し、
            ボタン類が左、スティックエリアが右になる */
         .touch-console {
-          order: 2; flex: none; width: 100%; max-width: 440px;
+          order: 2; flex: none; width: 100%; max-width: 560px;
           flex-direction: row; justify-content: flex-end;
           align-items: center; gap: 20px; padding: 10px;
           touch-action: none;
@@ -611,6 +599,8 @@
         color: var(--ink-lime); margin-left: 8px;
       }
       .mode-btn .dname { font-family: inherit; font-size: 13px; font-weight: 800; }
+      /* メインモードで未解放のステージ：選べないことが分かるよう薄くする */
+      .mode-btn.locked { opacity: .45; cursor: not-allowed; }
       .mode-btn .ddesc { font-size: 10px; line-height: 1.45; }
       @media (max-width: 760px) {
         .mode-select { max-width: 100%; }
@@ -639,7 +629,7 @@
          ポーズボタンはゲーム画面の中に戻したので、このバーはスマホ版プレイ中のみ表示する */
       .top-ui {
         display: none; align-items: flex-start; gap: 8px;
-        max-width: 500px; margin: 0 auto 8px;
+        max-width: 640px; margin: 0 auto 8px;
       }
       .ingame-hud {
         display: none;
@@ -664,7 +654,7 @@
       .ingame-hud .life-ic { width: 16px; height: 18px; }
       .ingame-hud .none { color: #fff; font-size: 11px; font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 700; }
       /* ===== スマホ版：プレイ中のスクロール固定とレイアウト =====
-         プレイ中（body.in-game）はページのスクロールを固定し、下の遊び方と
+         プレイ中（body.in-game）はページのスクロールを固定し、
          右側HUDパネルを隠して、ゲーム画面＋タッチコンソールだけを画面内に収める。
          縦に収まらない場合はゲーム画面（フレーム）を自動で縮小する。
          タイトル画面では通常通りスクロールでき、下の表示も出る */
@@ -672,7 +662,6 @@
         html, body { overscroll-behavior: none; }
         body.in-game { overflow: hidden; height: 100vh; height: 100dvh; touch-action: none; }
         body.in-game .layout { height: 100vh; height: 100dvh; overflow: hidden; padding-bottom: 10px; }
-        body.in-game .howto { display: none; }
         body.in-game aside.hud { display: none; }
         body.in-game .top-ui { display: flex; }
         body.in-game .ingame-hud { display: flex; }
@@ -682,8 +671,8 @@
            外側UI＋ゲーム画面＋コンソールがスマホの画面内に収まるよう縮小する。
            ボスバー・ポーズボタン・ステージ名はゲーム画面の中に表示するため、外側の確保量は
            ミニHUDバー＋コンソール分のみ。縦横比は常に3:4固定で、縮小してもキャラの比率は変わらない */
-        body.in-game .frame { max-width: min(440px, calc((100vh - 262px) * .75)); max-width: min(440px, calc((100dvh - 262px) * .75)); }
-        body.in-game .top-ui { max-width: min(440px, calc((100dvh - 262px) * .75)); }
+        body.in-game .frame { max-width: min(560px, calc((100vh - 262px) * .75)); max-width: min(560px, calc((100dvh - 262px) * .75)); }
+        body.in-game .top-ui { max-width: min(560px, calc((100dvh - 262px) * .75)); }
       }
       /* ===== スマホ版：ボス体力表示などをPC版に合わせ、改行させずに縮小して1行に収める =====
          名前・体力ゲージ・スペルカード残り時間はPC版と同じ横並びのまま、スペル名も1行。
@@ -804,15 +793,15 @@
               <h2>モードをえらぶ<span class="en">MODE SELECT</span></h2>
               <div class="diff-row">
                 <button type="button" class="diff-btn mode-btn" id="modeBtnMain" aria-pressed="false"><span class="dname">メインモード</span><span class="ddesc">ステージを選んで単体でプレイ</span></button>
-                <button type="button" class="diff-btn mode-btn" id="modeBtnBossRush" aria-pressed="false"><span class="dname">ボスラッシュ</span><span class="ddesc">道中なし・ボス2体と連続戦闘</span></button>
+                <button type="button" class="diff-btn mode-btn" id="modeBtnBossRush" aria-pressed="false"><span class="dname">ボスラッシュ</span><span class="ddesc" id="modeBossRushDesc">道中なし・？？？ → ？？？</span></button>
                 <button type="button" class="diff-btn mode-btn sel" id="modeBtnArcade" aria-pressed="true"><span class="dname">アーケード</span><span class="ddesc">1面から2面まで連続クリア</span></button>
               </div>
             </div>
             <div class="mode-select" id="stageSelect" hidden>
               <h2>ステージをえらぶ<span class="en">STAGE SELECT</span></h2>
               <div class="diff-row">
-                <button type="button" class="diff-btn mode-btn sel" id="stageBtn0" aria-pressed="true"><span class="dname">1面 デカライン下町</span><span class="ddesc">ボス：ウツホ</span></button>
-                <button type="button" class="diff-btn mode-btn" id="stageBtn1" aria-pressed="false"><span class="dname">2面 マサバ海峡大橋</span><span class="ddesc">ボス：フウカ</span></button>
+                <button type="button" class="diff-btn mode-btn sel" id="stageBtn0" aria-pressed="true"><span class="dname">1面 デカライン下町</span><span class="ddesc" id="stageBoss0">ボス：？？？</span></button>
+                <button type="button" class="diff-btn mode-btn locked" id="stageBtn1" aria-pressed="false" aria-disabled="true"><span class="dname">2面 マサバ海峡大橋</span><span class="ddesc" id="stageBoss1">1面クリアで解放</span></button>
               </div>
             </div>
             <div class="weapon-select">
@@ -927,35 +916,6 @@
           <span class="mini-logo-text">splatoon<br />shooting</span>
         </div>
       </aside>
-    </div>
-
-    <div class="howto">
-      <div class="howto-inner">
-        <h2>遊び方</h2>
-        <ul>
-          <li>モードは3つ。タイトル画面で選べる。メインモードは、1面「デカライン下町」（ボス「ウツホ」）と2面「マサバ海峡大橋」（ボス「フウカ」）のどちらかを選んで単体でプレイするモードで、クリアしたら結果表示になって次のステージへは進まない（2面単体でも通常の初期状態から始まる）。ボスラッシュモードは道中なしで、ウツホ→フウカの順にボスと連続で戦うモードで、スコア・グレイズ・残機・スペシャル・ブキは引き継ぐが、ボス間で残機は回復せず、ウツホ撃破時のパウチ・残機の確定ドロップも出ない。アーケードモードは1面から連続でクリアしていくモードで、1面のボス「ウツホ」を倒すと、スコア・グレイズ・残機・スペシャル・ブキを引き継いだまま2面「マサバ海峡大橋」へ続く。その際、ウツホはスペシャル用のパウチ2つと残機2つを確定で落とすので、全部回収してから次へ進もう。道中のザコ敵の弾幕を避けながらショットで撃破し、各ステージ最後のボスを倒して進め。ステージ開始時は、ステージ名の表示が消えてから敵が現れ始める。</li>
-          <li>タイトル画面で難易度を選べる。NORMALは通常の弾幕で、EASYは弾幕の密度を減らしたモード（敵弾の数が少なくなり、発射間隔が広がって、弾の速さも少しゆっくりになる）。</li>
-          <li>オプション画面はタイトル画面の「オプション（音量・設定）」と、ポーズメニューの「オプション」から開ける。BGMとSEの音量をそれぞれ0〜100％で調整できるほか、サウンドのON/OFF・難易度・左利き配置もここで切り替えられる（タイトル画面やHUDのボタンと同じ設定で、どちらで変えても同期する）。</li>
-          <li>BGMは道中曲とボス戦曲の2曲で、それぞれループ再生される。ボスが近づくと道中曲が止まって警告音が1回鳴り、鳴り終わるとボスが登場してボス戦中はボス戦曲に切り替わる。ポーズ中やサウンドOFFのときは全部止まる。</li>
-          <li>ザコ敵は上から降りてくるだけじゃない。横切る隊列、斜めの突入、弧を描く侵入、左右に切り返すジグザグ、画面端で待ち伏せてから突進してくるスナイパーなど、動きのバリエーションに注意。</li>
-          <li>道中の敵は全てオクタリアンで、見た目は<a href="https://wikiwiki.jp/splatoon2mix/%E3%82%AA%E3%82%AF%E3%82%BF%E3%83%AA%E3%82%A2%E3%83%B3%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">Splatoon2攻略Wiki「オクタリアン一覧」</a>の各オクタリアンのデザインを、ボス「ウツホ」の絵柄に合わせてデフォルメしたイラスト。1面に出てくるのは、基本のタコトルーパー、上位兵のバイタコトルーパー、回転しながら弾をばらまくタコトルーパーボンボン、狙撃のタコスナイパー、小型のタコポッド、そして青いマシンに乗ったタテタコトルーパー（前面の大きなタテが壊れるまで本体にダメージが通らず、タテが傷つくとヒビ表示が出る）の6種。2面では、素早く動き回るスタコラー、さらに小さいトビタコポッド、プロペラで空を飛んでホバリングしながら大きく左右に揺れて狙撃してくるタコプターも加わり、敵は少し硬く弾も少し速くなる。そして道中の最後には中ボスのタココマンダーが出現する。背の高いピンクの体にクリーム色の腹、頭の黒い帽子、サングラスに紫の唇という姿で、台座つきのスピナーに似た多銃身の武器を持ち、一方向へ弾を発射し続けてくる。その発射方向はぐるりと360度回っていくので、渦を巻くように流れてくる弾の隙間を縫って反撃しよう。タココマンダーを倒すと、その直後にチェックポイントが設置される（アーケードモードでは2面の開始時点もチェックポイントになる。ボスラッシュモードでは各ボスの開始時点がチェックポイントになる）。その後にゲームオーバーになっても、リザルト画面の「チェックポイントから再挑戦」から、記録時点のスコア・グレイズを引き継いで再挑戦できる（残機・スペシャルは初期状態に戻る）。</li>
-          <li>ドロップアイテム：少し強い敵（バイタコトルーパーなど）以降を倒すと、すごく小さなオレンジのボールのスコアアイテムを落とす。スコアアイテムは自動で自機へ吸い込まれ、そのとき跳ね上がって弧を描きながら向かってくる（影と大きさで高さが分かる）。点数は敵の強さで変わる。硬い敵（タコトルーパーボンボン／タテタコトルーパー）を倒すと確率で、中ボスのタココマンダーを倒すと確定で、スペシャル用の銀色のパウチ（サーモンランで頭につけているもの）と残機のどちらか一方をランダムに落とす。こちらはゆっくり下へ流れるので自機で触れて取るほか、自機に近づいてグレイズ範囲の2倍以内に入ると吸い込まれる。パウチを取るとスペシャルが1つ増える（最大3つまで。満タンのとき取るとスコアになる）。残機を取ると残機が1つ増える。</li>
-          <li>ボスは複数のスペルカード（五月雨ウツボ・ウツボ大渦・ウツボ大転身）を使い分け、その合間には通常弾幕フェイズが挟まる。ボスバーの右端には、現在のスペルカード（フェイズ）の残り時間が表示される。最初のスペル「五月雨ウツボ」は本体に攻撃が通らない耐久スペルで、上から下へ通り過ぎるウツボが通り道に起爆弾を残していく。起爆弾は数秒後に予告サークルの範囲で爆発するので、範囲を避けて30秒耐えきれば次へ進める（この間、ボスの体力バーは残り時間を表示する）。2番目のスペル「ウツボ大渦」も本体に攻撃が通らない耐久スペルで、この間ウツホは画面上部中央に固定されて動かない。発動と同時に6匹のウツボがウツホを中心にゆっくり渦を描いて回り始め、渦はウツホのすぐ近くから内側から徐々に外へ広がっていく。ウツボたちは通り道が重ならないよう等間隔に渦を巻く。ウツボは最終的に画面からいなくなる。ウツボは下の層にいるので薄暗く見え、体に触れても被弾しない。危ないのは、ウツボが通った跡に残る黄色いインク玉のほうで、自機の半分ほどの大きさで、触れると被弾する。インク玉はスペシャルで消すこともできるが、消えてから6秒後に同じ位置・数で復活する。さらにウツホは2秒ごとに全方位へ弾幕を放ってくる。その弾はゆるやかにカーブしながら広がり、曲がって戻ってくることなく画面外へ消えていく。ウツボが全て画面からいなくなって8秒たつと、残ったインク玉は即座に消滅し、代わりにウツボが約6匹、曲線を描いて全方向へそこそこ速く飛び出して、その軌道上にインク玉を敷き詰めていく。その間、ウツホの全方位弾幕は止まる。敷き詰めが終わって2秒たつと、敷かれたインク玉の渦全体がウツホを中心に回転を始める。基本は時計回りだが、回転が始まる時点で自機が画面左上にいる場合だけ反時計回りになる。渦が6分の1ほど回ったら回転は終わり、インク玉は消滅する。その後はウツホが全方位へ14発の弾幕を同じように放ってくるので、スペルが終わるまでかわし続けよう。このスペル中は自機の動きがゆっくりになるので、インク玉の隙間を縫いながら弾幕をかわして耐えきれば次へ進める。3番目のスペル「ウツボ大転身」は耐久ではなく、本体（ウツホ）の体力を削り切って突破するスペル。ウツボが集まった一つの塊が画面上部から現れて、2秒間自機を狙ってから（突進方向は照準線で予告される）その方向へゆっくり突進し、通り道には進行方向と垂直を中心に少しブレながら広がる弾が残る。突進はウツボの体の先端まで画面の中に収まる範囲で止まり、画面外へは出ていかない。突進のあとは3秒待機して、初めに戻ってまた狙い直すのを繰り返す。塊を形作るウツボの体に触れても被弾するので、塊と垂直弾をかわしながら本体を撃ち続けよう。通常弾幕のうち最初と最後は、渦を巻くように広がる弾と、3発ずつ自機を狙ってくる弾を織り交ぜた弾幕で、フェイズが進むほど激しくなる。スペル1のあとの通常弾幕だけは様子が違い、ウツホは短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放ってくる。時折、横に長い弾を縦向きにしたような、少し速い縦長の弾（縦斬り）も織り交ぜてくるが、撃つ前には一瞬ためる時間があり、その間は照準線で方向が予告される。10秒撃つと1秒のクールタイムが入るので、その隙に攻めよう。さらにその間、ウツホは定期的にスプリンクラーを2つ放出する。スプリンクラーは画面の左半分と右半分に1つずつ、画面上部のランダムな位置に置かれ、対称の二方向へ小さい弾をばら撒きながら発射方向が回転し続け、5秒経つと消滅する。スペルカードが始まるときは専用の発動音が小さく鳴る。通常弾幕とスペルカードの間でフェイズが切り替わるときは、その時点で画面上にある敵弾が全部消える。スペルを被弾せずに破るとボーナス（通常弾幕フェイズはボーナス対象外）。2面のボス「フウカ」は、回転連射や二重螺旋、全方位連射などのスペルカードを使ってくる。</li>
-          <li>敵弾に近づく（かすり）とグレイズでスコアアップ。当たり判定は中心の小さい点だけ。グレイズ範囲は自機の周りのインクの輪とぴったり同じで、敵弾の中心が輪の内側に入るとグレイズになる。ピンチではスペシャル（<kbd>C</kbd>）で弾を全部消せる。スペシャルを使うとインクも全回復する。</li>
-          <li>ブキはタイトル画面で選べる。今はシューター・マニューバー・チャージャー・ワイパー・フデ・スピナー・スロッシャー・ブラスターの8種が使えて、それぞれ性能が違う。選んだブキは自機の横に表示される。ほかのブキは準備中。</li>
-          <li>インクタンク：ブキごとに使い勝手が違う。自機の周りの細い円ゲージと右側HUDのINKで残量が分かる（残り少ないと色が変わる）。ショットやサブで減り、サブはインクを多めに使う。撃つのをやめると自動で回復するほか、敵を倒したりグレイズしても回復する。ただし「インクロック」として、クールタイム（ワイパーの横振り、ブラスター・スロッシャーの発射間隔、各サブの再使用待ち、シールドの再展開待ち、スペシャル直後など）が明けるまでは、自動回復も撃破・グレイズでの回復もしない（その間、自機の周りのインクゲージは灰色になる）。空になると「インク不足！」と表示されて撃てなくなる。スペシャル（<kbd>C</kbd>）を使うと満タンまで全回復する。復活時も満タンになる。</li>
-          <li>ブキごとのタンク：シューター・マニューバー・ワイパー・フデ・スピナー・スロッシャー・ブラスターは回復がはやめ、チャージャーはやや遅め。チャージャーはためた量に応じてインクを使う。</li>
-          <li>スマホ操作：タッチ端末ではタッチコンソールが出る（PCではゲーム画面の左、スマホ縦持ちではゲーム画面の下）。スマホ縦持ちではボタン類が右側に寄っていて、コンソール左側の「スティックエリア」がスティック操作用の余白になっている。スティックは普段は表示されず、プレイ中に画面のどこでも（ボタン以外の場所）タッチすると、その場所に半透明のスティックが出て、倒した方向・量で移動できる。スティック操作時の移動速度はPCのキー操作と同じで、最大まで倒せばキー操作と同じ速度がすぐ出る。指を離すとスティックは消える。移動はスティック専用で、倒しただけでは弾は出ない。射撃はコンソール右側の大きな「射撃」ボタンを押している間だけ続く（チャージャーは押している間でチャージ開始、離した瞬間に発射。ワイパーは短く押して離すと横振り（1回だけ）、押し続けるとタメ斬りのチャージになって（タメ中は弾が出ない）、離すと縦向きの斬撃を放つ。スピナーは押している間でチャージ、離すとためた分だけ撃ち続ける。フデは射撃ボタンをタッチすると2回振り、押しっぱなしを続けるとフデを前に突き出して速く走る「フデ走り」になる（走った跡に残るインクの線は、触れた敵や敵弾を消す。フデ走りのインクは移動した距離に応じて減る）。スティックの横の丸ボタンでサブ／スペシャル／モード切替ができ、スティックを倒したまま別指で押せる。HUDの「左利き配置」をONにすると、射撃ボタンと丸ボタンの配置が左右反転する左利きモードになる。ポーズ中はコンソールのボタンを押せない。PCはスイッチ方式ではなく、キーボードのショットキー（Z）を押している間だけ撃つ従来の操作（スペースは低速移動用）。スマホ版ではプレイ中に画面がスクロールしないよう固定され、下の遊び方や右側のHUDパネルは表示されず、画面外に表示するのはハイスコア・スコア・残機・スペシャルだけで、ゲーム画面には重ねず、ゲーム画面の上の外側バーに表示される（画面に収まらないときは、キャラの比率を変えずにゲーム画面が自動で縮小される）。ポーズボタンとボスHPバー、ステージ名は以前と同じくゲーム画面の中に表示される。</li>
-          <li>シューター：正面にまっすぐ撃つ、扱いやすい標準ブキ。サブはスプラッシュボム：<kbd>X</kbd>で前方へ投げると爆発し、周りの敵や敵弾をまとめて吹き飛ばす。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはウルトラショット：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあとショットボタンを押すたびに巨大な弾を1発ずつ、3発まで撃てる（押しっぱなしでは出ない）。巨大な弾は進みながら当たった敵弾をかき消していく。発動中は自機の上に残り発数が出る。</li>
-          <li>マニューバー：自機の左右から撃つブキ。<kbd>Shift</kbd> / <kbd>V</kbd>を押すたびに、拡散（左右に広がる）と集束（前方中央に集まる）が切り替わる（押しっぱなしでは切り替わらない）。スペースは低速移動のみで、モードは切り替わらない。スマホではコンソールの「モード」ボタンでも切り替えられる。Vキー（スマホではモードボタン）で切り替えるとき、方向入力（矢印キー／WASD／スティック）をしていると、その方向へ自機4.5個分ほどステップ（スライド）し、ステップ中は無敵になる。ステップは連続2回までで、1回につきインクを20％消費する。約1秒ステップしないと連続回数はリセットされる。インクが20％未満のときや連続2回を使い切ったときはステップできず、モード切り替えだけが行われ、自機の上に理由が表示される（連続回数は自機の下にも表示される）。方向入力がないときはその場で切り替わるだけ。Shiftキーでの切り替えではステップしない。現在のモードは自機の下に表示される。サブはポイズンミスト：<kbd>X</kbd>で投げると、着弾地点にしばらく残る毒の霧が出る。霧を通った敵弾は小さくなり、霧の中にいる敵は動きが遅くなり、ボスが霧の中にいる間は少しずつダメージを受け続ける。スペシャルはウルトラチャクチ：<kbd>C</kbd>で発動すると敵弾を全部消し、自機がその場で真上へ大きくジャンプする。空中は無敵で操作はできない。着地判定は前方に計3つあり、前方70度の方向に左右の拳の着地判定が1つずつ、中央に本体の着地判定が1つある。まず前方2つの拳が着地して爆発し、そのあと本体が着地して周囲へ大きな爆発ダメージを与える。拳と本体、どちらの着地にもダメージ判定と効果音があり、それぞれの範囲内の敵弾も消す。発動中は浮いている自機の上にアイコンと名前が出て、元の位置と拳の着地地点には着地範囲のリングが出る。</li>
-          <li>チャージャー：ショットボタンを押し続けてためて、離すと発射するブキ。ためるほど弾が強くなり、しっかりためると敵を貫通する。最大までためるとレーザーになる。ためている間は、撃つ方向（前方）に赤い点線の射線が表示される。サブはスプラッシュシールド：<kbd>X</kbd>で自機の前方にシールドを展開して、敵の攻撃を受け止める。シールドに触れたザコ敵はそのまま倒れる（ボスには効かない）。傷つくにつれて色が変わり、壊れたあとしばらくは再展開できない。スマホ版では再展開までの間、サブボタンが黒くなり、時間が経つにつれて色がだんだん戻っていく。スペシャルはキューインキ：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあと約5.5秒間、前方（真上）のみに竜巻を発生させて、狭い範囲に入った敵弾をその場で消滅させ、吸い込んだものとして数える（弾を自機へ引き寄せたりはせず、範囲に入った時点で消える。範囲は進行方向ではなく前方のみ）。吸い込むほど竜巻は大きくなっていく。吸い込めるのは動いている敵弾だけで、動かない弾幕や敵・ウツボなどの生物は消滅しない。竜巻に触れた敵は消滅はしないが、動きが遅くなる。一定数吸い込むか約5.5秒たつと発射可能になり、ショットボタンを押すと吸い込んだ量に応じた大きさ・威力の爆発弾を発射する。爆発弾はボム系統と同じで、一定距離（約320px）進むと着弾して周囲に大きく爆発し、敵に直撃してもその場で爆発する。吸い込み中は吸い込む音が鳴り続け、弾を吸い込むたびに「スポッ」という音が鳴る。吸い込んだ数・残り時間・発射可能かどうかは自機の上に表示される。</li>
-          <li>ワイパー：横振りで横に長い斬撃を前方へ飛ばすブキ。斬撃は敵を貫通するので、横に並んだ敵をまとめて斬れる。振ると、自機の手元から刀が弧を描く動きと軌跡が見える。ショットボタンを短く押して離すと横振り（1回につき弾は1つだけ）。横振りは前の発射から0.25秒（15フレーム）経つまで次が出ず、クールダウン中は自機の上にゲージと残り秒数が出て、無理に撃とうとすると「横振りクールダウン中！」と表示される（タメ斬りには影響しない）。押し続けるとタメ斬りのチャージになり（タメ中は弾が出ない）、離すと縦向きの強い斬撃を放つ。タメた量で斬撃の強さが変わり、タメ中は自機の上にゲージが出る。タメ斬りは刀を後ろへ引いてから斬り下ろす動きになる。サブはクイックボム：<kbd>X</kbd>ですばやく前方へ投げると、着弾と同時に爆発する。インク消費が少なくクールダウンも短いので、続けて投げやすい。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはマルチミサイル：<kbd>C</kbd>で発動すると敵弾を全部消し、10秒のロックオン時間に入る。ロックオン時間中はメイン・サブの攻撃はできず、射撃ボタンを押すたびに前方（自機より上）の敵とボスを1体ずつ、最大4体までロックオンできる（ロックオンした敵には回転するレティクルが付く。同じ敵は重ねてロックできない）。10秒が終わると、ロックオンした敵の周りに合計12発のミサイルが自動で落下し（12発はロックした数で分け合い、4体なら各3発、1体ならその周りに12発。着弾点は目標の周りに散る）、着弾で爆発して周りの敵も巻き込む。ロックオンした敵が発射前に倒れたら、その敵はロックから外れて別の敵をロックし直せる。1体もロックしないまま10秒が終わるとミサイルは出ない。ロックオン中（残り時間とロック数）と落下中は、自機の上に状態が出る。</li>
-          <li>フデ：ショットボタンを連打するたびに筆を振って、前方へ扇状にインクをまき散らすブキ。振ると、自機の手元から筆先が弧を描く動きと軌跡が見える。インクは同時ではなく、振る向きに沿って片側から順に出て、出始めは小さく、飛びながら大きくなる。射程は短めなので、近づいてまとめて当てると強い。押しっぱなしでは振り続けず、押すたびに1回振る。押しっぱなしを続けると「フデ走り」になって、フデを前方に突き出したまま速く走れる。突き出したフデに触れた敵は小ダメージを受けて少し弾かれるので、走りながらなぎ払える。走った跡にはインクの線が約1秒残り、置かれてから0.2秒たった線に触れた敵や敵弾は消える。走っている間は、移動した距離に応じてインクを消費する（止まっている間は減らない）。サブはポイントセンサー：<kbd>X</kbd>で前方へ投げると、着弾地点から大きな波が広がって、波の範囲内の敵にセンサーが付く。センサーが付いた敵へのダメージは1.5倍になる。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはショクワンダー：<kbd>C</kbd>で発動すると敵弾を全部消し、そのあと7秒間「ショクワン状態」になる。状態中は無敵で、発動した場所には「もどる場所」の目印が残る。状態中にサブ（<kbd>X</kbd>／サブボタン）を押すと、スプラッシュボムの射程くらいの位置（前方）へ白く光る紐のような触手が伸び、着弾した瞬間に自機がその位置へ一気に突進する。突進のあとは通常通りフデで攻撃できる（状態中はフデ走りにはならない）。7秒たつか、敵弾を10発受けると状態が解除され、発動した場所へジャンプして戻る。ジャンプ中も無敵で、戻ってから0.2秒の間も無敵が続く。発動中は自機の上に残り時間と受けた弾の数が出る。</li>
-          <li>スピナー：チャージャーのようにショットボタンを押し続けてためるブキ。ためずに離すと単発のショット、ためて離すとその段階のまましばらく撃ち続ける。タメの段階が上がるごとに弾が速く・密になり、撃ち続ける時間も長くなる。撃ち続けている間にもう一度ボタンを押し始めると、射撃を中断してため直す。スピナーはほかのブキより移動が少し速い代わりに、ためている間は少し遅くなる。サブはトーピード：<kbd>X</kbd>で投げると、着弾地点から一番近い敵へ向かって飛んでいき、命中すると周りに小さな爆弾を6つ落とす（少し遅れて爆発する）。スマホではコンソールの「サブ」ボタンでも投げられる。スペシャルはグレートバリア：<kbd>C</kbd>で発動すると敵弾を全部消し、その場（発動した位置）に大きな円形のバリアを設置する。バリアは設置した位置に残り続け、自機についてこない。バリアの円の外から中へは敵弾が入ってこられないが、敵そのものはバリアを素通りして侵入してくるし、バリアの内側で生まれた敵弾は消えずにそのまま飛ぶ（外へ出ることもできる）。自分のショットはバリアに妨げられない。バリアは約17秒で消えるが、外からの敵弾を1発防ぐごとに持続時間が0.25秒ずつ削られ、残り時間が尽きると消える。持続中は約0.8秒間隔でリングが脈動し、バリアの音が鳴り続ける。残り時間が減るとバリアの色が変わり、バリアの上には残り時間が表示される。</li>
-          <li>ブラスター：撃った弾が少し進むと爆発するブキ。爆発で周りの敵をまとめて攻撃でき、敵に直撃させるとさらに大きなダメージになる。発射はゆっくりめ。<kbd>V</kbd>を押すたびに短射程と長射程が切り替わり（スマホではコンソールの「モード」ボタン）、長射程は火力が下がる代わりに遠くまで届く。切り替え時は自機の上に、現在のモードは自機の下に表示される。サブはスプリンクラー：<kbd>X</kbd>で前方に1つ設置すると、しばらくの間回転しながら周りへ小さい弾をばらまく。スペシャルはスミナガシート：<kbd>C</kbd>で発動すると、前方に薄い一枚の板のような大きなシートを投げて展開する。シートはゆっくり前に進み、ダメージはない代わりに、触れた敵弾はポイズンミストに触れたときと同じように小さくなって当たり判定も縮み、触れた敵はポイズンミストのときと同じ移動速度低下が7秒間続く。</li>
-          <li>スロッシャー：バケツを振って前方へ液体をばらまくブキ。ショットボタンを押すたびに1回だけ振り、押しっぱなしでは連続で出ない。液体の着弾地点にはしばらくインクが残り、触れた敵にダメージを与える。サブはキューバンボム：<kbd>X</kbd>で前方へ投げると着弾地点（近くに敵がいればその敵）にくっつき、ビープ音のあと少しして爆発して周りの敵や敵弾を吹き飛ばす。スペシャルはトリプルトルネード：<kbd>C</kbd>で発動すると敵弾を全部消し、前方3方向へ竜巻を放つ。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。</li>
-        </ul>
-      </div>
     </div>
 
     <!-- フローティングスティック：プレイ中に画面のどこでもタッチした場所に表示される -->
@@ -1084,9 +1044,11 @@ var difficulty = 'normal'; /* 難易度：'normal' | 'easy'。EASYは弾幕の�
 var leftyMode = false; /* 左利きモード：タッチコンソール内の配置を左右反転する（HUD・オプション画面で切替） */
 function isEasy() { return difficulty === 'easy'; }
 /* 道中の敵（雑魚敵・パターン移動中の敵）の発射間隔。道中の弾幕の難易度を
-   下げるため、従来より間隔を約35％広げてある（仮決め）。EASYではさらに
-   1.4倍に広げて弾幕を薄くする。ボス戦の発射間隔には使っていない */
-function fInt(base) { return Math.round(base * 1.35 * (isEasy() ? 1.4 : 1)); }
+   下げるため、従来より間隔を約35％広げてあった（係数1.35）。2026-12-13に
+   ryotaの指示で道中敵の発射する球の数をさらに35％下げるため、間隔の係数を
+   1.35÷0.65≒2.08にして発射頻度を約35％減らした。EASYではさらに1.4倍に
+   広げて弾幕を薄くする。ボス戦の発射間隔には使っていない */
+function fInt(base) { return Math.round(base * 2.08 * (isEasy() ? 1.4 : 1)); }
 var maneuverFocus = false; /* マニューバーの集束モード：Shift／Vを押すたびに拡散⇔集束が切り替わる（押しっぱなしでは切り替わらない） */
 /* マニューバーのモードチェンジ・ステップ（Vキー／スマホのモードボタンで切り替えるとき、
    方向入力があればその方向へ滑るように移動する）。dist は自機の表示サイズ
@@ -1337,16 +1299,18 @@ var SPRINKLER_SUB = { inkCost: 55, flight: 32, dist: 190, cooldown: 24, spraySpd
    シートに触れた敵（ボス含む）はポイズンミストの移動速度低下（SLOW.mul 倍）が
    slowDur フレーム（7秒）継続する（触れている間は更新され、離れてから7秒残る） */
 var SUMINAGA = { dur: 660, speed: 0.55, height: 150, throwDur: 26, throwDist: 300, slowDur: 420 };
-/* スロッシャー（仮決め）：バケツを振って前方へ液体の塊を扇状にばらまく。
+/* スロッシャー（仮決め）：バケツを振って前方へ直線状に液体をばらまく
+   （扇状には拡散しない。2026-12-13にryotaが指摘して直線状へ変更）。
    ショットボタンを押した瞬間に1回だけ振り、長押しでは連続発射しない
    （updatePlayer 側で firePressed のみを見る）。発射間隔は interval フレーム
    （42フレーム＝約0.7秒）で、ブラスターと同じくインクロック対象。
-   液体は blobs 個の塊（各 dmg）が前方へ飛び、中央の塊が着弾した地点
+   液体は blobs 個の塊（各 dmg）が前方へ直線状に並んで飛び（着弾距離が
+   手前から奥へ段階的に伸びる）、一番奥の塊が着弾した地点
    （射程いっぱい進んだ所／敵・ボスに当たった所）にインクの水たまりが
    puddleLife フレーム（36フレーム＝0.6秒）残り、触れた敵・ボスに
    puddleDmg のダメージを1回だけ与える（同じ相手には重ねない）。
    インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
-var SLOSHER = { interval: 42, blobs: 5, spread: 0.30, speed: 9.2, range: 238,
+var SLOSHER = { interval: 42, blobs: 5, speed: 9.2, range: 238,
                 dmg: 6, r: 9.5, puddleR: 38, puddleLife: 36, puddleDmg: 10 };
 /* キューバンボム（スロッシャーのサブ。仮決め）：前方へ投げ、着弾地点の
    近くに敵・ボスがいればその相手にくっついてついていき、いなければ
@@ -2767,6 +2731,30 @@ var stageIdx = 0;
 var gameMode = 'arcade';    /* プレイ中のモード：'main'（ステージ単体）| 'bossrush'（ボス2体連続）| 'arcade'（1面→2面連続。従来の流れ）。タイトル画面で選択し、リスタート・再挑戦でも同じモードで始まる */
 var mainStageSel = 0;       /* メインモードで選んだステージ（0＝1面デカライン下町／1＝2面マサバ海峡大橋） */
 var MODE_LABELS = { main: 'メインモード', bossrush: 'ボスラッシュモード', arcade: 'アーケードモード' };
+/* ユーザーごとの記録（ブラウザのlocalStorageに保存。2026-12-13にryotaが指示）：
+   bosses＝到達したことのあるボス（ボス戦開始時点で記録）、
+   cleared＝クリアしたことのあるステージ（ボス撃破時点で記録。モードは問わない）。
+   ボスの名前は到達済みのボスだけ表示し、未到達のボスは「？？？」と伏せる。
+   メインモードでは一つ前のステージをクリアしていないと次のステージを選べない */
+var RECORD_KEY = 'splatoon-shooting-records-v1';
+var records = { bosses: [false, false], cleared: [false, false] };
+try {
+  var recRaw = localStorage.getItem(RECORD_KEY);
+  if (recRaw) {
+    var recParsed = JSON.parse(recRaw);
+    if (recParsed) {
+      records.bosses = [!!(recParsed.bosses && recParsed.bosses[0]), !!(recParsed.bosses && recParsed.bosses[1])];
+      records.cleared = [!!(recParsed.cleared && recParsed.cleared[0]), !!(recParsed.cleared && recParsed.cleared[1])];
+    }
+  }
+} catch (e) { /* localStorageが使えない環境では記録なしで遊べるようにする */ }
+function saveRecords() {
+  try { localStorage.setItem(RECORD_KEY, JSON.stringify(records)); } catch (e) {}
+}
+function markBossReached(idx) { if (!records.bosses[idx]) { records.bosses[idx] = true; saveRecords(); } }
+function markStageCleared(idx) { if (!records.cleared[idx]) { records.cleared[idx] = true; saveRecords(); } }
+function bossDisplayName(idx) { return records.bosses[idx] ? STAGES[idx].bossName : '？？？'; }
+function stageUnlocked(idx) { return idx === 0 || !!records.cleared[idx - 1]; }
 var scrollY = 0;
 
 /* 床に散ったインク飛沫（絵柄のみ・当たり判定なし） */
@@ -3084,7 +3072,7 @@ function updateEnemy(e) {
   } else if (e.type === 'spinner') {
     if (e.y < 120) e.y += 2.0;
     else if (e.t > 400) e.y -= 1.7; /* 長居したら退場 */
-    else if (e.t % (isEasy() ? 12 : 9) === 0) { /* 道中の弾幕を緩めるため回転弾の間隔を広げた（従来 NORMAL 7／EASY 10）。EASYではさらに広い */
+    else if (e.t % (isEasy() ? 18 : 14) === 0) { /* 道中の球を35％減らすため回転弾の間隔を広げた（NORMAL 9→14／EASY 12→18）。EASYではさらに広い */
       e.ang += 0.42;
       fireBullet(e.x, e.y, e.ang, 1.8 * d, BULLET_COLORS.violet);
       fireBullet(e.x, e.y, e.ang + Math.PI, 1.8 * d, BULLET_COLORS.violet);
@@ -3115,10 +3103,10 @@ function updateEnemy(e) {
       if (e.flashT > 0) e.flashT--;
       e.fireA += Math.PI * 2 / 300; /* 発射方向の回転：約5秒（300フレーム）で360度を一周する */
       e.fireT--;
-      if (e.fireT <= 0) { /* 一方向への連射：道中（中ボス戦）の弾幕を緩めるため、間隔を従来（NORMAL 6／EASY 9フレーム）から NORMAL 8／EASY 11フレームへ広げた（仮決め） */
+      if (e.fireT <= 0) { /* 一方向への連射：道中の球を35％減らすため、間隔を NORMAL 8→12／EASY 11→17フレームへ広げた */
         fireBullet(e.x, e.y + 16, e.fireA, 2.2 * d, BULLET_COLORS.violet, 4.6);
         e.flashT = 3;
-        e.fireT = isEasy() ? 11 : 8;
+        e.fireT = isEasy() ? 17 : 12;
       }
     }
   }
@@ -4283,6 +4271,7 @@ function nextSpellOrDie(timeout) {
 }
 function finishBoss() {
   var b = boss;
+  markStageCleared(stageIdx); /* ボス撃破でステージクリアを記録する（メインモードの次ステージ解放に使う） */
   addScore(10000 + stageIdx * 5000, b.x, b.y);
   burst(b.x, b.y, INK_P, 60, 4.6);
   sExplode(true); shake = 18;
@@ -4294,7 +4283,7 @@ function finishBoss() {
     /* ボスラッシュでウツホを倒した場合：パウチ・残機の確定ドロップは出さず
        （ボス間で残機は回復しない）、そのまま次のボス（フウカ）へ続く。
        移行の判定は update の cleared フェイズ側 */
-    addText(W / 2, 210, 'ウツホ撃破！ 次はフウカ！', '#ffe95e', 16);
+    addText(W / 2, 210, 'ウツホ撃破！ 次は' + bossDisplayName(stageIdx + 1) + '！', '#ffe95e', 16);
   } else if (gameMode === 'main' && stageIdx < STAGES.length - 1) {
     /* メインモードで1面をクリアした場合：次のステージへは進まず、結果表示へ。
        確定ドロップも出さない */
@@ -6174,11 +6163,12 @@ function updatePlayer() {
     }
   } else if (weaponId === 'slosher') {
     /* スロッシャー：ショットボタンを押した瞬間（firePressed）に1回だけ
-       バケツを振って、前方へ液体の塊を扇状にばらまく。長押しでは連続
-       発射せず、押し直しが必要。発射間隔は SLOSHER.interval フレーム
-       （約0.7秒）で、その間はインクロック対象（inkLocked 側）。
-       中央の塊（sloshCenter）が着弾した地点に水たまりが0.6秒残る
-       （着弾の判定は自機弾ループ側） */
+       バケツを振って、前方へ直線状に液体をばらまく（扇状には拡散しない。
+       塊はほぼ真上に飛び、着弾距離が手前から奥へ段階的に伸びる）。
+       長押しでは連続発射せず、押し直しが必要。発射間隔は
+       SLOSHER.interval フレーム（約0.7秒）で、その間はインクロック対象
+       （inkLocked 側）。一番奥の塊（sloshCenter）が着弾した地点に
+       水たまりが0.6秒残る（着弾の判定は自機弾ループ側） */
     if (p.sloshSwingT > 0) p.sloshSwingT--;
     if (firePressed && p.fireT <= 0) {
       if (!consumeInk(tankDef.shotCost)) { warnNoInk(); p.fireT = 10; }
@@ -6187,14 +6177,15 @@ function updatePlayer() {
         p.sloshSwingDir = -(p.sloshSwingDir || 1);
         p.sloshSwingT = 14;
         for (var bk3 = 0; bk3 < SLOSHER.blobs; bk3++) {
-          var bt = SLOSHER.blobs === 1 ? 0 : bk3 / (SLOSHER.blobs - 1) * 2 - 1; /* -1〜1 */
-          var bang3 = -Math.PI / 2 + bt * SLOSHER.spread + (Math.random() - 0.5) * 0.04;
-          var bspd3 = SLOSHER.speed * (1 - Math.abs(bt) * 0.10) * (0.96 + Math.random() * 0.08);
-          var brange3 = SLOSHER.range * (1 - Math.abs(bt) * 0.08);
-          pBullets.push({ x: p.x + bt * 8, y: p.y - 16,
-                          vx: Math.cos(bang3) * bspd3, vy: Math.sin(bang3) * bspd3,
-                          dmg: SLOSHER.dmg, r: SLOSHER.r * (bt === 0 ? 1.15 : 0.92),
-                          slosher: true, sloshCenter: bt === 0,
+          /* 直線状：横へは広げず、着弾距離だけ手前（射程の52％）から
+             奥（射程いっぱい）へ段階的に伸ばして縦一列にばらまく */
+          var bfrac3 = SLOSHER.blobs === 1 ? 1 : 0.52 + 0.48 * bk3 / (SLOSHER.blobs - 1);
+          var bspd3 = SLOSHER.speed * (0.94 + Math.random() * 0.10);
+          var brange3 = SLOSHER.range * bfrac3;
+          pBullets.push({ x: p.x + (Math.random() - 0.5) * 6, y: p.y - 16,
+                          vx: (Math.random() - 0.5) * 0.3, vy: -bspd3,
+                          dmg: SLOSHER.dmg, r: SLOSHER.r * (0.9 + 0.25 * bfrac3),
+                          slosher: true, sloshCenter: bk3 === SLOSHER.blobs - 1,
                           life: Math.max(8, Math.round(brange3 / bspd3)),
                           seed: Math.random() * 6.283 });
         }
@@ -6294,6 +6285,7 @@ function update() {
     var warnLimit = soundOn ? Math.ceil(wDur * 60) + 90 : 180;
     if (warningPlaysDone >= 1 || phaseT >= warnLimit) {
       boss = makeBoss(stageIdx);
+      markBossReached(stageIdx); /* ボス戦開始時点で到達を記録する（以降ボス名が表示される） */
       phase = 'boss'; phaseT = 0;
       syncStageBgm(); /* ボス登場で警告音が止まり、ボス戦曲に切り替わる */
       document.getElementById('bossBox').hidden = false;
@@ -8707,7 +8699,7 @@ function render() {
     ctx.fillText('WARNING', W / 2, H / 2 - 2);
     ctx.font = '700 15px "M PLUS Rounded 1c", sans-serif';
     ctx.fillStyle = '#fff';
-    ctx.fillText(STAGES[stageIdx].bossName + ' が接近中…', W / 2, H / 2 + 30);
+    ctx.fillText(bossDisplayName(stageIdx) + ' が接近中…', W / 2, H / 2 + 30); /* 未到達のボスは名前を伏せる */
   }
   if (paused && state === 'playing') {
     ctx.fillStyle = 'rgba(5,6,10,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -8745,7 +8737,7 @@ function specialIconHtml() {
   return sdef ? '<img class="ic sp-ic" src="' + sdef.img + '" alt="" />' : TANK_SVG;
 }
 /* プレイ中かどうかで body.in-game を切り替える：スマホ版ではこのクラスで
-   スクロール固定・下の表示（遊び方／右側HUD）の非表示・ゲーム画面外ミニHUDの
+   スクロール固定・右側HUDの非表示・ゲーム画面外ミニHUDの
    表示・ゲーム画面の縮小を行う。タイトルに戻ると解除される */
 var chromeInGame = null;
 function syncGameChrome() {
@@ -8767,7 +8759,7 @@ function updateHud() {
   el('hudHi').textContent = hiScore.toLocaleString();
   el('hudScore').textContent = score.toLocaleString();
   el('hudStage').textContent = state === 'title' ? '-' :
-    gameMode === 'bossrush' ? 'ボスラッシュ（' + STAGES[stageIdx].bossName + '）' : STAGES[stageIdx].name;
+    gameMode === 'bossrush' ? 'ボスラッシュ（' + bossDisplayName(stageIdx) + '）' : STAGES[stageIdx].name;
   el('hudLives').innerHTML = iconRow(PLAYER_ICON, player ? Math.max(0, player.lives) : 3);
   el('hudBombs').innerHTML = iconRow(specialIconHtml(), player ? player.bombs : 3);
   el('hudGraze').textContent = graze;
@@ -8861,7 +8853,7 @@ setInterval(function(){ if (boss && state === 'playing') updateBossHud(); }, 200
 function showStageCard() {
   if (gameMode === 'bossrush') {
     el('stageCardName').textContent = 'ボスラッシュ';
-    el('stageCardSub').textContent = STAGES[stageIdx].bossName + ' 戦';
+    el('stageCardSub').textContent = bossDisplayName(stageIdx) + ' 戦';
   } else {
     el('stageCardName').textContent = STAGES[stageIdx].name;
     el('stageCardSub').textContent = STAGES[stageIdx].sub;
@@ -8952,6 +8944,7 @@ function startGame() {
     checkpoint = { score: 0, graze: 0, stageT: 0, stageIdx: 0, bossRush: true };
     startBossRushStage(0);
   } else if (gameMode === 'main') {
+    if (!stageUnlocked(mainStageSel)) mainStageSel = 0; /* 未解放ステージでは開始しない */
     startStage(mainStageSel);
   } else {
     startStage(0);
@@ -9013,7 +9006,7 @@ function endGame(win) {
   el('endTally').innerHTML =
     MODE_LABELS[gameMode] + '<br />' +
     (win ? 'オクタリアン軍団を退けた！<br />' :
-      gameMode === 'bossrush' ? '到達ボス： ' + STAGES[stageIdx].bossName + '<br />' :
+      gameMode === 'bossrush' ? '到達ボス： ' + bossDisplayName(stageIdx) + '<br />' :
       '到達ステージ： ' + STAGES[stageIdx].name + '<br />') +
     '最終スコア <b>' + score.toLocaleString() + '</b><br />グレイズ ' + graze + ' 回' +
     (!win && checkpoint ? '<br />チェックポイントから再挑戦できます' : '');
@@ -9509,12 +9502,25 @@ function syncModeUI() {
   var ss = el('stageSelect');
   if (ss) ss.hidden = gameMode !== 'main';
   for (var j = 0; j < 2; j++) {
-    var sb = el('stageBtn' + j), son = mainStageSel === j;
-    if (sb) { sb.classList.toggle('sel', son); sb.setAttribute('aria-pressed', son ? 'true' : 'false'); }
+    var sb = el('stageBtn' + j), son = mainStageSel === j, unlocked = stageUnlocked(j);
+    if (sb) {
+      sb.classList.toggle('sel', son && unlocked);
+      sb.classList.toggle('locked', !unlocked);
+      sb.setAttribute('aria-pressed', son && unlocked ? 'true' : 'false');
+      sb.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+    }
+    /* ボス名は到達済みのボスだけ表示し、未解放ステージは解放条件を出す */
+    var bd = el('stageBoss' + j);
+    if (bd) bd.textContent = unlocked ? 'ボス：' + bossDisplayName(j) : j + '面クリアで解放';
   }
+  var rd = el('modeBossRushDesc');
+  if (rd) rd.textContent = '道中なし・' + bossDisplayName(0) + ' → ' + bossDisplayName(1);
 }
 function setGameMode(m) { gameMode = m; syncModeUI(); sCursor(); }
-function setMainStage(idx) { mainStageSel = idx; syncModeUI(); sCursor(); }
+function setMainStage(idx) {
+  if (!stageUnlocked(idx)) { syncModeUI(); return; } /* 一つ前のステージ未クリアでは選べない */
+  mainStageSel = idx; syncModeUI(); sCursor();
+}
 
 /* ボタン */
 el('modeBtnMain').addEventListener('click', function() { setGameMode('main'); });
