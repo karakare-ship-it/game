@@ -1054,7 +1054,7 @@ var WEAPONS = [
     desc: 'バケツを振って自分から前方へ帯のように液体を伸ばすブキ。押すたびに1回だけ振り、移動で攻撃の壁を作れる。着弾後もしばらく帯全体にインクが残る。', sub: 'キューバンボム', subId: 'suction-bomb', subReady: true,
     subDesc: 'Xキーで前方へ投げると着弾地点にくっつき、ビープ音のあと少しして爆発し、周りの敵や敵弾を吹き飛ばす。',
     special: 'トリプルトルネード', specialId: 'triple-tornado', specialReady: true,
-    specialDesc: 'Cキーで発動すると敵弾を全部消し、前方3方向へ竜巻を放つ。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。' },
+    specialDesc: 'Cキーで発動すると敵弾を全部消し、発生器を3つ持った状態になる。射撃ボタンを押すたびに発生器を1つずつ前方へ投げ、着弾した発生器から竜巻が発生する。竜巻は進みながら触れた敵にダメージを与え、敵弾を消していく。' },
   { id: 'blaster',  name: 'ブラスター',   img: 'assets/weapon-blaster.png',  selectable: true,
     desc: '撃った弾が少し進むと爆発するブキ。爆発で周りの敵をまとめて攻撃でき、直撃させるとさらに大きなダメージになる。Vキー（スマホではモードボタン）で短射程と長射程が切り替わり、長射程は火力が下がる代わりに遠くまで届く。', sub: 'スプリンクラー', subId: 'sprinkler', subReady: true,
     subDesc: 'Xキーで前方に1つ設置する。しばらくの間、回転しながら周りへ小さい弾をばらまく。',
@@ -1355,13 +1355,22 @@ var SLOSHER = { interval: 42, blobs: 13, speed: 9.2, range: 274,
    スプラッシュボム（30／84）より少し上。音は登録済みの実音源3種を使う */
 var CUBAN = { inkCost: 65, flight: 48, dist: 280, radius: 88, dmg: 36,
               fuse: 75, cooldown: 24, maxActive: 2, stickRange: 52 };
-/* トリプルトルネード（スロッシャーのスペシャル。仮決め）：発動すると
-   前方3方向（正面と左右 spread ラジアン斜め）へ竜巻を放つ。竜巻は
-   speed で life フレーム（170フレーム＝約2.8秒）進み、半径 r 内の
-   敵・ボスに hitCd フレームごとに dmg のダメージを与え（同じ相手への
-   連続ヒット間隔）、触れた敵弾を消す。共通効果（敵弾全消去・発動時
-   ダメージ・インク全回復・無敵）は他スペシャルと同じ（useBomb 側） */
-var TORNADO = { speed: 3.2, life: 170, r: 30, dmg: 4, hitCd: 18, spread: 0.42 };
+/* トリプルトルネード（スロッシャーのスペシャル）：発動すると発生器を
+   count 個（3個）持った状態になり、射撃ボタンを押すたびに発生器を
+   1個ずつ前方へ投げる（2026-12-15に教官が指示。原作と同じ形）。
+   発生器は throwDist px 先へ throwFlight フレーム（42フレーム＝0.7秒）
+   山なりに飛んで着弾し、着弾した発生器から竜巻が発生する。投げる
+   間隔は throwInterval フレーム、投げ終わるまでの制限時間は
+   throwWindow フレーム（600フレーム＝10秒）で、時間切れで残りの
+   発生器は消える（飛距離・飛行時間・間隔・制限時間は仮決め）。
+   竜巻は発生器の着弾地点から前方へ speed で life フレーム
+   （170フレーム＝約2.8秒）進み、半径 r 内の敵・ボスに hitCd
+   フレームごとに dmg のダメージを与え（同じ相手への連続ヒット間隔）、
+   触れた敵弾を消す。共通効果（敵弾全消去・発動時ダメージ・インク
+   全回復・無敵）は他スペシャルと同じ（useBomb 側） */
+var TORNADO = { speed: 3.2, life: 170, r: 30, dmg: 4, hitCd: 18,
+                count: 3, throwDist: 260, throwFlight: 42,
+                throwInterval: 18, throwWindow: 600 };
 function inkTank() { return INK_TANKS[weaponId] || INK_TANKS.shooter; }
 function chargerInkCost(ratio) { var t = inkTank(); return t.minCost + (t.fullCost - t.minCost) * ratio; }
 var weaponImgs = {};
@@ -2863,6 +2872,7 @@ function newPlayer() {
            ink: t.max, inkMax: t.max, inkDelay: 0, inkWarnT: 0, inkLockT: 0, /* インクタンク（inkLockTはスプラッシュボム直後の回復ロック。クールタイム全般のインクロック判定は inkLocked 側） */
            subCd: 0, subWarnT: 0, shieldCd: 0, /* サブのクールダウン／警告表示の間引き／シールド再展開までの残りフレーム */
            ultraShots: 0, /* ウルトラショット発動後に撃てる巨大弾の残り発数（0の間は通常ショット） */
+           tornadoStock: 0, tornadoT: 0, /* トリプルトルネード用：投げられる発生器の残り個数（0より大きい間は射撃ボタンで発生器を投げる）／投げ終わるまでの残りフレーム */
            chakuchiT: 0, chakuchiFists: false, /* ウルトラチャクチのジャンプ中カウンタ（0より大きい間は空中で、着地で爆発する）／このジャンプで前方2つの拳が着地済みかどうか */
            kyuT: 0, kyuAbsorbed: 0, kyuReady: false, kyuDir: -Math.PI / 2, /* キューインキ用：吸い込みの残りフレーム（0より大きい間は吸い込み中）／吸い込んだ敵弾の数／発射可能状態かどうか／吸い込みの向き（ラジアン。前方＝真上に固定で、進行方向では変わらない） */
            shokuT: 0, shokuHits: 0, shokuHomeX: 0, shokuHomeY: 0, /* ショクワンダー用：ショクワン状態の残りフレーム（0より大きい間はショクワン状態で無敵）／状態中に受けた敵弾の数（maxHits発で解除）／発動位置（解除時にジャンプして戻る場所） */
@@ -4588,6 +4598,7 @@ function playerDie() {
   p.wiperSlashCd = 0; p.wiperCdWarnT = 0; /* 横振りのクールダウンもリセットする（復活直後から横振りできる） */
   mmLock = []; mmLockT = 0; /* マルチミサイルのロックオン時間も中断する（ロックした目標も消える） */
   p.ultraShots = 0; /* ウルトラショットの残り弾も消える */
+  p.tornadoStock = 0; p.tornadoT = 0; /* トリプルトルネードの残りの発生器も消える */
   p.chakuchiT = 0; p.chakuchiFists = false; /* ウルトラチャクチのジャンプも中断する */
   p.stepT = 0; /* マニューバーのステップも中断する（復活後に古い目標へ滑らないように） */
   p.stepChain = 0; p.stepChainT = 0; /* ステップの連続回数もリセットする */
@@ -4611,7 +4622,7 @@ function playerDie() {
 }
 function useBomb() {
   var p = player;
-  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || mmLockT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
+  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
   p.bombs--; p.bombCd = 40; p.invuln = Math.max(p.invuln, 130);
   var n = eBullets.length;
   clearBullets();
@@ -4702,8 +4713,9 @@ function useBomb() {
     addText(p.x, p.y - 34, 'グレートバリア！', '#ff8f1f', 14);
   } else if (weaponId === 'slosher') {
     /* スロッシャーのスペシャルはトリプルトルネード：弾消しなどの共通効果の
-       あと、前方3方向（正面と左右斜め）へ竜巻を放つ。竜巻は進みながら
-       触れた敵・ボスにダメージを与え、敵弾を消す（進行は updateTornadoes 側） */
+       あと、発生器を3個持った状態になる。射撃ボタンを押すたびに発生器を
+       1個ずつ前方へ投げ、着弾した発生器から竜巻が発生する（投げる処理は
+       updatePlayer のスロッシャー処理側、竜巻の進行は updateTornadoes 側） */
     startTripleTornado(p);
   } else if (weaponId === 'blaster') {
     /* ブラスターのスペシャルはスミナガシート：弾消しなどの共通効果のあと（発動時
@@ -5205,19 +5217,40 @@ function drawSuctionBomb(cb) {
   ctx.beginPath(); ctx.arc(0, -13, 3, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-/* スロッシャーのスペシャル：トリプルトルネードの発動。前方3方向へ竜巻を放つ */
+/* スロッシャーのスペシャル：トリプルトルネードの発動。発生器を
+   TORNADO.count 個持った状態になり、制限時間（throwWindow）内に
+   射撃ボタンで1個ずつ投げる（投げる処理は updatePlayer 側） */
 function startTripleTornado(p) {
-  for (var k = -1; k <= 1; k++) {
-    var a = -Math.PI / 2 + k * TORNADO.spread;
-    tornadoes.push({ x: p.x + k * 16, y: p.y - 18,
-                     vx: Math.cos(a) * TORNADO.speed, vy: Math.sin(a) * TORNADO.speed,
-                     t: 0, life: TORNADO.life, hitAt: {}, bossHitAt: -999,
-                     seed: Math.random() * 6.283 });
-  }
+  p.tornadoStock = TORNADO.count;
+  p.tornadoT = TORNADO.throwWindow;
   burst(p.x, p.y - 18, '#7df0ff', 20, 3.4);
   burst(p.x, p.y - 18, INK_P, 14, 2.6);
   sTornadoActivate(); /* 発動音（仮のシンセ音） */
-  addText(p.x, p.y - 34, 'トリプルトルネード！', '#7df0ff', 14);
+  addText(p.x, p.y - 34, 'トリプルトルネード！ あと' + p.tornadoStock + '個', '#7df0ff', 14);
+  addText(W / 2, 108, '射撃ボタンで発生器を投げる！', '#7df0ff', 15);
+  syncTouchConsole();
+}
+/* トリプルトルネードの発生器を前方へ投げる：山なりに飛んで着弾し、
+   着弾した発生器から竜巻が発生する（飛行の進行は subBombs ループ側、
+   着弾は spawnTornadoFromGenerator 側）。インクは消費しない */
+function throwTornadoGenerator(p) {
+  subBombs.push({ kind: 'tornadoGen', x0: p.x, y0: p.y - 14, x: p.x, y: p.y - 14, tx: p.x,
+                  ty: Math.max(36, p.y - TORNADO.throwDist),
+                  t: 0, dur: TORNADO.throwFlight, seed: Math.random() * 6.283 });
+  burst(p.x, p.y - 20, '#7df0ff', 8, 2.4);
+  beep(700, 1150, 0.10, 'sine', 0.05); /* 投げ音（仮のシンセ音） */
+  addText(p.x, p.y - 40, p.tornadoStock > 0 ? '発生器 あと' + p.tornadoStock + '個' : '発生器 全部投げた！', '#7df0ff', 12);
+  syncTouchConsole();
+}
+/* 発生器の着弾：その場から竜巻が発生し、前方へ進みながら触れた敵・
+   ボスにダメージを与え、敵弾を消す（進行は updateTornadoes 側） */
+function spawnTornadoFromGenerator(sb) {
+  tornadoes.push({ x: sb.tx, y: sb.ty, vx: 0, vy: -TORNADO.speed,
+                   t: 0, life: TORNADO.life, hitAt: {}, bossHitAt: -999,
+                   seed: Math.random() * 6.283 });
+  burst(sb.tx, sb.ty, '#7df0ff', 16, 3.2);
+  burst(sb.tx, sb.ty, INK_P, 10, 2.4);
+  sTornadoActivate(); /* 竜巻の発生音（仮のシンセ音） */
   syncTouchConsole();
 }
 /* トリプルトルネードの進行：竜巻は進みながら、半径内の敵・ボスに
@@ -5925,6 +5958,14 @@ function updatePlayer() {
   }
   if (p.invuln > 0) p.invuln--;
   if (p.bombCd > 0) p.bombCd--;
+  if (p.tornadoStock > 0) { /* トリプルトルネードの発生器を投げ終わるまでの制限時間 */
+    p.tornadoT--;
+    if (p.tornadoT <= 0) {
+      p.tornadoStock = 0;
+      addText(p.x, p.y - 40, 'トリプルトルネード おわり！', '#7df0ff', 12);
+      syncTouchConsole();
+    }
+  }
   if (p.subCd > 0) p.subCd--;
   if (p.subWarnT > 0) p.subWarnT--;
   if (p.shieldCd > 0) p.shieldCd--;
@@ -6448,7 +6489,15 @@ function updatePlayer() {
        （tipDmg・一番強い）として扱い、着弾した地点に水たまりが0.6秒残る
        （当たり判定は自機弾ループ側） */
     if (p.sloshSwingT > 0) p.sloshSwingT--;
-    if (firePressed && p.fireT <= 0) {
+    if (p.tornadoStock > 0) {
+      /* トリプルトルネード発動中：通常の振りはせず、射撃ボタンを押すたびに
+         発生器を1個ずつ前方へ投げる（押しっぱなしでは投げない） */
+      if (firePressed && p.fireT <= 0) {
+        p.tornadoStock--;
+        p.fireT = TORNADO.throwInterval;
+        throwTornadoGenerator(p);
+      }
+    } else if (firePressed && p.fireT <= 0) {
       if (!consumeInk(tankDef.shotCost)) { warnNoInk(); p.fireT = 10; }
       else {
         p.fireT = SLOSHER.interval;
@@ -6640,7 +6689,7 @@ function update() {
       }
       if (cubHit) { sb.tx = sb.x; sb.ty = sb.y; subBombs.splice(si, 1); stickSuctionBomb(sb); continue; }
     }
-    if (sb.t >= sb.dur) { subBombs.splice(si, 1); if (sb.kind === 'mist') spawnMist(sb); else if (sb.kind === 'torpedo') launchTorpedo(sb); else if (sb.kind === 'sensor') applySensor(sb); else if (sb.kind === 'quick') explodeQuickBomb(sb); else if (sb.kind === 'psprink') spawnPlayerSprinkler(sb); else if (sb.kind === 'cuban') stickSuctionBomb(sb); else explodeSplashBomb(sb); }
+    if (sb.t >= sb.dur) { subBombs.splice(si, 1); if (sb.kind === 'mist') spawnMist(sb); else if (sb.kind === 'torpedo') launchTorpedo(sb); else if (sb.kind === 'sensor') applySensor(sb); else if (sb.kind === 'quick') explodeQuickBomb(sb); else if (sb.kind === 'psprink') spawnPlayerSprinkler(sb); else if (sb.kind === 'cuban') stickSuctionBomb(sb); else if (sb.kind === 'tornadoGen') spawnTornadoFromGenerator(sb); else explodeSplashBomb(sb); }
   }
   for (var xi = explosions.length - 1; xi >= 0; xi--) {
     explosions[xi].t++;
@@ -8216,7 +8265,7 @@ function drawSplashBomb(sb) {
   /* 着弾マーカー（点滅する円と十字） */
   ctx.save();
   ctx.globalAlpha = 0.55 + Math.sin(frame * 0.35) * 0.3;
-  ctx.strokeStyle = sb.kind === 'mist' ? '#d9a0ff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : '#ff8f1f'; ctx.lineWidth = 1.6;
+  ctx.strokeStyle = sb.kind === 'mist' ? '#d9a0ff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : sb.kind === 'tornadoGen' ? '#7df0ff' : '#ff8f1f'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(sb.tx, sb.ty, 11, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(sb.tx - 16, sb.ty); ctx.lineTo(sb.tx - 5, sb.ty);
@@ -8233,13 +8282,15 @@ function drawSplashBomb(sb) {
   ctx.translate(sb.x, sb.y);
   ctx.rotate(sb.seed + sb.t * 0.22);
   ctx.scale(sc, sc);
-  if (subImgReady[sbSubId]) {
+  if (sb.kind === 'tornadoGen' && specialImgReady['triple-tornado']) {
+    ctx.drawImage(specialImgs['triple-tornado'], -15, -15, 30, 30); /* 発生器はトリプルトルネードのアイコンそのもので描く */
+  } else if (subImgReady[sbSubId]) {
     ctx.drawImage(subImgs[sbSubId], -15, -15, 30, 30);
   } else {
     ctx.fillStyle = '#23242c';
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(10, 9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = sb.kind === 'mist' ? '#a64dff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : '#ff8f1f'; /* 上部のインクキャップと底の帯 */
+    ctx.fillStyle = sb.kind === 'mist' ? '#a64dff' : sb.kind === 'torpedo' ? '#ffa53c' : sb.kind === 'sensor' ? '#ffe95e' : sb.kind === 'quick' ? '#ffd23c' : sb.kind === 'psprink' ? '#7dff6a' : sb.kind === 'cuban' ? '#ffb35c' : sb.kind === 'tornadoGen' ? '#7df0ff' : '#ff8f1f'; /* 上部のインクキャップと底の帯 */
     ctx.beginPath(); ctx.arc(0, -9.5, 3.6, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(-8.4, 5.4, 16.8, 3.4);
     ctx.fillStyle = 'rgba(246,255,214,0.9)';
@@ -9089,9 +9140,10 @@ function render() {
     ctx.fillStyle = blasterLong ? '#7df0ff' : '#ffb35c';
     ctx.fillText(blasterLong ? '長射程モード' : '短射程モード', player.x, player.y + 36);
   }
-  /* トリプルトルネード発動中：自機の上にスペシャルアイコン＋名前を表示する */
-  if (player && player.alive && weaponId === 'slosher' && state === 'playing' && tornadoes.length) {
-    var ttxt = 'トリプルトルネード！';
+  /* トリプルトルネード発動中：自機の上にスペシャルアイコン＋名前を表示する
+     （発生器を持っている間は残り個数も出す） */
+  if (player && player.alive && weaponId === 'slosher' && state === 'playing' && (tornadoes.length || player.tornadoStock > 0)) {
+    var ttxt = player.tornadoStock > 0 ? 'トリプルトルネード あと' + player.tornadoStock + '個' : 'トリプルトルネード！';
     ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#7df0ff';
@@ -9252,7 +9304,8 @@ function syncTouchConsole() {
   if (player && greatBarrier) spCount.textContent = 'グレートバリア あと' + Math.ceil(greatBarrier.t / 60) + '秒';
   if (player && missiles.length) spCount.textContent = 'マルチミサイル ' + missiles.length + '発 落下中';
   if (player && mmLockT > 0) spCount.textContent = 'マルチミサイル ロックオン あと' + Math.ceil(mmLockT / 60) + '秒 ' + mmLock.length + '/' + MULTI_MISSILE.maxTargets + '（射撃でロック）';
-  if (player && tornadoes.length) spCount.textContent = 'トリプルトルネード中！';
+  if (player && player.tornadoStock > 0) spCount.textContent = 'トリプルトルネード あと' + player.tornadoStock + '個（射撃で投げる）';
+  else if (player && tornadoes.length) spCount.textContent = 'トリプルトルネード中！';
   if (player && suminaga) spCount.textContent = suminaga.phase === 'throw' ? 'スミナガシート 展開中！' : 'スミナガシート あと' + Math.max(0, Math.ceil((SUMINAGA.dur - suminaga.t) / 60)) + '秒';
   if (weaponId === 'blaster' && player && playerSprinklers.length) subName.textContent = 'スプリンクラー 設置中';
   if (weaponId === 'slosher' && player && suctionBombs.length) subName.textContent = 'キューバンボム 吸着中';
@@ -9320,6 +9373,7 @@ function startStage(idx, resumeCp) {
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null; /* ブラスターのスプリンクラーとスミナガシートも残さない */
   sloshPuddles = []; suctionBombs = []; tornadoes = []; /* スロッシャーの水たまり・キューバンボム・竜巻も残さない */
+  if (player) { player.tornadoStock = 0; player.tornadoT = 0; } /* 発生器の残りも持ち越さない */
   items = []; /* ドロップアイテムも残さない */
   eels = []; eelMines = []; vortexEels = []; rushEels = []; inkBalls = []; inkBallRevive = null; vortexRushT = -1; vortexRushStarted = false; vortexPhase = 'vortex'; vortexPhaseT = 0; vortexBarrageT = 0; swarmEels = []; bossSprinklers = [];
   boss = null;
