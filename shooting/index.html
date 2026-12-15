@@ -1341,11 +1341,11 @@ var SUMINAGA = { dur: 660, speed: 0.55, height: 150, throwDur: 26, throwDist: 30
    先端ほど遅れてついてくる。移動で攻撃の壁を作るイメージ）。着弾後は
    帯全体の位置にインクが残り、持続判定も帯全体にかかる。先端の塊が
    着弾した地点（射程いっぱい進んだ所／ボスに当たった
-   所）にインクの水たまりが puddleLife フレーム（36フレーム＝0.6秒）残り、
+   所）にインクの水たまりが puddleLife フレーム（72フレーム＝1.2秒）残り、
    触れた敵・ボスに puddleDmg のダメージを1回だけ与える（同じ相手には
    重ねない）。インク消費はタンク側（INK_TANKS.slosher.shotCost＝8） */
 var SLOSHER = { interval: 42, blobs: 13, speed: 9.2, range: 274,
-                lineDmg: 8, tipDmg: 14, r: 11, puddleR: 38, puddleLife: 36, puddleDmg: 10,
+                lineDmg: 8, tipDmg: 14, r: 11, puddleR: 38, puddleLife: 72, puddleDmg: 10, /* puddleLifeは着弾後の残留判定の持続フレーム（2026-12-15に教官指示で2倍、36→72フレーム＝0.6秒→1.2秒） */
                 bendGain: 0.02, bendMax: 1.8 }; /* bendGain＝移動と逆向きのカーブの強さ（仮決め） */
 /* キューバンボム（スロッシャーのサブ。仮決め）：前方へ投げ、着弾地点の
    近くに敵・ボスがいればその相手にくっついてついていき、いなければ
@@ -2828,7 +2828,7 @@ var items = []; /* ドロップアイテム：{ kind:'score'|'pouch'|'life', ...
 var playerSprinklers = []; /* ブラスターのサブ「スプリンクラー」（プレイヤー用）：設置中は { x, y, life, ang, sprayT, seed } */
 var suminaga = null; /* ブラスターのスペシャル「スミナガシート」：展開中は { x, y, t, phase }、無いときは null（ダメージはないので命中管理は持たない） */
 var sloshSwingSeq = 0; /* スロッシャーの振りごとの通し番号（同じ振りで同じ相手に直線分・先端分を重ねないため） */
-var sloshPuddles = []; /* スロッシャーの着弾地点に残るインクの水たまり：{ x, y, t, life, hitSet, bossHit, seed }（0.6秒残り、触れた敵・ボスに1回だけダメージ） */
+var sloshPuddles = []; /* スロッシャーの着弾地点に残るインクの水たまり：{ x, y, t, life, hitSet, bossHit, seed }（1.2秒残り、触れた敵・ボスに1回だけダメージ） */
 var suctionBombs = []; /* キューバンボム（吸着後）：{ x, y, t, fuse, target, ox, oy, beep2, seed }（target が敵オブジェクト／'boss' ならついていく） */
 var tornadoes = []; /* トリプルトルネードの竜巻：{ x, y, vx, vy, t, life, hitAt, bossHitAt, seed } */
 var shield = null; /* スプラッシュシールド：展開中は { hits, flash }、無いときは null */
@@ -3613,7 +3613,8 @@ var WIPER = {
   utsuhoSlashCount: 6,    /* ウツホが連続で切りつける回数 */
   utsuhoChargeFrames: 84, /* ウツホの縦振りの溜め時間（1.4秒） */
   utsuhoWaitFrames: 24,   /* ウツホの縦振りのあとの待ち時間（0.4秒） */
-  utsuhoSlashSpdMul: 2,   /* ウツホのワイパー弾（横振り・縦振り）の速度倍率（2026-12-15に教官指示で2倍） */
+  utsuhoSlashSpdMul: 1.4, /* ウツホのワイパー弾（横振り・縦振り）の速度倍率（2026-12-15に教官指示で2倍にした後、同日に弾速を30％落として2×0.7＝1.4倍） */
+  utsuhoSlashSpread: [0, 110, -110, 220, -220, 0], /* ウツホの横振りの狙い位置の横ずれ（px）。一撃目のみ自機狙いで狙い位置を固定し、そこから横方向に広がる（仮決め） */
   utsuhoSlashSideOffset: 72, /* ウツホの横振りの発生位置を左右へずらす量（横から薙ぎ払う形、仮決め） */
   slashSpd: 2.3,      /* 横長弾の速さ */
   slashLen: 26,       /* 横長弾の半分の長さ（中心から端まで） */
@@ -3678,10 +3679,16 @@ function wiperPhase(hpOpt, utsuho) {
         wp.modeT++;
         if (wp.modeT >= (isEasy() ? WIPER.utsuhoSlashIntEasy : WIPER.utsuhoSlashInt)) {
           wp.modeT = 0;
-          /* 横から薙ぎ払うよう、発生位置を左右交互にずらして自機を狙う（仮決め：±72px） */
+          /* 横から薙ぎ払うよう、発生位置を左右交互にずらす（仮決め：±72px）。
+             自機狙いは連続の一撃目のみで、その狙い位置を固定し、2撃目以降は
+             そこから横方向に広がる位置を狙う（2026-12-15に教官が指示） */
           var slashSide = ((wp.slashCount || 0) % 2 === 0) ? -1 : 1;
           var slashX = b.x + slashSide * WIPER.utsuhoSlashSideOffset;
-          fireWideBullet(slashX, b.y + 16, aimAng(slashX, b.y + 16), WIPER.slashSpd * WIPER.utsuhoSlashSpdMul * ds(), bossBulletColor());
+          if ((wp.slashCount || 0) === 0) { wp.slashAimX = player.x; wp.slashAimY = player.y; }
+          var spreadX = (wp.slashAimX != null ? wp.slashAimX : player.x) +
+                        WIPER.utsuhoSlashSpread[Math.min(wp.slashCount || 0, WIPER.utsuhoSlashSpread.length - 1)];
+          var spreadY = wp.slashAimY != null ? wp.slashAimY : player.y;
+          fireWideBullet(slashX, b.y + 16, Math.atan2(spreadY - (b.y + 16), spreadX - slashX), WIPER.slashSpd * WIPER.utsuhoSlashSpdMul * ds(), bossBulletColor());
           sWiperHorizontal();
           wp.slashCount = (wp.slashCount || 0) + 1;
           if (wp.slashCount >= WIPER.utsuhoSlashCount) {
@@ -5045,7 +5052,7 @@ function drawSuminaga() {
 
 /* ================= スロッシャー：水たまり／キューバンボム（サブ）／トリプルトルネード（スペシャル） ================= */
 /* スロッシャーの着弾：中央の液体の塊が着弾した地点にインクの水たまりを残す。
-   水たまりは puddleLife フレーム（0.6秒）残り、その間に触れた敵・ボスに
+   水たまりは puddleLife フレーム（1.2秒）残り、その間に触れた敵・ボスに
    puddleDmg のダメージを1回だけ与える（進行は updateSloshPuddles 側） */
 function spawnSloshPuddle(x, y) {
   sloshPuddles.push({ x: Math.max(16, Math.min(W - 16, x)), y: Math.max(16, Math.min(H - 16, y)),
@@ -6486,7 +6493,7 @@ function updatePlayer() {
        SLOSHER.interval フレーム（約0.7秒）で、その間はインクロック対象
        （inkLocked 側）。判定は原作と同じ二箇所で、手前の塊は直線部分
        （lineDmg・弱め）、一番奥の塊（sloshCenter）は先端の飛沫
-       （tipDmg・一番強い）として扱い、着弾した地点に水たまりが0.6秒残る
+       （tipDmg・一番強い）として扱い、着弾した地点に水たまりが1.2秒残る
        （当たり判定は自機弾ループ側） */
     if (p.sloshSwingT > 0) p.sloshSwingT--;
     if (p.tornadoStock > 0) {
@@ -6662,7 +6669,7 @@ function update() {
   updatePlayerSprinklers(); /* ブラスターのサブ：プレイヤーのスプリンクラー（設置中以外は空） */
   updateItems(); /* ドロップアイテム（スコアの吸い込み／パウチ・残機の漂流と取得） */
   updateSuminaga(); /* ブラスターのスペシャル：スミナガシートの進行（展開中以外は何もしない） */
-  updateSloshPuddles(); /* スロッシャーの水たまり（0.6秒残って触れた敵にダメージ） */
+  updateSloshPuddles(); /* スロッシャーの水たまり（1.2秒残って触れた敵にダメージ） */
   updateSuctionBombs(); /* キューバンボムの信管（吸着中以外は空） */
   updateTornadoes(); /* トリプルトルネードの竜巻（発動中以外は空） */
 
