@@ -3529,10 +3529,12 @@ function normalPhase(round) {
    中密度の弾は真ん中まで飛んだら1秒停止し、その後半分はそのまま
    飛んでいき、もう半分はフウカに戻って吸収される。吸収が8割終わったら
    再度同じように発射する。30秒（1800フレーム）経過したら次のフェイズへ
-   進む（dur）。弾数・速さ・停止距離は仮決めで、通常弾幕の密度18％減も
-   適用済み。2回目・3回目の通常弾幕は教官の希望待ちのため現状のまま */
-var FUUKA_N1 = { lowCnt: 12, lowCntEasy: 9, lowSpd: 1.9,
-                 midCnt: 20, midCntEasy: 15, midSpd: 1.55,
+   進む（dur）。2026-12-15に教官の指示で密度を3倍にし、低密度・中密度
+   それぞれを同時に2回ずつ（角度を半歩ずらした2つの輪で）発射する。
+   速さ・停止距離は仮決め。2回目・3回目の通常弾幕は教官の希望待ちのため
+   現状のまま */
+var FUUKA_N1 = { lowCnt: 36, lowCntEasy: 27, lowSpd: 1.9,
+                 midCnt: 60, midCntEasy: 45, midSpd: 1.55,
                  midDelay: 8, stopDist: 170, stopT: 60, returnSpd: 2.8 };
 function fuukaNormal1Phase() {
   return { name: '', spell: false, hp: 240, dur: 1800,
@@ -3543,9 +3545,12 @@ function fuukaNormal1Phase() {
                  returnTotal: 0, midAt: t + FUUKA_N1.midDelay, midFired: false };
         var lc = isEasy() ? FUUKA_N1.lowCntEasy : FUUKA_N1.lowCnt;
         var lo = Math.random() * Math.PI * 2;
-        for (var i = 0; i < lc; i++) {
-          fireBullet(b.x, b.y + 10, lo + i / lc * Math.PI * 2, FUUKA_N1.lowSpd * ds(),
-                     bossBulletColor(), 4.5, { fw: { wave: b.fw.wave, kind: 'low', state: 'go' } });
+        for (var ring = 0; ring < 2; ring++) { /* 低密度を同時に2回発射する */
+          var loff = lo + ring * Math.PI / lc; /* 2つ目の輪は半歩ずらす */
+          for (var i = 0; i < lc; i++) {
+            fireBullet(b.x, b.y + 10, loff + i / lc * Math.PI * 2, FUUKA_N1.lowSpd * ds(),
+                       bossBulletColor(), 4.5, { fw: { wave: b.fw.wave, kind: 'low', state: 'go' } });
+          }
         }
         beep(520, 390, 0.14, 'triangle', 0.05);
       }
@@ -3555,12 +3560,15 @@ function fuukaNormal1Phase() {
           b.fw.midFired = true;
           var mc = isEasy() ? FUUKA_N1.midCntEasy : FUUKA_N1.midCnt;
           var mo = Math.random() * Math.PI * 2;
-          for (var j = 0; j < mc; j++) {
-            var ret = (j % 2 === 0); /* 半分はフウカに戻る */
-            var fb = fireBullet(b.x, b.y + 10, mo + j / mc * Math.PI * 2, FUUKA_N1.midSpd * ds(),
-                                bossBulletColor(), 5.5,
-                                { fw: { wave: b.fw.wave, kind: 'mid', state: 'out', ret: ret, t: 0 } });
-            if (fb && ret) b.fw.returnTotal++; /* 実際に発射された戻る弾だけ数える */
+          for (var mring = 0; mring < 2; mring++) { /* 中密度を同時に2回発射する */
+            var moff = mo + mring * Math.PI / mc; /* 2つ目の輪は半歩ずらす */
+            for (var j = 0; j < mc; j++) {
+              var ret = (j % 2 === 0); /* 半分はフウカに戻る */
+              var fb = fireBullet(b.x, b.y + 10, moff + j / mc * Math.PI * 2, FUUKA_N1.midSpd * ds(),
+                                  bossBulletColor(), 5.5,
+                                  { fw: { wave: b.fw.wave, kind: 'mid', state: 'out', ret: ret, t: 0 } });
+              if (fb && ret) b.fw.returnTotal++; /* 実際に発射された戻る弾だけ数える */
+            }
           }
           beep(440, 330, 0.14, 'triangle', 0.05);
         }
@@ -3577,18 +3585,25 @@ function fuukaNormal1Phase() {
       if (enough || (!anyFw && t - b.fw.firedAt > 150) || t - b.fw.firedAt > 720) startWave();
     } };
 }
-/* ================= ウツホ通常第二フェイズ（横長弾＋縦斬り弾＋スプリンクラー） =================
+/* ================= 通常第二フェイズ（横長弾＋縦斬り弾＋スプリンクラー） =================
    スペル1のあとの通常弾幕は渦巻きショットではなく、こちらを使う：
-   ・ウツホは短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放つ
-   ・時折、少し速い直線状の弾を織り交ぜる。撃つ前には約0.4秒のため時間があり、
-     ためている間は照準線で方向が予告される
-   ・10秒撃ったら1秒のクールタイムを挟み、また撃ち始める
-   ・その間、ウツホから定期的にスプリンクラーが2つ放出される。1つは画面左半分、
+   ・短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放つ
+   ・ウツホ（utsuho=true）は2026-12-15に教官の指示で、高速で連続6回
+     切りつけ、1.4秒の溜めで縦振り、0.4秒の待ち時間、を繰り返す。
+     スプリンクラーの弾も低密度にする
+   ・フウカは従来どおり、時折少し速い直線状の弾を織り交ぜ（約0.4秒のためと
+     照準線の予告あり）、10秒撃ったら1秒のクールタイムを挟む
+   ・その間、定期的にスプリンクラーが2つ放出される。1つは画面左半分、
      もう1つは右半分の、画面上部のランダムな位置に置かれる。スプリンクラーは
      対称の二方向へ小さい弾をばら撒き、発射方向は回転し続け、5秒で消滅する
    数値はいずれも仮決め */
 var WIPER = {
   slashInt: 61,       /* 横長弾の発射間隔（フレーム。2026-12-06に25→50へ2倍、2026-12-15に通常弾幕の密度18％減で50→61） */
+  utsuhoSlashInt: 18, /* ウツホの高速切りつけの間隔（0.3秒、仮決め） */
+  utsuhoSlashIntEasy: 24, /* EASYでは少し広げる（0.4秒、仮決め） */
+  utsuhoSlashCount: 6,    /* ウツホが連続で切りつける回数 */
+  utsuhoChargeFrames: 84, /* ウツホの縦振りの溜め時間（1.4秒） */
+  utsuhoWaitFrames: 24,   /* ウツホの縦振りのあとの待ち時間（0.4秒） */
   slashSpd: 2.3,      /* 横長弾の速さ */
   slashLen: 26,       /* 横長弾の半分の長さ（中心から端まで） */
   slashThick: 5.5,    /* 横長弾の厚み（当たり判定の半径） */
@@ -3605,17 +3620,19 @@ var SPRINKLER = {
   flyDur: 42,         /* 放出されてから配置されるまでのフレーム（山なりに飛ぶ） */
   life: 300,          /* 配置されてから消滅するまで（5秒） */
   sprayInt: 10,       /* 小さい弾をばら撒く間隔（フレーム。密度18％減で8→10） */
+  bossSprayInt: 18,   /* ウツホのスプリンクラーのばら撒き間隔（低密度、仮決め） */
+  bossSprayIntEasy: 26, /* EASYではさらに低密度にする（仮決め） */
   spraySpd: 1.9,      /* 小さい弾の速さ */
   bulletR: 3.4,       /* 小さい弾の半径 */
   rotSpd: 0.045       /* 発射方向の回転速度（ラジアン／フレーム） */
 };
-function wiperPhase(hpOpt) {
+function wiperPhase(hpOpt, utsuho) {
   return { name: '', spell: false, wiper: true, hp: hpOpt || 240, dur: 2200,
     onStart: function(b) {
-      b.wp = { mode: 'fire', modeT: 0, cycT: 0, nextStraight: WIPER.straightEvery, sprinkT: 150, aim: Math.PI / 2 };
+      b.wp = { mode: 'fire', modeT: 0, cycT: 0, slashCount: 0, nextStraight: WIPER.straightEvery, sprinkT: 150, aim: Math.PI / 2 };
     },
     fire: function(b, t) {
-      if (!b.wp) b.wp = { mode: 'fire', modeT: 0, cycT: 0, nextStraight: WIPER.straightEvery, sprinkT: 150, aim: Math.PI / 2 };
+      if (!b.wp) b.wp = { mode: 'fire', modeT: 0, cycT: 0, slashCount: 0, nextStraight: WIPER.straightEvery, sprinkT: 150, aim: Math.PI / 2 };
       var wp = b.wp;
       wp.cycT++;
       /* スプリンクラーは撃っている間もクールタイム中も定期的に放出する */
@@ -3632,11 +3649,31 @@ function wiperPhase(hpOpt) {
            フルチャージのキープ音に切り替える */
         if (wp.modeT < WIPER_P.chargeMax) startBossWiperChargeSound();
         else { stopBossWiperChargeSound(); startBossWiperKeepSound(); }
-        if (wp.modeT >= WIPER.chargeFrames) {
+        if (wp.modeT >= (utsuho ? WIPER.utsuhoChargeFrames : WIPER.chargeFrames)) {
           fireTallBullet(b.x, b.y + 16, wp.aim, WIPER.straightSpd * ds(), bossBulletColor()); /* 横長弾を縦向きにしたような縦長の斬撃弾 */
           stopBossWiperSounds(); /* チャージ音・キープ音を止めてから発射音を鳴らす（プレイヤーと同じ順序） */
           sWiperChargedShot(1); /* タメ斬りの射撃音（プレイヤーと同じ実音源・フルチャージ相当の音量） */
-          wp.mode = 'fire'; wp.modeT = 0; wp.nextStraight = WIPER.straightEvery;
+          if (utsuho) { wp.mode = 'wait'; wp.modeT = 0; } /* 縦振りのあとは0.4秒待つ */
+          else { wp.mode = 'fire'; wp.modeT = 0; wp.nextStraight = WIPER.straightEvery; }
+        }
+        return;
+      }
+      if (wp.mode === 'wait') { /* ウツホ：縦振りのあとの0.4秒の待ち時間 */
+        wp.modeT++;
+        if (wp.modeT >= WIPER.utsuhoWaitFrames) { wp.mode = 'fire'; wp.modeT = 0; wp.slashCount = 0; }
+        return;
+      }
+      if (utsuho) { /* ウツホ：高速で連続6回切りつけたら1.4秒の溜めへ */
+        wp.modeT++;
+        if (wp.modeT >= (isEasy() ? WIPER.utsuhoSlashIntEasy : WIPER.utsuhoSlashInt)) {
+          wp.modeT = 0;
+          fireWideBullet(b.x, b.y + 16, aimAng(b.x, b.y + 16), WIPER.slashSpd * ds(), bossBulletColor());
+          sWiperHorizontal();
+          wp.slashCount = (wp.slashCount || 0) + 1;
+          if (wp.slashCount >= WIPER.utsuhoSlashCount) {
+            wp.mode = 'charge'; wp.modeT = 0; wp.aim = aimAng(b.x, b.y + 16);
+            startBossWiperChargeSound();
+          }
         }
         return;
       }
@@ -3694,7 +3731,7 @@ function updateBossSprinklers() {
     if (boss && boss.state === 'fight') { /* 弾をばら撒くのはボス戦闘中だけ */
       s.sprayT--;
       if (s.sprayT <= 0) {
-        s.sprayT = isEasy() ? 16 : SPRINKLER.sprayInt; /* EASYではばら撒き間隔を広げる */
+        s.sprayT = isEasy() ? SPRINKLER.bossSprayIntEasy : SPRINKLER.bossSprayInt; /* ウツホのスプリンクラーは低密度（EASYではさらに広げる） */
         fireBullet(s.x, s.y, s.ang, SPRINKLER.spraySpd * ds(), bossBulletColor(), SPRINKLER.bulletR);
         fireBullet(s.x, s.y, s.ang + Math.PI, SPRINKLER.spraySpd * ds(), bossBulletColor(), SPRINKLER.bulletR);
       }
@@ -3818,7 +3855,7 @@ function makeBoss(stage) {
              ウツボと起爆弾の進行・起爆は updateEels 側で進める */
           if (t % (isEasy() ? 210 : 150) === 30) spawnEel(); /* EASYではウツボの出現間隔を広げる */
         } },
-      wiperPhase(), /* 通常第二：渦巻きではなく横長弾＋縦斬り弾＋スプリンクラー（wiperPhase 参照） */
+      wiperPhase(240, true), /* 通常第二：高速6回切りつけ→1.4秒溜め縦振り→0.4秒待ち＋低密度スプリンクラー（wiperPhase 参照） */
       { name: '渦符「ウツボ大渦」', spell: true, survive: true, noDamage: true, vortex: true, hp: 240, dur: 2880, fire: function(b, t) {
           /* ウツボ大渦：本体へのダメージが意味を持たない耐久スペル（48秒＝2880フレーム耐えきれば次へ。
              後半に渦の回転と14発全方位が加わった分、従来の40秒から8秒延ばしてある）。
@@ -7746,10 +7783,13 @@ function drawBossShape(b) {
   if (b.state === 'change' && Math.floor(frame / 5) % 2 === 0) ctx.globalAlpha = 0.45;
   if (stageIdx === 1 && bossFuukaImgReady) {
     /* ステージ2ボス「フウカ」：デフォルメイラスト（data URI埋め込み）。
-       サメ先生の背中にフウカが乗る形で一緒に表示し（見た目のみで、
-       当たり判定は従来通り）、周りに青い回転リングを付ける */
+       サメ先生が出るのはスペルカード中のみで、通常フェイズでは出さない
+       （2026-12-15に教官が指示。見た目のみで当たり判定は従来通り）。
+       周りに青い回転リングを付ける */
     var bob2 = Math.sin(b.t * 0.08) * 3;
-    var sharkSpell = !!(b.spells[b.spellIdx] && b.spells[b.spellIdx].shark);
+    var curPhase = b.spells[b.spellIdx];
+    var spellPhase = !!(curPhase && curPhase.spell);
+    var sharkSpell = !!(curPhase && curPhase.shark);
     if (sharkSpell) ctx.scale(-(b.sharkDir || -1), 1); /* 鮫符中は進行方向へサメの頭を向ける（絵は頭が左向き） */
     if (sharkSpell && bossFuukaSharkImgReady) {
       /* 鮫符中：フウカがサメ先生に乗っている1枚絵で表示する */
@@ -7761,7 +7801,7 @@ function drawBossShape(b) {
       ctx.rotate(Math.sin(b.t * 0.05) * 0.03);
       ctx.drawImage(bossFuukaSharkImg, -96, -64, 192, 129);
       ctx.restore();
-    } else if (bossSharkImgReady) {
+    } else if (spellPhase && bossSharkImgReady) {
       var bobS = Math.sin(b.t * 0.06 + 1.2) * 2.5;
       ctx.strokeStyle = 'rgba(46,107,255,0.8)'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.ellipse(0, 6 + bob2, 94, 58, 0, frame * 0.04, frame * 0.04 + 4.4); ctx.stroke();
