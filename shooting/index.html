@@ -3598,8 +3598,10 @@ function fuukaNormal1Phase() {
 /* ================= 通常第二フェイズ（横長弾＋縦斬り弾＋スプリンクラー） =================
    スペル1のあとの通常弾幕は渦巻きショットではなく、こちらを使う：
    ・短い距離を左右に動きながら、自機に向かって横に長い弾を連続で放つ
-   ・ウツホ（utsuho=true）は2026-12-15に教官の指示で、高速で連続6回
-     切りつけ、1.4秒の溜めで縦振り、0.4秒の待ち時間、を繰り返す。
+   ・ウツホ（utsuho=true）は2026-12-15に教官の指示で、動かずに高速で
+     5連続切りつけ（一発目から一方向へ少しずつ角度を変えながら薙ぎ払う）、
+     1.4秒の溜めで縦振り、0.4秒の待ち時間、を繰り返す。ワイパーは
+     各地点からバラバラに出るのではなく、ウツホ自身から出る。
    ・フウカは従来どおり、時折少し速い直線状の弾を織り交ぜ（約0.4秒のためと
      照準線の予告あり）、10秒撃ったら1秒のクールタイムを挟む
    ・その間、定期的にスプリンクラーが2つ放出される。1つは画面左半分、
@@ -3610,12 +3612,11 @@ var WIPER = {
   slashInt: 61,       /* 横長弾の発射間隔（フレーム。2026-12-06に25→50へ2倍、2026-12-15に通常弾幕の密度18％減で50→61） */
   utsuhoSlashInt: 18, /* ウツホの高速切りつけの間隔（0.3秒、仮決め） */
   utsuhoSlashIntEasy: 24, /* EASYでは少し広げる（0.4秒、仮決め） */
-  utsuhoSlashCount: 6,    /* ウツホが連続で切りつける回数 */
+  utsuhoSlashCount: 5,    /* ウツホが連続で切りつける回数（2026-12-15に教官指示で6回→5連続） */
   utsuhoChargeFrames: 84, /* ウツホの縦振りの溜め時間（1.4秒） */
   utsuhoWaitFrames: 24,   /* ウツホの縦振りのあとの待ち時間（0.4秒） */
   utsuhoSlashSpdMul: 1.4, /* ウツホのワイパー弾（横振り・縦振り）の速度倍率（2026-12-15に教官指示で2倍にした後、同日に弾速を30％落として2×0.7＝1.4倍） */
-  utsuhoSlashSpread: [0, 110, -110, 220, -220, 0], /* ウツホの横振りの狙い位置の横ずれ（px）。一撃目のみ自機狙いで狙い位置を固定し、そこから横方向に広がる（仮決め） */
-  utsuhoSlashSideOffset: 72, /* ウツホの横振りの発生位置を左右へずらす量（横から薙ぎ払う形、仮決め） */
+  utsuhoSlashAngleStep: 0.14, /* ウツホの横振り5連続で1発ごとに角度を変える量（ラジアン、約8度。仮決め） */
   slashSpd: 2.3,      /* 横長弾の速さ */
   slashLen: 26,       /* 横長弾の半分の長さ（中心から端まで） */
   slashThick: 5.5,    /* 横長弾の厚み（当たり判定の半径） */
@@ -3639,7 +3640,7 @@ var SPRINKLER = {
   rotSpd: 0.045       /* 発射方向の回転速度（ラジアン／フレーム） */
 };
 function wiperPhase(hpOpt, utsuho) {
-  return { name: '', spell: false, wiper: true, hp: hpOpt || 240, dur: 2200,
+  return { name: '', spell: false, wiper: true, utsuho: !!utsuho, hp: hpOpt || 240, dur: 2200,
     onStart: function(b) {
       b.wp = { mode: 'fire', modeT: 0, cycT: 0, slashCount: 0, nextStraight: WIPER.straightEvery, sprinkT: 150, aim: Math.PI / 2 };
     },
@@ -3675,20 +3676,21 @@ function wiperPhase(hpOpt, utsuho) {
         if (wp.modeT >= WIPER.utsuhoWaitFrames) { wp.mode = 'fire'; wp.modeT = 0; wp.slashCount = 0; }
         return;
       }
-      if (utsuho) { /* ウツホ：高速で連続6回切りつけたら1.4秒の溜めへ */
+      if (utsuho) { /* ウツホ：高速で5連続切りつけたら1.4秒の溜めへ */
         wp.modeT++;
         if (wp.modeT >= (isEasy() ? WIPER.utsuhoSlashIntEasy : WIPER.utsuhoSlashInt)) {
           wp.modeT = 0;
-          /* 横から薙ぎ払うよう、発生位置を左右交互にずらす（仮決め：±72px）。
-             自機狙いは連続の一撃目のみで、その狙い位置を固定し、2撃目以降は
-             そこから横方向に広がる位置を狙う（2026-12-15に教官が指示） */
-          var slashSide = ((wp.slashCount || 0) % 2 === 0) ? -1 : 1;
-          var slashX = b.x + slashSide * WIPER.utsuhoSlashSideOffset;
-          if ((wp.slashCount || 0) === 0) { wp.slashAimX = player.x; wp.slashAimY = player.y; }
-          var spreadX = (wp.slashAimX != null ? wp.slashAimX : player.x) +
-                        WIPER.utsuhoSlashSpread[Math.min(wp.slashCount || 0, WIPER.utsuhoSlashSpread.length - 1)];
-          var spreadY = wp.slashAimY != null ? wp.slashAimY : player.y;
-          fireWideBullet(slashX, b.y + 16, Math.atan2(spreadY - (b.y + 16), spreadX - slashX), WIPER.slashSpd * WIPER.utsuhoSlashSpdMul * ds(), bossBulletColor());
+          /* ワイパーは各地点からバラバラに出るのではなく、ウツホ自身から出る。
+             一発目は自機狙いで、そのとき自機から画面端への距離が長いほうへ
+             一方向に、1発ごとに少し角度を変えながら薙ぎ払うように連続で放つ
+             （2026-12-15に教官が指示。角度の変え方は仮決め） */
+          if ((wp.slashCount || 0) === 0) {
+            wp.slashBaseAng = aimAng(b.x, b.y + 16);
+            wp.slashSweepDir = player.x < W / 2 ? 1 : -1; /* 1＝右へ薙ぐ／-1＝左へ薙ぐ */
+          }
+          var slashAng = (wp.slashBaseAng != null ? wp.slashBaseAng : aimAng(b.x, b.y + 16)) -
+                         (wp.slashSweepDir || 1) * WIPER.utsuhoSlashAngleStep * (wp.slashCount || 0);
+          fireWideBullet(b.x, b.y + 16, slashAng, WIPER.slashSpd * WIPER.utsuhoSlashSpdMul * ds(), bossBulletColor());
           sWiperHorizontal();
           wp.slashCount = (wp.slashCount || 0) + 1;
           if (wp.slashCount >= WIPER.utsuhoSlashCount) {
@@ -3876,7 +3878,7 @@ function makeBoss(stage) {
              ウツボと起爆弾の進行・起爆は updateEels 側で進める */
           if (t % (isEasy() ? 210 : 150) === 30) spawnEel(); /* EASYではウツボの出現間隔を広げる */
         } },
-      wiperPhase(240, true), /* 通常第二：高速6回切りつけ→1.4秒溜め縦振り→0.4秒待ち＋低密度スプリンクラー（wiperPhase 参照） */
+      wiperPhase(240, true), /* 通常第二：動かず高速5連続切りつけ→1.4秒溜め縦振り→0.4秒待ち＋スプリンクラー（wiperPhase 参照） */
       { name: '渦符「ウツボ大渦」', spell: true, survive: true, noDamage: true, vortex: true, hp: 240, dur: 2880, fire: function(b, t) {
           /* ウツボ大渦：本体へのダメージが意味を持たない耐久スペル（48秒＝2880フレーム耐えきれば次へ。
              後半に渦の回転と14発全方位が加わった分、従来の40秒から8秒延ばしてある）。
@@ -4507,8 +4509,13 @@ function updateBoss() {
     b.x = W / 2 + Math.sin(b.spellT * 0.0105) * (W / 2 - 78);
     b.y = 168 + Math.sin(b.spellT * 0.021) * 62;
     if (Math.abs(b.x - prevX) > 0.2) b.sharkDir = b.x > prevX ? 1 : -1;
+  } else if (sp.wiper && sp.utsuho) {
+    /* ウツホのワイパーフェイズ：動かず、画面上部中央からワイパーの攻撃を放つ
+       （2026-12-15に教官が指示） */
+    b.x = W / 2;
+    b.y = 118;
   } else if (sp.wiper) {
-    /* 通常第二フェイズ：短い距離を左右に動き続ける */
+    /* フウカの通常第二フェイズ：短い距離を左右に動き続ける */
     b.x = W / 2 + Math.sin(b.swayT * WIPER.swaySpd) * WIPER.swayAmp;
     b.y = 118 + Math.sin(b.swayT * 0.03) * 6;
   } else {
