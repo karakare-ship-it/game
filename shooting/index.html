@@ -394,6 +394,23 @@
         border: none;
       }
       .bossbar[hidden] { display: none; }
+      /* デバッグモードのパネル（解放後にだけ出る。ブキと敵の切り替え用） */
+      .debug-panel {
+        position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 7;
+        background: rgba(10, 14, 26, .82); border: 1px solid rgba(125, 240, 255, .55);
+        border-radius: 10px; padding: 6px 8px; color: #eaf6ff;
+        font-size: 12px; line-height: 1.5;
+      }
+      .debug-panel[hidden] { display: none; }
+      .debug-panel .dbg-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+      .debug-panel .dbg-tag { color: #7df0ff; font-weight: 700; margin-right: 2px; }
+      .debug-panel button {
+        background: rgba(255,255,255,.10); color: #eaf6ff; border: 1px solid rgba(255,255,255,.35);
+        border-radius: 6px; padding: 2px 7px; font-size: 12px; cursor: pointer;
+      }
+      .debug-panel button.sel { background: #7df0ff; color: #0a0e1a; font-weight: 700; }
+      .debug-panel .dbg-target { font-weight: 700; color: #ffe95e; min-width: 150px; text-align: center; }
+      .debug-panel .dbg-note { color: #b9c8dd; font-size: 11px; }
       .boss-badge {
         flex: 0 0 auto; margin-top: 2px;
         font-family: "Bungee", sans-serif; font-size: 13px; color: #fff;
@@ -781,6 +798,17 @@
             <div class="s-sub" id="stageCardSub"></div>
           </div>
 
+          <!-- デバッグモードのパネル：解放前は存在ごと隠れている -->
+          <div class="debug-panel" id="debugPanel" hidden>
+            <div class="dbg-row"><span class="dbg-tag">ブキ</span><span id="dbgWeapons"></span></div>
+            <div class="dbg-row"><span class="dbg-tag">敵</span>
+              <button type="button" id="dbgPrev">◀ 前</button>
+              <span class="dbg-target" id="dbgTargetName"></span>
+              <button type="button" id="dbgNext">次 ▶</button>
+            </div>
+            <div class="dbg-note">数字キー1〜8：ブキ切替／Tキー：次の敵／Rキー：前の敵。自機は無敵で、残機・スペシャルは減らない。敵を倒す・フェイズが終わると同じ敵が再び出る。</div>
+          </div>
+
           <div class="overlay" id="titleOverlay">
             <div class="logo">
               <svg class="logo-splat s-lime" aria-hidden="true"><use href="#splat"></use></svg>
@@ -795,6 +823,7 @@
                 <button type="button" class="diff-btn mode-btn" id="modeBtnMain" aria-pressed="false"><span class="dname">メインモード</span><span class="ddesc">ステージを選んで単体でプレイ</span></button>
                 <button type="button" class="diff-btn mode-btn" id="modeBtnBossRush" aria-pressed="false"><span class="dname">ボスラッシュ</span><span class="ddesc" id="modeBossRushDesc">道中なし・？？？ → ？？？</span></button>
                 <button type="button" class="diff-btn mode-btn sel" id="modeBtnArcade" aria-pressed="true"><span class="dname">アーケード</span><span class="ddesc">1面から2面まで連続クリア</span></button>
+                <button type="button" class="diff-btn mode-btn" id="modeBtnDebug" aria-pressed="false" hidden><span class="dname">デバッグモード</span><span class="ddesc">ブキと敵を自由に切り替えて挙動・スペルを見る</span></button>
               </div>
             </div>
             <div class="mode-select" id="bossSelect" hidden>
@@ -2737,6 +2766,7 @@ function desiredBgmName() {
   if (phase === 'waves') return 'stage';
   if (phase === 'warning') return 'warn';
   if (phase === 'boss') return 'boss';
+  if (phase === 'debug') return boss ? 'boss' : 'stage';
   return null;
 }
 /* 現在の状態に合わせて道中曲／警告音／ボス戦曲の再生・停止を合わせる。各画面遷移から呼ぶ。
@@ -2772,10 +2802,10 @@ var paused = false;
 var frame = 0;
 var score = 0, graze = 0, hiScore = 0;
 var stageIdx = 0;
-var gameMode = 'arcade';    /* プレイ中のモード：'main'（ステージ単体）| 'bossrush'（ボス2体連続）| 'arcade'（1面→2面連続。従来の流れ）。タイトル画面で選択し、リスタート・再挑戦でも同じモードで始まる */
+var gameMode = 'arcade';    /* プレイ中のモード：'main'（ステージ単体）| 'bossrush'（ボス2体連続）| 'arcade'（1面→2面連続。従来の流れ）| 'debug'（解放後にだけ選べる。ブキと敵を自由に切り替える）。タイトル画面で選択し、リスタート・再挑戦でも同じモードで始まる */
 var mainStageSel = 0;       /* メインモードで選んだステージ（0＝1面デカライン下町／1＝2面マサバ海峡大橋） */
 var bossRushSel = 0;        /* ボスラッシュで開始するボス（デバッグモードのときだけ自由に選べる） */
-var MODE_LABELS = { main: 'メインモード', bossrush: 'ボスラッシュモード', arcade: 'アーケードモード' };
+var MODE_LABELS = { main: 'メインモード', bossrush: 'ボスラッシュモード', arcade: 'アーケードモード', debug: 'デバッグモード' };
 /* ユーザーごとの記録（ブラウザのlocalStorageに保存。2026-12-13にryotaが指示）：
    bosses＝到達したことのあるボス（ボス戦開始時点で記録）、
    cleared＝クリアしたことのあるステージ（ボス撃破時点で記録。モードは問わない）。
@@ -2799,10 +2829,12 @@ function saveRecords() {
 function markBossReached(idx) { if (!records.bosses[idx]) { records.bosses[idx] = true; saveRecords(); } }
 function markStageCleared(idx) { if (!records.cleared[idx]) { records.cleared[idx] = true; saveRecords(); } }
 function bossDisplayName(idx) { return records.bosses[idx] ? STAGES[idx].bossName : '？？？'; }
-/* 隠しコマンドで全ステージを解放したかどうか（そのセッション限りで、記録
-   localStorage は書き換えない）。解放されてもボス名の表示は到達記録どおり */
+/* 隠しコマンド「debu」でデバッグモードを解放したかどうか（そのセッション限りで、
+   記録 localStorage は書き換えない）。解放されるとタイトル画面に「デバッグモード」
+   の項目が増え、全ステージも選べるようになる。ボス名の表示は到達記録どおり。
+   解放前はゲーム内にデバッグモードの存在も入力方法も記載しない */
 var debugUnlockAll = false;
-var dbgKeyQ = false, dbgKeyW = false; /* タイトル画面での隠しコマンド（QとWの同時押し）の押下状態 */
+var dbgSeq = 0; /* タイトル画面での隠しコマンド「debu」の入力の進み具合（0〜3）。途中でそれ以外のキーが入力されたら0に戻る */
 function stageUnlocked(idx) { return debugUnlockAll || idx === 0 || !!records.cleared[idx - 1]; }
 var scrollY = 0;
 
@@ -3398,6 +3430,7 @@ function drawItems() {
    すでに記録済みなら上書きしない（再開後の再記録でスナップショットがずれるのを防ぐ）。
    e が null のときは、コマンダーが退場してしまった場合の保険として画面中央に表示する */
 function reachCheckpoint(e) {
+  if (gameMode === 'debug') return; /* デバッグモードでは記録・チェックポイントを残さない */
   if (checkpoint && (checkpoint.stageIdx || 0) >= stageIdx) return; /* 同じステージでは上書きしない。次のステージに進んだら更新する */
   checkpoint = { score: score, graze: graze, stageT: stageT, stageIdx: stageIdx };
   addText(e ? e.x : W / 2, e ? e.y - 48 : 220, 'チェックポイント！', '#7df0ff', 15);
@@ -4553,6 +4586,7 @@ function updateBoss() {
 }
 function nextSpellOrDie(timeout) {
   var b = boss;
+  if (gameMode === 'debug') { startSpell(b, b.spellIdx); return; } /* デバッグモードでは同じフェイズを繰り返して見られるようにする */
   if (!timeout && !spellHitTaken && b.spells[b.spellIdx].spell) { /* ボーナスはスペルカード撃破時のみ（通常弾幕フェイズは対象外） */
     var bonus = 5000 + b.spellIdx * 2500 + stageIdx * 2500;
     addScore(bonus, b.x, b.y + 46);
@@ -4618,6 +4652,7 @@ var brushTouchQueue = 0; /* スマホ版フデ専用：射撃ボタンをタッ�
 
 function playerDie() {
   if (invGuard) return;
+  if (gameMode === 'debug') return; /* デバッグモードでは敵の挙動・スペルを見るため自機は無敵 */
   var p = player;
   burst(p.x, p.y, INK_P, 30, 3.6);
   sDeath(); shake = 10;
@@ -6716,6 +6751,7 @@ function update() {
     } else if (phaseT === 69) showClear();
   }
 
+  if (phase === 'debug') updateDebugMode(); /* 敵を倒す・いなくなったら同じ敵を出し直す */
   updatePlayer();
   if (boss) updateBoss();
   updateEels(); /* 五月雨ウツボのウツボと起爆弾（このスペル中以外は空なので何も起きない） */
@@ -9330,6 +9366,7 @@ function updateHud() {
   el('hudHi').textContent = hiScore.toLocaleString();
   el('hudScore').textContent = score.toLocaleString();
   el('hudStage').textContent = state === 'title' ? '-' :
+    gameMode === 'debug' ? 'デバッグモード' :
     gameMode === 'bossrush' ? 'ボスラッシュ（' + bossDisplayName(stageIdx) + '）' : STAGES[stageIdx].name;
   el('hudLives').innerHTML = iconRow(PLAYER_ICON, player ? Math.max(0, player.lives) : 3);
   el('hudBombs').innerHTML = iconRow(specialIconHtml(), player ? player.bombs : 3);
@@ -9492,7 +9529,8 @@ function startBossRushStage(idx) {
   enterWarning();
 }
 function startGame() {
-  dbgKeyQ = dbgKeyW = false; /* 隠しコマンドの押下状態を持ち越さない */
+  dbgSeq = 0; /* 隠しコマンドの入力途中を持ち越さない */
+  for (var kk in keys) keys[kk] = false; /* タイトル画面でのキー入力（隠しコマンド含む）を持ち越さない */
   initAudio();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   score = 0; graze = 0;
@@ -9511,11 +9549,14 @@ function startGame() {
   el('optionsOverlay').hidden = true; optionsOpen = false;
   el('touchConsole').classList.remove('paused');
   fireSwitchOn = false; syncFireSwitch();
+  el('debugPanel').hidden = gameMode !== 'debug';
   /* モードごとの開始：メインモードは選んだステージ単体（2面単体でも通常の
      初期状態）、ボスラッシュはウツホ戦から（道中なし）、アーケードは従来通り1面から。
      ボスラッシュのチェックポイントは各ボスの開始時点（開始時点のスコア・グレイズを記録） */
-  if (gameMode === 'bossrush') {
-    var brStart = debugUnlockAll ? bossRushSel : 0; /* デバッグモードでは選んだボスから開始できる */
+  if (gameMode === 'debug') {
+    startDebugMode(); /* ブキと敵を自由に切り替えるデバッグモード */
+  } else if (gameMode === 'bossrush') {
+    var brStart = debugUnlockAll ? bossRushSel : 0; /* 解放後は選んだボスから開始できる */
     checkpoint = { score: 0, graze: 0, stageT: 0, stageIdx: brStart, bossRush: true };
     startBossRushStage(brStart);
   } else if (gameMode === 'main') {
@@ -9549,6 +9590,7 @@ function startFromCheckpoint() {
   el('optionsOverlay').hidden = true; optionsOpen = false;
   el('touchConsole').classList.remove('paused');
   fireSwitchOn = false; syncFireSwitch();
+  el('debugPanel').hidden = true;
   /* ボスラッシュのチェックポイントはボス開始時点：道中を飛ばしてそのボスから再開する
      （残機・スペシャルは初期状態に戻るのは他モードと同じ） */
   if (cp.bossRush) startBossRushStage(cp.stageIdx || 0);
@@ -9717,15 +9759,35 @@ window.addEventListener('keydown', function(ev) {
     if ((ev.code === 'Escape' || ev.code === 'KeyP') && !ev.repeat) { closeOptions(); ev.preventDefault(); }
     return;
   }
-  /* 隠しコマンド：タイトル画面でQとWを同時押しすると全ステージが解放される。
-     ゲーム内には記載しない。解放はそのセッション限りで記録は書き換えない */
-  if (state === 'title' && !ev.repeat && (ev.code === 'KeyQ' || ev.code === 'KeyW')) {
-    if (ev.code === 'KeyQ') dbgKeyQ = true; else dbgKeyW = true;
-    if (dbgKeyQ && dbgKeyW && !debugUnlockAll) {
-      debugUnlockAll = true;
-      syncModeUI();
-      beep(880, 1320, 0.12, 'sine', 0.05);
+  /* 隠しコマンド：タイトル画面で「debu」と入力するとデバッグモードが解放される。
+     ゲーム内には記載しない。解放はそのセッション限りで記録は書き換えない。
+     入力の途中でそれ以外のキーが入力されたら、入力列は初めからになる */
+  if (state === 'title' && !ev.repeat) {
+    var dbgWord = 'debu';
+    var dbgLetter = /^Key[A-Z]$/.test(ev.code) ? ev.code.charAt(3).toLowerCase() : '';
+    if (dbgLetter && dbgLetter === dbgWord.charAt(dbgSeq)) {
+      dbgSeq++;
+      if (dbgSeq >= dbgWord.length) {
+        dbgSeq = 0;
+        if (!debugUnlockAll) {
+          debugUnlockAll = true;
+          gameMode = 'debug'; /* 解放したらそのままデバッグモードを選んだ状態にする */
+          syncModeUI();
+          beep(880, 1320, 0.12, 'sine', 0.05);
+        }
+      }
+    } else {
+      dbgSeq = dbgLetter === 'd' ? 1 : 0; /* それ以外のキーは初めから（dなら1文字目として数える） */
     }
+  }
+  /* デバッグモード中の切り替えキー：数字キー1〜8でブキ、Tで次の敵、Rで前の敵 */
+  if (state === 'playing' && !paused && gameMode === 'debug' && !ev.repeat) {
+    if (/^Digit[1-8]$/.test(ev.code)) {
+      var dbgWlist = WEAPONS.filter(function(w) { return w.selectable; });
+      var dbgWi = Number(ev.code.charAt(5)) - 1;
+      if (dbgWlist[dbgWi]) { debugSetWeapon(dbgWlist[dbgWi].id); ev.preventDefault(); return; }
+    } else if (ev.code === 'KeyT') { debugSetTarget(debugTargetIdx + 1); ev.preventDefault(); return; }
+    else if (ev.code === 'KeyR') { debugSetTarget(debugTargetIdx - 1); ev.preventDefault(); return; }
   }
   var isEnter = ev.code === 'Enter' || ev.code === 'NumpadEnter';
   /* 決定キー（Enter）：ポーズ画面・タイトル画面・リザルト画面などの選択決定に使う。
@@ -9784,8 +9846,6 @@ window.addEventListener('keyup', function(ev) {
   if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') { shiftHeld = false; syncFocusHeld(); }
   else if (ev.code === 'Space') { spaceHeld = false; syncFocusHeld(); ev.preventDefault(); }
   else if (KEYMAP[ev.code]) { keys[KEYMAP[ev.code]] = false; }
-  if (ev.code === 'KeyQ') dbgKeyQ = false;
-  else if (ev.code === 'KeyW') dbgKeyW = false;
   if (ev.code === 'KeyZ') { firing = false; ev.preventDefault(); }
 });
 /* タッチ/マウス：相対ドラッグ移動（マウス用に残す。タッチは下のフローティングスティックを使う） */
@@ -10054,7 +10114,7 @@ function setLefty(on) {
 }
 
 function showTitle() {
-  dbgKeyQ = dbgKeyW = false;
+  dbgSeq = 0;
   state = 'title';
   paused = false;
   syncStageBgm(); /* タイトル画面ではBGMは鳴らさない */
@@ -10073,6 +10133,7 @@ function showTitle() {
   el('optionsOverlay').hidden = true; optionsOpen = false;
   el('touchConsole').classList.remove('paused');
   fireSwitchOn = false; syncFireSwitch();
+  el('debugPanel').hidden = true;
   el('titleOverlay').hidden = false;
   el('btnPause').textContent = 'ポーズ';
   buildWeaponGrid();
@@ -10080,17 +10141,180 @@ function showTitle() {
   updateHud();
 }
 
+/* ================= デバッグモード =================
+   タイトル画面で「debu」と入力すると解放される新項目（解放前はゲーム内に
+   存在も入力方法も記載しない。解放はそのセッション限り）。中ではブキを
+   自由に切り替えたり、敵（雑魚敵・中ボス・ボスの各フェイズ／スペル）を
+   切り替えて挙動やスペルを見ることができる。自機は無敵で残機・スペシャルは
+   減らず、敵を倒す・いなくなる・フェイズが終わると同じ敵が再び出る。
+   記録（到達・クリア・チェックポイント）は残さない */
+var DEBUG_ENEMY_DEFS = [
+  { type: 'octo', name: 'タコトルーパー' },
+  { type: 'weaver', name: 'バイタコトルーパー' },
+  { type: 'spinner', name: 'タコトルーパーボンボン' },
+  { type: 'sniper', name: 'タコスナイパー' },
+  { type: 'painter', name: 'スタコラー' },
+  { type: 'trooper', name: 'タテタコトルーパー' },
+  { type: 'copter', name: 'タコプター' },
+  { type: 'octopod', name: 'タコポッド' },
+  { type: 'octopodS', name: 'トビタコポッド' },
+  { type: 'commander', name: 'タココマンダー（中ボス）' }
+];
+var debugTargets = null; /* 切り替え対象の一覧（初回に作る） */
+var debugTargetIdx = 0;
+var debugRespawnT = 0; /* 敵がいなくなってから出し直すまでの待ちフレーム */
+function buildDebugTargets() {
+  var list = [];
+  DEBUG_ENEMY_DEFS.forEach(function(d) { list.push({ kind: 'enemy', type: d.type, name: d.name }); });
+  for (var st = 0; st < STAGES.length; st++) {
+    var spells = makeBoss(st).spells;
+    var normalNo = 0;
+    for (var i = 0; i < spells.length; i++) {
+      var label;
+      if (spells[i].spell) label = spells[i].name;
+      else { normalNo++; label = '通常弾幕' + normalNo + '回目'; }
+      list.push({ kind: 'boss', stage: st, phase: i, name: STAGES[st].bossName + '：' + label });
+    }
+  }
+  return list;
+}
+function debugClearField() {
+  enemies = []; pBullets = []; pendingAims = []; beams = []; brushTrail = [];
+  subBombs = []; explosions = []; sensorWaves = []; mists = [];
+  torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
+  playerSprinklers = []; suminaga = null;
+  sloshPuddles = []; suctionBombs = []; tornadoes = [];
+  items = [];
+  shield = null; greatBarrier = null;
+  stopBarrierLoopSound(); stopKyuSuctionSound(); stopBossWiperSounds();
+  boss = null;
+  el('bossBox').hidden = true;
+  clearPhaseBullets(); /* 敵弾・ウツボ・インク玉・スプリンクラー等も残さない */
+}
+function debugSpawnTarget() {
+  if (!debugTargets) debugTargets = buildDebugTargets();
+  var t = debugTargets[debugTargetIdx];
+  debugClearField();
+  debugRespawnT = 0;
+  if (t.kind === 'enemy') {
+    stageIdx = 0;
+    spawnEnemy(t.type, W / 2);
+  } else {
+    stageIdx = t.stage;
+    boss = makeBoss(stageIdx);
+    boss.x = W / 2; boss.y = 118;
+    el('bossBox').hidden = false;
+    startSpell(boss, t.phase); /* 選んだフェイズ／スペルから直接始める */
+  }
+  el('dbgTargetName').textContent = t.name;
+  addText(W / 2, 240, t.name, '#7df0ff', 15);
+  syncStageBgm();
+  updateHud();
+}
+function debugSetTarget(idx) {
+  if (!debugTargets) debugTargets = buildDebugTargets();
+  var n = debugTargets.length;
+  debugTargetIdx = ((idx % n) + n) % n;
+  debugSpawnTarget();
+  sCursor();
+}
+function debugSetWeapon(id) {
+  var w = null;
+  WEAPONS.forEach(function(x) { if (x.id === id && x.selectable) w = x; });
+  if (!w || !player) return;
+  weaponId = id;
+  maneuverFocus = false; /* 切り替え時はマニューバーは拡散モードから */
+  blasterLong = false; /* ブラスターも短射程モードから */
+  /* 前のブキの状態を持ち越さない（被弾時のリセットと同じ範囲＋インク満タン） */
+  var p = player;
+  p.chargeT = 0; p.charging = false; p.fullCharged = false;
+  p.spinCharge = 0; p.spinCharging = false; p.spinFiring = false; p.spinFireT = 0;
+  p.wiperHoldT = 0; p.wiperCharging = false; p.wiperChargeT = 0; p.wiperFullCued = false;
+  p.wiperSwingT = 0; p.wiperSlashCd = 0; p.wiperCdWarnT = 0;
+  p.brushDash = false; p.brushHeldT = 0; p.brushDashBlocked = false; brushTouchQueue = 0;
+  p.ultraShots = 0; p.tornadoStock = 0; p.tornadoT = 0;
+  p.chakuchiT = 0; p.chakuchiFists = false;
+  p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false;
+  p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null;
+  p.stepT = 0; p.stepChain = 0; p.stepChainT = 0;
+  p.subCd = 0; p.shieldCd = 0; p.fireT = 0;
+  mmLock = []; mmLockT = 0;
+  shield = null; greatBarrier = null; suminaga = null;
+  stopChargeSound(); stopSpinChargeSound(); stopWiperChargeSound(); stopWiperKeepSound();
+  stopKyuSuctionSound(); stopBarrierLoopSound();
+  var tank = INK_TANKS[weaponId] || INK_TANKS.shooter;
+  p.inkMax = tank.max; p.ink = tank.max; p.inkDelay = 0; p.inkLockT = 0;
+  buildDebugWeaponButtons();
+  addText(p.x, p.y - 46, w.name, '#ffe95e', 14);
+  beep(1200, 1600, 0.06, 'sine', 0.05);
+  updateHud();
+}
+function buildDebugWeaponButtons() {
+  var box = el('dbgWeapons');
+  if (!box) return;
+  box.innerHTML = '';
+  WEAPONS.filter(function(w) { return w.selectable; }).forEach(function(w, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = (i + 1) + ' ' + w.name;
+    if (w.id === weaponId) b.className = 'sel';
+    b.addEventListener('click', function() { debugSetWeapon(w.id); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+    box.appendChild(b);
+  });
+}
+function startDebugMode() {
+  stageIdx = 0;
+  spawnQueue = [];
+  stageT = 0; stageIntroT = 0;
+  phase = 'debug'; phaseT = 0;
+  player.x = W / 2; player.y = H - 90; player.alive = true; player.invuln = 90;
+  state = 'playing'; paused = false;
+  var bgm0 = ensureStageBgm();
+  if (bgm0) { try { bgm0.currentTime = 0; } catch (e) {} }
+  var bgm1 = ensureBossBgm();
+  if (bgm1) { try { bgm1.currentTime = 0; } catch (e) {} }
+  bgmRestartReq = true;
+  buildDebugWeaponButtons();
+  debugSpawnTarget();
+  showStageCardDebug();
+  updateHud();
+}
+function showStageCardDebug() {
+  el('stageCardName').textContent = 'デバッグモード';
+  el('stageCardSub').textContent = 'ブキと敵を自由に切り替えられます';
+  var card = el('stageCard');
+  card.classList.add('show');
+  setTimeout(function() { card.classList.remove('show'); }, 2100);
+}
+/* デバッグ中の毎フレーム処理：残機・スペシャルを補充し続け、敵（雑魚・中ボス）が
+   倒れる・いなくなったら少し待って同じ敵を出し直す。ボスのフェイズは
+   nextSpellOrDie 側で同じフェイズを繰り返す */
+function updateDebugMode() {
+  if (player) { player.lives = Math.max(player.lives, 3); player.bombs = Math.max(player.bombs, 3); }
+  if (!debugTargets) return;
+  var t = debugTargets[debugTargetIdx];
+  if (t.kind !== 'enemy') return;
+  var alive = enemies.some(function(e) { return !e.dead; });
+  if (alive) { debugRespawnT = 0; return; }
+  debugRespawnT++;
+  if (debugRespawnT >= 60) debugSpawnTarget(); /* 約1秒後に同じ敵を出し直す */
+}
+el('dbgPrev').addEventListener('click', function() { debugSetTarget(debugTargetIdx - 1); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+el('dbgNext').addEventListener('click', function() { debugSetTarget(debugTargetIdx + 1); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+
 /* モード選択・ステージ選択（タイトル画面）：選んだモードはリスタート・再挑戦でも
    そのまま使われ、ステージ選択はメインモードのときだけ出す */
 function syncModeUI() {
-  var pairs = [['modeBtnMain', 'main'], ['modeBtnBossRush', 'bossrush'], ['modeBtnArcade', 'arcade']];
+  var pairs = [['modeBtnMain', 'main'], ['modeBtnBossRush', 'bossrush'], ['modeBtnArcade', 'arcade'], ['modeBtnDebug', 'debug']];
+  var dbgBtn = el('modeBtnDebug');
+  if (dbgBtn) dbgBtn.hidden = !debugUnlockAll; /* 解放前はデバッグモードの項目自体を出さない */
   for (var i = 0; i < pairs.length; i++) {
     var b = el(pairs[i][0]), on = gameMode === pairs[i][1];
     if (b) { b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   }
   var ss = el('stageSelect');
   if (ss) ss.hidden = gameMode !== 'main';
-  /* デバッグモードのときだけ、ボスラッシュ画面で開始ボスを自由に選べる */
+  /* 解放後は、ボスラッシュ画面で開始ボスを自由に選べる */
   var bs = el('bossSelect');
   if (bs) bs.hidden = !(gameMode === 'bossrush' && debugUnlockAll);
   for (var bj = 0; bj < 2; bj++) {
@@ -10125,6 +10349,7 @@ function setMainStage(idx) {
 el('modeBtnMain').addEventListener('click', function() { setGameMode('main'); });
 el('modeBtnBossRush').addEventListener('click', function() { setGameMode('bossrush'); });
 el('modeBtnArcade').addEventListener('click', function() { setGameMode('arcade'); });
+el('modeBtnDebug').addEventListener('click', function() { if (debugUnlockAll) setGameMode('debug'); });
 el('bossBtn0').addEventListener('click', function() { setBossRushSel(0); });
 el('bossBtn1').addEventListener('click', function() { setBossRushSel(1); });
 el('stageBtn0').addEventListener('click', function() { setMainStage(0); });
