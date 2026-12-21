@@ -3573,47 +3573,62 @@ function normalPhase(round) {
    飛んでいき、もう半分はフウカに戻って吸収される。吸収が8割終わったら
    再度同じように発射する。30秒（1800フレーム）経過したら次のフェイズへ
    進む（dur）。2026-12-15に教官の指示で密度を3倍にし、低密度・中密度
-   それぞれを同時に3回ずつ（回ごとに角度を少しずつずらした3つの輪で）発射する。
-   速さ・停止距離は仮決め。2回目・3回目の通常弾幕は教官の希望待ちのため
-   現状のまま */
-var FUUKA_N1 = { lowCnt: 36, lowCntEasy: 27, lowSpd: 1.9,
-                 midCnt: 60, midCntEasy: 45, midSpd: 1.55,
-                 midDelay: 8, stopDist: 170, stopT: 60, returnSpd: 2.8 };
+   それぞれ3つの輪で発射する。2026-12-20に教官の指示で、同時発射を少し
+   ずらして3つの輪を10フレームずつずらして順に発射し、弾の数を15％ほど
+   減らした（低密度36→31発・EASY27→23発、中密度60→51発・EASY45→38発。
+   合計288→246発、EASY216→183発）。あわせて同日の追記指示で、弾1発ごとに
+   発射角度を2度ずつずらしていく。速さ・停止距離は仮決め。2回目・3回目の
+   通常弾幕は教官の希望待ちのため現状のまま */
+var FUUKA_N1 = { lowCnt: 31, lowCntEasy: 23, lowSpd: 1.9,
+                 midCnt: 51, midCntEasy: 38, midSpd: 1.55,
+                 midDelay: 8, ringDelay: 10, angStep: 2 * Math.PI / 180,
+                 stopDist: 170, stopT: 60, returnSpd: 2.8 };
 function fuukaNormal1Phase() {
   return { name: '', spell: false, survive: true, noDamage: true, hp: 240, dur: 1800, /* 2026-12-19に教官が指示：第一通常弾幕は30秒耐久（ダメージで短縮・突破できず、30秒生き残ると次フェイズへ） */
     onStart: function(b) { b.fw = null; },
     fire: function(b, t) {
-      function startWave() {
-        b.fw = { wave: (b.fw ? b.fw.wave + 1 : 1), firedAt: t, absorbed: 0,
-                 returnTotal: 0, midAt: t + FUUKA_N1.midDelay, midFired: false };
+      function fireLowRing(ring) { /* 低密度の輪を1つ発射する（弾1発ごとに角度を2度ずつずらす） */
         var lc = isEasy() ? FUUKA_N1.lowCntEasy : FUUKA_N1.lowCnt;
-        var lo = Math.random() * Math.PI * 2;
-        for (var ring = 0; ring < 3; ring++) { /* 低密度を同時に3回発射する */
-          var loff = lo + ring * Math.PI * 2 / (lc * 3); /* 回ごとに角度を少しずつずらす */
-          for (var i = 0; i < lc; i++) {
-            fireBullet(b.x, b.y + 10, loff + i / lc * Math.PI * 2, FUUKA_N1.lowSpd * ds(),
-                       bossBulletColor(), 4.5, { fw: { wave: b.fw.wave, kind: 'low', state: 'go' } });
-          }
+        var loff = b.fw.lo + ring * Math.PI * 2 / (lc * 3); /* 輪ごとに角度を少しずつずらす */
+        for (var i = 0; i < lc; i++) {
+          fireBullet(b.x, b.y + 10, loff + i / lc * Math.PI * 2 + i * FUUKA_N1.angStep,
+                     FUUKA_N1.lowSpd * ds(), bossBulletColor(), 4.5,
+                     { fw: { wave: b.fw.wave, kind: 'low', state: 'go' } });
         }
         beep(520, 390, 0.14, 'triangle', 0.05);
       }
+      function fireMidRing(mring) { /* 中密度の輪を1つ発射する（弾1発ごとに角度を2度ずつずらす） */
+        var mc = isEasy() ? FUUKA_N1.midCntEasy : FUUKA_N1.midCnt;
+        var moff = b.fw.mo + mring * Math.PI * 2 / (mc * 3); /* 輪ごとに角度を少しずつずらす */
+        for (var j = 0; j < mc; j++) {
+          var ret = (j % 2 === 0); /* 半分はフウカに戻る */
+          var fb = fireBullet(b.x, b.y + 10, moff + j / mc * Math.PI * 2 + j * FUUKA_N1.angStep,
+                              FUUKA_N1.midSpd * ds(), bossBulletColor(), 5.5,
+                              { fw: { wave: b.fw.wave, kind: 'mid', state: 'out', ret: ret, t: 0 } });
+          if (fb && ret) b.fw.returnTotal++; /* 実際に発射された戻る弾だけ数える */
+        }
+        beep(440, 330, 0.14, 'triangle', 0.05);
+      }
+      function startWave() {
+        b.fw = { wave: (b.fw ? b.fw.wave + 1 : 1), firedAt: t, absorbed: 0,
+                 returnTotal: 0, midAt: t + FUUKA_N1.midDelay, midFired: false,
+                 lo: Math.random() * Math.PI * 2, mo: Math.random() * Math.PI * 2,
+                 lowRing: 0, nextLowAt: t, midRing: 0, nextMidAt: t + FUUKA_N1.midDelay };
+        /* 低密度の1つ目の輪はすぐ撃ち、残りは10フレームずつずらして順に撃つ
+           （2026-12-20に教官が指示：同時発射を少しずらす） */
+        fireLowRing(0); b.fw.lowRing = 1; b.fw.nextLowAt = t + FUUKA_N1.ringDelay;
+      }
       if (!b.fw) { if (t >= 40) startWave(); return; }
+      if (b.fw.lowRing < 3 && t >= b.fw.nextLowAt) {
+        fireLowRing(b.fw.lowRing); b.fw.lowRing++; b.fw.nextLowAt = t + FUUKA_N1.ringDelay;
+      }
       if (!b.fw.midFired) {
         if (t >= b.fw.midAt) {
-          b.fw.midFired = true;
-          var mc = isEasy() ? FUUKA_N1.midCntEasy : FUUKA_N1.midCnt;
-          var mo = Math.random() * Math.PI * 2;
-          for (var mring = 0; mring < 3; mring++) { /* 中密度を同時に3回発射する */
-            var moff = mo + mring * Math.PI * 2 / (mc * 3); /* 回ごとに角度を少しずつずらす */
-            for (var j = 0; j < mc; j++) {
-              var ret = (j % 2 === 0); /* 半分はフウカに戻る */
-              var fb = fireBullet(b.x, b.y + 10, moff + j / mc * Math.PI * 2, FUUKA_N1.midSpd * ds(),
-                                  bossBulletColor(), 5.5,
-                                  { fw: { wave: b.fw.wave, kind: 'mid', state: 'out', ret: ret, t: 0 } });
-              if (fb && ret) b.fw.returnTotal++; /* 実際に発射された戻る弾だけ数える */
-            }
+          /* 中密度も10フレームずつずらして3つの輪を順に撃つ */
+          if (b.fw.midRing < 3 && t >= b.fw.nextMidAt) {
+            fireMidRing(b.fw.midRing); b.fw.midRing++; b.fw.nextMidAt = t + FUUKA_N1.ringDelay;
+            if (b.fw.midRing >= 3) b.fw.midFired = true;
           }
-          beep(440, 330, 0.14, 'triangle', 0.05);
         }
         return;
       }
@@ -4539,10 +4554,13 @@ function updateBoss() {
     b.y = 150 + Math.sin(b.spellT * 0.03) * 8;
     b.sharkDir = player && player.x < b.x ? -1 : 1;
   } else if (sp.shark) {
-    /* 鮫符「サメ先生の大進撃」：素早く目的地点まで動く→止まって弾幕→再度動く
+    /* 鮫符「サメ先生の大進撃」：目的地点まで動く→止まって弾幕→再度動く
        （2026-12-19に教官が指示。基本的にボスは大きく動かさないため、移動先は
-       画面上部中央付近の範囲に収める。停止2.5秒・移動速度7px/フレームは仮決め。
-       進行方向を sharkDir に残し、描画側でサメの向きを反転させる） */
+       画面上部中央付近の範囲に収める。停止2.5秒は仮決め。
+       2026-12-20に教官の指示で移動を「ス～っピタッ」くらいの間隔に変更：
+       最高速度は7→3.5px/フレーム（半分）にし、目的地点に近づくほど
+       滑らかに減速して止まる。進行方向を sharkDir に残し、描画側で
+       サメの向きを反転させる） */
     if (!b.f1) b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y };
     var f1 = b.f1; f1.t++;
     if (f1.mode === 'stop') {
@@ -4554,11 +4572,12 @@ function updateBoss() {
         f1.tx = Math.max(90, Math.min(W - 90, f1.tx));
         b.sharkDir = f1.tx >= b.x ? 1 : -1;
       }
-    } else { /* dash：目的地点へ素早く移動する */
+    } else { /* dash：「ス～っピタッ」と滑って止まる移動（2026-12-20に教官が指示。
+       最高速度3.5px/フレーム、目的地点に近づくほど距離に比例して減速する） */
       var fdx = f1.tx - b.x, fdy = f1.ty - b.y;
       var fdist = Math.sqrt(fdx * fdx + fdy * fdy);
-      var fspd = 7 * (b.slowT > 0 ? SLOW.mul : 1);
-      if (fdist <= fspd) { b.x = f1.tx; b.y = f1.ty; f1.mode = 'stop'; f1.t = 0; }
+      var fspd = Math.min(3.5, fdist * 0.09) * (b.slowT > 0 ? SLOW.mul : 1);
+      if (fdist <= Math.max(fspd, 1.2)) { b.x = f1.tx; b.y = f1.ty; f1.mode = 'stop'; f1.t = 0; }
       else { b.x += fdx / fdist * fspd; b.y += fdy / fdist * fspd; }
     }
   } else if (sp.wiper && sp.utsuho) {
