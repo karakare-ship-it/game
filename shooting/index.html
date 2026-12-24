@@ -3995,7 +3995,11 @@ function makeBoss(stage) {
              全方位直線に少し早めの弾を0.7秒ほどの間隔で発射する。
              移動（素早く目的地点へ→止まって弾幕→再度動く）は updateBoss 側 */
           if (b.f1 && b.f1.mode === 'dash') return; /* 移動中は撃たず、止まって弾幕を放つ（2026-12-19に教官が指示） */
-          if (t % (isEasy() ? 150 : 120) === 60) {
+          if (b.f1 && b.f1.swingReady) { /* 縦振り1回ごとに移動する（2026-12-21に教官が指示）。
+             止まってから一定時間で縦振りを1回撃ち、その直後に次の目的地点へ移動する。
+             停止時間はNORMAL 60フレーム／EASY 90フレームの仮決めで、移動時間と合わせて
+             縦振りの間隔が従来の約2秒（EASY約2.5秒）に近くなるようにした */
+            b.f1.swingReady = false; b.f1.moveNext = true;
             var dir = b.sharkDir || 1;
             fireTallBullet(b.x + dir * 72, b.y + 30, aimAng(b.x + dir * 72, b.y + 30), 3.5 * ds(), BULLET_COLORS.blue);
             sWiperChargedShot(1);
@@ -4004,7 +4008,7 @@ function makeBoss(stage) {
             ringShot(b.x, b.y + 6, isEasy() ? 12 : 16, 2.6 * ds(), t * 0.021, BULLET_COLORS.blue);
           }
         },
-        onStart: function(b) { b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y }; if (player) addText(b.x, b.y + 80, 'サメ先生、行くよ！', '#7df0ff', 13); } },
+        onStart: function(b) { b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y, swingReady: false, moveNext: false }; if (player) addText(b.x, b.y + 80, 'サメ先生、行くよ！', '#7df0ff', 13); } },
       wiperPhase(290), /* 通常第二：横長弾＋縦斬り弾＋スプリンクラー */
       { name: '圧符「サメ先生の水圧砲」', spell: true, shark: true, sharkBeam: true, survive: true, noDamage: true, hp: 340, dur: 1800, /* 2026-12-19に教官が指示：スペルカードは30秒耐久 */ fire: function(b, t) {
           /* フウカの第二スペル（スペル名は仮決め）：フウカの弾幕として前方180度に
@@ -4557,26 +4561,31 @@ function updateBoss() {
     /* 鮫符「サメ先生の大進撃」：目的地点まで動く→止まって弾幕→再度動く
        （2026-12-19に教官が指示。基本的にボスは大きく動かさないため、移動先は
        画面上部中央付近の範囲に収める。停止2.5秒は仮決め。
-       2026-12-20に教官の指示で移動を「ス～っピタッ」くらいの間隔に変更：
-       最高速度は7→3.5px/フレーム（半分）にし、目的地点に近づくほど
-       滑らかに減速して止まる。進行方向を sharkDir に残し、描画側で
-       サメの向きを反転させる） */
-    if (!b.f1) b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y };
+       2026-12-20に教官の指示で移動を「ス～っピタッ」くらいの間隔に変更し、
+       2026-12-21の指示で今の感じと移動時間を変えずに距離を伸ばした：
+       移動範囲は中央から左右170px以内（最大移動220→340px）、最高速度は
+       3.5→5.25px/フレームに上げ、減速の感じ（距離に比例して滑らかに減速）は
+       そのまま。縦振りを1回撃つごとに次の目的地点へ移動する。
+       進行方向を sharkDir に残し、描画側でサメの向きを反転させる） */
+    if (!b.f1) b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y, swingReady: false, moveNext: false };
     var f1 = b.f1; f1.t++;
     if (f1.mode === 'stop') {
-      if (f1.t >= 150) { /* 2.5秒止まって弾幕を放ったら、次の目的地点へ */
+      if (f1.moveNext) { /* 縦振りを撃った直後、次の目的地点へ移動する */
+        f1.moveNext = false;
         f1.mode = 'dash'; f1.t = 0;
-        f1.tx = W / 2 + (Math.random() * 2 - 1) * 110;
+        f1.tx = W / 2 + (Math.random() * 2 - 1) * 170;
         f1.ty = 130 + Math.random() * 60;
         if (Math.abs(f1.tx - b.x) < 50) f1.tx = b.x + (f1.tx >= b.x ? 50 : -50); /* 近すぎる移動は避ける */
-        f1.tx = Math.max(90, Math.min(W - 90, f1.tx));
+        f1.tx = Math.max(70, Math.min(W - 70, f1.tx));
         b.sharkDir = f1.tx >= b.x ? 1 : -1;
+      } else if (f1.t >= (isEasy() ? 90 : 60)) {
+        f1.swingReady = true; /* 止まって弾幕を放ったら縦振りを1回撃つ（fire側で発射） */
       }
     } else { /* dash：「ス～っピタッ」と滑って止まる移動（2026-12-20に教官が指示。
-       最高速度3.5px/フレーム、目的地点に近づくほど距離に比例して減速する） */
+       最高速度5.25px/フレーム、目的地点に近づくほど距離に比例して減速する） */
       var fdx = f1.tx - b.x, fdy = f1.ty - b.y;
       var fdist = Math.sqrt(fdx * fdx + fdy * fdy);
-      var fspd = Math.min(3.5, fdist * 0.09) * (b.slowT > 0 ? SLOW.mul : 1);
+      var fspd = Math.min(5.25, fdist * 0.09) * (b.slowT > 0 ? SLOW.mul : 1);
       if (fdist <= Math.max(fspd, 1.2)) { b.x = f1.tx; b.y = f1.ty; f1.mode = 'stop'; f1.t = 0; }
       else { b.x += fdx / fdist * fspd; b.y += fdy / fdist * fspd; }
     }
