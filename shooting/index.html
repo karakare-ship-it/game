@@ -1040,12 +1040,12 @@ for (var eik in ENEMY_IMGS) {
 }
 
 /* ================= ブキ選択 ================= */
-/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／スロッシャー／ブラスターの8種で、
-   この8種は性能差を設定済み。サブは8種とも実装済み（シューター＝スプラッシュボム、
+/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／スロッシャー／ブラスター／ストリンガーの9種で、
+   この9種は性能差を設定済み。サブは9種とも実装済み（シューター＝スプラッシュボム、
    マニューバー＝ポイズンミスト、チャージャー＝スプラッシュシールド、ワイパー＝クイックボム、
-   フデ＝ポイントセンサー、スピナー＝トーピード、スロッシャー＝キューバンボム、ブラスター＝スプリンクラー）。スペシャルも8種とも実装済み
+   フデ＝ポイントセンサー、スピナー＝トーピード、スロッシャー＝キューバンボム、ブラスター＝スプリンクラー、ストリンガー＝ラインマーカー）。スペシャルも9種とも実装済み
    （シューター＝ウルトラショット、マニューバー＝ウルトラチャクチ、チャージャー＝キューインキ、
-   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシート）。 */
+   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシート、ストリンガー＝ジェットパック）。 */
 var WEAPONS = [
   { id: 'shooter',  name: 'シューター',   img: 'assets/weapon-shooter.png',  selectable: true,
     desc: '正面にまっすぐ撃つ、扱いやすい標準ブキ。', sub: 'スプラッシュボム', subId: 'splash-bomb', subReady: true,
@@ -1067,7 +1067,11 @@ var WEAPONS = [
     subDesc: 'Xキーですばやく前方へ投げるボム。着弾と同時に爆発する。インク消費が少なく、続けて投げやすい。',
     special: 'マルチミサイル', specialId: 'multi-missile', specialReady: true,
     specialDesc: 'Cキーで発動すると敵弾を全部消し、10秒のロックオン時間に入る。射撃ボタンを押すたびに前方の敵を1体ずつ最大4体までロックオンでき、ロックオン中はメイン・サブの攻撃はできない。ロックし終わった状態で射撃ボタンを押すと確定して、10秒を待たずにすぐ発射できる。ミサイルは合計12発、ロックオンした敵の周りに落下して爆発し、周りの敵も巻き込む。' },
-  { id: 'stringer', name: 'ストリンガー', img: 'assets/weapon-stringer.png', selectable: false },
+  { id: 'stringer', name: 'ストリンガー', img: 'assets/weapon-stringer.png', selectable: true,
+    desc: 'ショットを押し続けて2周までためて、離すと矢を3本放つブキ。ためるほど矢が遠くへ飛んで集まるようになる。矢が着弾した所には小さなタマが残り、少しして爆発する。', sub: 'ラインマーカー', subId: 'angle-shooter', subReady: true,
+    subDesc: 'Xキーでまっすぐ撃ち、直撃した敵にダメージとセンサーを付ける。撃ったあとしばらく薄い線が残り、線に触れた敵にもセンサーが付く。センサーが付いた敵へのダメージは1.5倍になる。',
+    special: 'ジェットパック', specialId: 'jet-pack', specialReady: true,
+    specialDesc: 'Cキーで発動すると敵弾を全部消し、自機がフィールドから消えて画面手前へ向かう。しばらくの間、移動キーで照準を動かして射撃ボタンで撃てる。時間が終わると、もともといた場所に着地する。' },
   { id: 'shelter',  name: 'シェルター',   img: 'assets/weapon-shelter.png',  selectable: false },
   { id: 'brush',    name: 'フデ',         img: 'assets/weapon-brush.png',    selectable: true,
     desc: 'ショットボタンを連打して筆を振り、前方へ扇状にインクをまき散らすブキ。振る動きと筆先の軌跡が見える。射程は短めで、近づいて当てると強い。押しっぱなしを続けるとフデを前に突き出して速く走る「フデ走り」になり、フデに触れた敵を弾いてダメージを与える。走った跡に残るインクの線は、触れた敵や敵弾を消す。', sub: 'ポイントセンサー', subId: 'point-sensor', subReady: true,
@@ -1129,7 +1133,8 @@ var INK_TANKS = {
   spinner:  { max: 100, shotCost: 0.55, regenDelay: 20, regenRate: 0.85, label: '容量100 ／ 1発 0.55（タメ段階で連射間隔が変わる） ／ 回復 はやい' },
   wiper:    { max: 100, shotCost: 5, regenDelay: 20, regenRate: 0.85, label: '容量100 ／ 横振り1回 5・タメ斬り 8〜14（タメ量で変化） ／ 回復 はやい' },
   slosher:  { max: 100, shotCost: 8, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1振り 8 ／ 回復 はやい' },
-  blaster:  { max: 100, shotCost: 9, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1発 9 ／ 回復 はやい' }
+  blaster:  { max: 100, shotCost: 9, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1発 9 ／ 回復 はやい' },
+  stringer: { max: 100, minCost: 4, fullCost: 16, regenDelay: 24, regenRate: 0.80, label: '容量100 ／ 1射 4〜16（チャージ量で変化） ／ 回復 はやい' }
 };
 var SPLASH_INK_RATIO = 0.6; /* スプラッシュボムのインク消費：タンク容量の60% */
 var SUB_INK_LOCK = 12; /* スプラッシュボムを投げた直後のインク回復ロック：0.2秒＝12フレーム */
@@ -1400,6 +1405,34 @@ var CUBAN = { inkCost: 65, flight: 48, dist: 280, radius: 88, dmg: 36,
 var TORNADO = { speed: 3.2, life: 170, r: 30, dmg: 4, hitCd: 18,
                 count: 3, throwDist: 260, throwFlight: 42,
                 throwInterval: 18, throwWindow: 600 };
+/* ストリンガー（2026-12-25に教官が指示。数値は仮決め）：ショットを押し続けて
+   2周チャージする（1周 lapFrames フレーム、2周で最大）。チャージ量で飛距離
+   （minRange→maxRange）と収束率（矢の開き角 minSpread→maxSpread）が変わり、
+   ためるほど遠くへ・矢が集まる。離すと矢を arrows 本（3本）放ち、着弾した所に
+   小さなタマが残って boomDelay フレーム（1秒）後に小さく爆発する
+   （boomR／boomDmg）。矢そのものの威力もチャージ量で dmgMin→dmgMax に変わる。
+   インク消費はチャージ量で minCost→fullCost（INK_TANKS.stringer） */
+var STRINGER = { lapFrames: 45, arrows: 3, speed: 13,
+                 minRange: 190, maxRange: 540,
+                 minSpread: 0.42, maxSpread: 0.03,
+                 dmgMin: 6, dmgMax: 15, r: 4.5,
+                 boomDelay: 60, boomR: 36, boomDmg: 11 };
+/* ラインマーカー（ストリンガーのサブ。2026-12-25に教官が指示。数値は仮決め）：
+   まっすぐ前方へ撃ち、直撃した敵・ボスに dmg のダメージ＋センサー
+   （POINT_SENSOR.duration＝5秒）を付与する。発動後 lineLife フレーム（2秒）は
+   撃った軌跡に薄い線が残り、線に触れた敵・ボスに持続半分
+   （lineSensorDur＝2.5秒）のセンサーを付与する。センサーの効果は
+   ポイントセンサーと同じ（受けるダメージ1.5倍） */
+var ANGLE_SHOOTER = { inkCost: 35, cooldown: 18, speed: 16, range: 440,
+                      dmg: 12, lineLife: 120, lineSensorDur: 150 };
+/* ジェットパック（ストリンガーのスペシャル。2026-12-25に教官が指示）：
+   発動するとフィールドから消えて（画面手前に向かう感じの演出。消えている間は
+   無敵で被弾しない）、照準を移動キーで操作できる。射撃ボタンで、着弾まで
+   flight フレーム（0.5秒）ほどの射撃ができる（間隔 shotInterval フレーム、
+   爆発 boomR／boomDmg は仮決め）。dur フレーム（7.5秒）経過したら
+   もともといた場所に着地する（着地後 landInvuln フレーム無敵） */
+var JETPACK = { dur: 450, aimSpeed: 3.4, shotInterval: 24, flight: 30,
+                boomR: 56, boomDmg: 26, landInvuln: 60, fadeFrames: 20 };
 function inkTank() { return INK_TANKS[weaponId] || INK_TANKS.shooter; }
 function chargerInkCost(ratio) { var t = inkTank(); return t.minCost + (t.fullCost - t.minCost) * ratio; }
 var weaponImgs = {};
@@ -2851,6 +2884,10 @@ var pBullets = [], eBullets = [], enemies = [], parts = [], texts = [], beams = 
 var brushTrail = []; /* フデ走りで引くインクの線：{x, y, t, d} の点列（t＝残りフレーム。1秒残る／d＝判定が発生するまでの残りフレーム。置かれてから0.2秒後に判定開始） */
 var subBombs = [], explosions = []; /* サブの投てき物（スプラッシュボム／ポイズンミスト）と爆発エフェクト */
 var sensorWaves = []; /* ポイントセンサーの波：着弾点から広がり、届いた敵へセンサー状態を付与する */
+var stringerBalls = []; /* ストリンガーの矢が着弾した所に残る小さなタマ：{ x, y, t, seed }（t が0になると爆発） */
+var markerShots = []; /* ラインマーカーの弾：{ x, y, x0, y0, life, seed }（まっすぐ前方へ飛ぶ） */
+var markerLines = []; /* ラインマーカーの残る薄い線：{ x1, y1, x2, y2, t }（t＝残りフレーム、触れた敵にセンサー） */
+var jetShells = []; /* ジェットパックの射撃：{ x0, y0, x1, y1, t, dur, seed }（照準へ着弾まで0.5秒ほど） */
 var mists = []; /* ポイズンミストの霧 */
 var torpedoes = [], miniBombs = []; /* トーピード（追尾中）と、命中後に落とされる小爆弾 */
 var missiles = []; /* マルチミサイル（ワイパーのスペシャル）：上空から落下中のミサイル */
@@ -2908,7 +2945,9 @@ function newPlayer() {
            chakuchiT: 0, chakuchiFists: false, /* ウルトラチャクチのジャンプ中カウンタ（0より大きい間は空中で、着地で爆発する）／このジャンプで前方2つの拳が着地済みかどうか */
            kyuT: 0, kyuAbsorbed: 0, kyuReady: false, kyuDir: -Math.PI / 2, /* キューインキ用：吸い込みの残りフレーム（0より大きい間は吸い込み中）／吸い込んだ敵弾の数／発射可能状態かどうか／吸い込みの向き（ラジアン。前方＝真上に固定で、進行方向では変わらない） */
            shokuT: 0, shokuHits: 0, shokuHomeX: 0, shokuHomeY: 0, /* ショクワンダー用：ショクワン状態の残りフレーム（0より大きい間はショクワン状態で無敵）／状態中に受けた敵弾の数（maxHits発で解除）／発動位置（解除時にジャンプして戻る場所） */
-           shokuZip: null, shokuZipCd: 0, shokuReturn: null }; /* ショクワンダー用：触手と突進の進行状態（nullでない間は操作できない）／次の触手までの待ちフレーム／解除後の戻りジャンプの進行状態（nullでない間は操作できない） */
+           shokuZip: null, shokuZipCd: 0, shokuReturn: null, /* ショクワンダー用：触手と突進の進行状態（nullでない間は操作できない）／次の触手までの待ちフレーム／解除後の戻りジャンプの進行状態（nullでない間は操作できない） */
+           strChargeT: 0, strCharging: false, strLapCued: 0, /* ストリンガー用：2周チャージのタメフレーム数／チャージ中かどうか／知らせを出した周回数 */
+           jetT: 0, jetAimX: 0, jetAimY: 0, jetHomeX: 0, jetHomeY: 0, jetFireCd: 0 }; /* ジェットパック用：残りフレーム（0より大きい間はフィールドから消えている）／照準の位置／発動した場所（着地先）／次の射撃までの間隔 */
 }
 /* インクを消費する。足りなければ消費せず false を返す */
 function consumeInk(amount) {
@@ -4562,32 +4601,46 @@ function updateBoss() {
        （2026-12-19に教官が指示。基本的にボスは大きく動かさないため、移動先は
        画面上部中央付近の範囲に収める。停止2.5秒は仮決め。
        2026-12-20に教官の指示で移動を「ス～っピタッ」くらいの間隔に変更し、
-       2026-12-21の指示で今の感じと移動時間を変えずに距離を伸ばした：
-       移動範囲は中央から左右170px以内（最大移動220→340px）、最高速度は
-       3.5→5.25px/フレームに上げ、減速の感じ（距離に比例して滑らかに減速）は
-       そのまま。縦振りを1回撃つごとに次の目的地点へ移動する。
+       2026-12-21の指示で今の感じと移動時間を変えずに距離を伸ばし、
+       2026-12-25の指示で1回の移動距離を一定（170px、仮決め）にし、
+       移動は徐々に加速して半分以降は徐々に減速して止まる形にした。
+       移動範囲は中央から左右170px以内・高さ130〜190px。
+       縦振りを1回撃つごとに次の目的地点へ移動する。
        進行方向を sharkDir に残し、描画側でサメの向きを反転させる） */
-    if (!b.f1) b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y, swingReady: false, moveNext: false };
+    if (!b.f1) b.f1 = { mode: 'stop', t: 0, tx: b.x, ty: b.y, sx: b.x, sy: b.y, moveT: 0, swingReady: false, moveNext: false };
     var f1 = b.f1; f1.t++;
     if (f1.mode === 'stop') {
-      if (f1.moveNext) { /* 縦振りを撃った直後、次の目的地点へ移動する */
+      if (f1.moveNext) { /* 縦振りを撃った直後、次の目的地点へ移動する。
+         移動距離は毎回一定の170px（2026-12-25に教官が指示。仮決め）。
+         方向はランダムに選び、移動先が範囲（中央から左右170px以内・
+         高さ130〜190px）に収まる方向だけを使う。収まる方向が見つから
+         なければ、中央へ向かって水平に170px移動する（必ず範囲内） */
         f1.moveNext = false;
-        f1.mode = 'dash'; f1.t = 0;
-        f1.tx = W / 2 + (Math.random() * 2 - 1) * 170;
-        f1.ty = 130 + Math.random() * 60;
-        if (Math.abs(f1.tx - b.x) < 50) f1.tx = b.x + (f1.tx >= b.x ? 50 : -50); /* 近すぎる移動は避ける */
-        f1.tx = Math.max(70, Math.min(W - 70, f1.tx));
+        f1.mode = 'dash'; f1.t = 0; f1.moveT = 0;
+        f1.sx = b.x; f1.sy = b.y;
+        var fdir = null;
+        for (var ftry = 0; ftry < 24 && !fdir; ftry++) {
+          var fang = Math.random() * Math.PI * 2;
+          var fcx = b.x + Math.cos(fang) * 170, fcy = b.y + Math.sin(fang) * 170;
+          if (fcx >= W / 2 - 170 && fcx <= W / 2 + 170 && fcy >= 130 && fcy <= 190) fdir = { x: fcx, y: fcy };
+        }
+        if (!fdir) fdir = { x: b.x + (b.x <= W / 2 ? 170 : -170), y: b.y };
+        f1.tx = fdir.x; f1.ty = fdir.y;
         b.sharkDir = f1.tx >= b.x ? 1 : -1;
       } else if (f1.t >= (isEasy() ? 90 : 60)) {
         f1.swingReady = true; /* 止まって弾幕を放ったら縦振りを1回撃つ（fire側で発射） */
       }
-    } else { /* dash：「ス～っピタッ」と滑って止まる移動（2026-12-20に教官が指示。
-       最高速度5.25px/フレーム、目的地点に近づくほど距離に比例して減速する） */
-      var fdx = f1.tx - b.x, fdy = f1.ty - b.y;
-      var fdist = Math.sqrt(fdx * fdx + fdy * fdy);
-      var fspd = Math.min(5.25, fdist * 0.09) * (b.slowT > 0 ? SLOW.mul : 1);
-      if (fdist <= Math.max(fspd, 1.2)) { b.x = f1.tx; b.y = f1.ty; f1.mode = 'stop'; f1.t = 0; }
-      else { b.x += fdx / fdist * fspd; b.y += fdy / fdist * fspd; }
+    } else { /* dash：移動開始から徐々に加速し、半分以降は徐々に減速して止まる
+       （2026-12-25に教官が指示。イーズイン・アウト）。移動時間は54フレーム
+       （約0.9秒、仮決め）で、170pxを今までとほぼ同じ時間で移動する。
+       移動速度低下中は進みが遅くなる */
+      var fmoveDur = 54;
+      f1.moveT += (b.slowT > 0 ? SLOW.mul : 1);
+      var fpr = Math.min(1, f1.moveT / fmoveDur);
+      var fease = fpr * fpr * (3 - 2 * fpr); /* 徐々に加速→半分で最速→徐々に減速 */
+      b.x = f1.sx + (f1.tx - f1.sx) * fease;
+      b.y = f1.sy + (f1.ty - f1.sy) * fease;
+      if (fpr >= 1) { b.x = f1.tx; b.y = f1.ty; f1.mode = 'stop'; f1.t = 0; }
     }
   } else if (sp.wiper && sp.utsuho) {
     /* ウツホのワイパーフェイズ：動かず、画面上部中央からワイパーの攻撃を放つ
@@ -4700,6 +4753,8 @@ function playerDie() {
   p.stepChain = 0; p.stepChainT = 0; /* ステップの連続回数もリセットする */
   p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false; /* キューインキも中断する（吸い込んだ分も消える） */
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null; /* ショクワンダーも中断する（触手・突進・戻りジャンプも取り消す） */
+  p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; /* ストリンガーの2周チャージもリセット */
+  p.jetT = 0; p.jetFireCd = 0; /* ジェットパックも中断する（復活は通常位置から） */
   brushTouchQueue = 0; /* スマホ版フデのタッチ予約も消す */
   p.brushDash = false; p.brushHeldT = 0; p.brushDashBlocked = false; /* フデ走りも止める */
   stopChargeSound();
@@ -4718,7 +4773,7 @@ function playerDie() {
 }
 function useBomb() {
   var p = player;
-  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
+  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0 || p.jetT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
   p.bombs--; p.bombCd = 40; p.invuln = Math.max(p.invuln, 130);
   var n = eBullets.length;
   clearBullets();
@@ -4813,6 +4868,21 @@ function useBomb() {
        1個ずつ前方へ投げ、着弾した発生器から竜巻が発生する（投げる処理は
        updatePlayer のスロッシャー処理側、竜巻の進行は updateTornadoes 側） */
     startTripleTornado(p);
+  } else if (weaponId === 'stringer') {
+    /* ストリンガーのスペシャルはジェットパック：弾消しなどの共通効果のあと、
+       自機がフィールドから消えて（画面手前に向かう感じ）照準操作になり、
+       7.5秒後に発動した場所へ着地する（進行は updatePlayer のジェットパック
+       処理と updateJetShells 側。消えている間は無敵で被弾しない） */
+    p.jetT = JETPACK.dur;
+    p.jetHomeX = p.x; p.jetHomeY = p.y;
+    p.jetAimX = p.x; p.jetAimY = Math.max(30, p.y - 160);
+    p.jetFireCd = 0;
+    p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0;
+    p.invuln = Math.max(p.invuln, JETPACK.dur + JETPACK.landInvuln);
+    beep(300, 1400, 0.3, 'sawtooth', 0.06);
+    addText(p.x, p.y - 34, 'ジェットパック！', '#7df0ff', 14);
+    addText(W / 2, 108, '照準を移動キーで操作、射撃ボタンで撃てる！', '#7df0ff', 13);
+    syncTouchConsole();
   } else if (weaponId === 'blaster') {
     /* ブラスターのスペシャルはスミナガシート：弾消しなどの共通効果のあと（発動時
        ダメージは上記の通りブラスターだけ無効）、前方へ薄い板のような大きなシートを
@@ -5465,6 +5535,7 @@ function drawTornado(tn) {
 function useSub() {
   var p = player;
   if (state !== 'playing' || paused || !p || !p.alive) return;
+  if (p.jetT > 0) return; /* ジェットパック中はサブを使えない（照準操作と射撃のみ） */
   if (mmLockT > 0) { /* マルチミサイルのロックオン時間中はサブの攻撃もできない */
     if (p.subWarnT <= 0) { p.subWarnT = 50; addText(p.x, p.y - 46, 'ロックオン中は攻撃できない！', '#ffd9a0', 12); }
     return;
@@ -5484,6 +5555,7 @@ function useSub() {
   if (weaponId === 'spinner') { throwTorpedo(p); return; }
   if (weaponId === 'slosher') { throwSuctionBomb(p); return; }
   if (weaponId === 'blaster') { deployPlayerSprinkler(p); return; }
+  if (weaponId === 'stringer') { throwAngleShooter(p); return; }
   /* シューター：スプラッシュボム */
   var splashActive = 0;
   for (var si = 0; si < subBombs.length; si++) if (subBombs[si].kind !== 'mist') splashActive++;
@@ -5497,6 +5569,105 @@ function useSub() {
                   t: 0, dur: SPLASH.flight, seed: Math.random() * 6.283 });
   sSplashThrow(); /* 投げ音（支給音源の投げ・着弾音） */
   addText(p.x, p.y - 34, 'スプラッシュボム！', '#ff8f1f', 11);
+}
+/* ストリンガーのサブ：ラインマーカー。まっすぐ前方へ撃ち、直撃した敵・ボスに
+   ダメージ＋センサーを付与する。発動後2秒は薄い線が残り、線に触れた敵・ボスに
+   持続半分のセンサーを付与する（進行は updateMarkerShots／updateMarkerLines） */
+function throwAngleShooter(p) {
+  if (!consumeInk(ANGLE_SHOOTER.inkCost)) { warnNoInk(); return; }
+  p.subCd = ANGLE_SHOOTER.cooldown;
+  markerShots.push({ x: p.x, y: p.y - 14, x0: p.x, y0: p.y - 14,
+                     life: Math.round(ANGLE_SHOOTER.range / ANGLE_SHOOTER.speed),
+                     seed: Math.random() * 6.283 });
+  beep(1100, 1900, 0.1, 'square', 0.05);
+  addText(p.x, p.y - 34, 'ラインマーカー！', '#ffe95e', 11);
+}
+/* 線分 (x1,y1)-(x2,y2) と点 (px,py) の最短距離 */
+function segPointDist(x1, y1, x2, y2, px, py) {
+  var dx = x2 - x1, dy = y2 - y1;
+  var len2 = dx * dx + dy * dy;
+  var t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  var cx = x1 + dx * t, cy = y1 + dy * t;
+  var ex = px - cx, ey = py - cy;
+  return Math.sqrt(ex * ex + ey * ey);
+}
+/* ラインマーカーの弾の進行：まっすぐ前方へ飛び、敵・ボスに直撃したら
+   ダメージ＋センサー（5秒）を付与して止まる。射程いっぱい進んだ所でも止まる。
+   止まったら、撃ち始めから止まった所までの薄い線を2秒残す */
+function updateMarkerShots() {
+  for (var i = markerShots.length - 1; i >= 0; i--) {
+    var ms = markerShots[i];
+    var py0 = ms.y;
+    ms.y -= ANGLE_SHOOTER.speed;
+    ms.life--;
+    var hitE = null, hitBoss = false;
+    for (var j = 0; j < enemies.length; j++) {
+      var e = enemies[j];
+      if (e.dead) continue;
+      if (segPointDist(ms.x, py0, ms.x, ms.y, e.x, e.y) < e.r + 5) { hitE = e; break; }
+    }
+    if (!hitE && boss && boss.state !== 'dying' &&
+        segPointDist(ms.x, py0, ms.x, ms.y, boss.x, boss.y) < boss.r + 5) hitBoss = true;
+    if (hitE || hitBoss || ms.life <= 0 || ms.y < 12) {
+      var endY = hitE ? hitE.y : hitBoss ? boss.y : Math.max(12, ms.y);
+      if (hitE) { damageEnemy(hitE, ANGLE_SHOOTER.dmg); hitE.sensorT = Math.max(hitE.sensorT || 0, POINT_SENSOR.duration); score += 10; }
+      if (hitBoss) { if (!boss.invuln) damageBoss(ANGLE_SHOOTER.dmg); boss.sensorT = Math.max(boss.sensorT || 0, POINT_SENSOR.duration); score += 10; }
+      if (hitE || hitBoss) { addText(ms.x, endY - 24, 'センサー付与！', '#ffe95e', 11); burst(ms.x, endY, '#ffe95e', 8, 2.2); }
+      markerLines.push({ x1: ms.x0, y1: ms.y0, x2: ms.x, y2: endY, t: ANGLE_SHOOTER.lineLife });
+      markerShots.splice(i, 1);
+    }
+  }
+}
+/* ラインマーカーの薄い線の進行：残っている2秒の間、線に触れた敵・ボスに
+   持続半分（2.5秒）のセンサーを付与する（触れている間は更新される） */
+function updateMarkerLines() {
+  for (var i = markerLines.length - 1; i >= 0; i--) {
+    var ln = markerLines[i];
+    ln.t--;
+    if (ln.t <= 0) { markerLines.splice(i, 1); continue; }
+    for (var j = 0; j < enemies.length; j++) {
+      var e = enemies[j];
+      if (e.dead) continue;
+      if (segPointDist(ln.x1, ln.y1, ln.x2, ln.y2, e.x, e.y) < e.r + 4) {
+        e.sensorT = Math.max(e.sensorT || 0, ANGLE_SHOOTER.lineSensorDur);
+      }
+    }
+    if (boss && boss.state !== 'dying' &&
+        segPointDist(ln.x1, ln.y1, ln.x2, ln.y2, boss.x, boss.y) < boss.r + 4) {
+      boss.sensorT = Math.max(boss.sensorT || 0, ANGLE_SHOOTER.lineSensorDur);
+    }
+  }
+}
+/* ストリンガーの小さなタマ：矢の着弾から1秒後に小さく爆発する */
+function spawnStringerBall(x, y) {
+  stringerBalls.push({ x: x, y: Math.max(10, y), t: STRINGER.boomDelay, seed: Math.random() * 6.283 });
+}
+function updateStringerBalls() {
+  for (var i = stringerBalls.length - 1; i >= 0; i--) {
+    var sb = stringerBalls[i];
+    sb.t--;
+    if (sb.t > 0) continue;
+    explosions.push({ x: sb.x, y: sb.y, r: STRINGER.boomR, t: 0, life: 13, color: '#ff8f1f', ring: '#ffe9c4' });
+    aoeDamage(sb.x, sb.y, STRINGER.boomR, STRINGER.boomDmg);
+    burst(sb.x, sb.y, INK_P, 10, 2.6);
+    beep(420, 120, 0.09, 'sawtooth', 0.04);
+    stringerBalls.splice(i, 1);
+  }
+}
+/* ジェットパックの射撃の進行：照準へ着弾まで0.5秒ほど飛んで爆発する */
+function updateJetShells() {
+  for (var i = jetShells.length - 1; i >= 0; i--) {
+    var js = jetShells[i];
+    js.t++;
+    if (js.t < js.dur) continue;
+    explosions.push({ x: js.x1, y: js.y1, r: JETPACK.boomR, t: 0, life: 16, color: '#7df0ff', ring: '#d8f7ff' });
+    aoeDamage(js.x1, js.y1, JETPACK.boomR, JETPACK.boomDmg);
+    burst(js.x1, js.y1, '#7df0ff', 14, 3.2);
+    burst(js.x1, js.y1, INK_P, 8, 2.2);
+    sExplode(false); shake = Math.max(shake, 3);
+    jetShells.splice(i, 1);
+  }
 }
 /* フデのサブ：ポイントセンサー。インク40を消費して前方へ投げ、着弾地点から
    一定範囲（POINT_SENSOR.radius）にいる敵（ボス含む）にセンサー状態を付与する。
@@ -6153,6 +6324,41 @@ function updatePlayer() {
     }
     return;
   }
+  /* ジェットパック中：自機はフィールドから消えていて（画面手前）、移動キーで
+     照準を操作し、射撃ボタンで着弾まで0.5秒ほどの射撃ができる。7.5秒経過したら
+     もともといた場所に着地する。消えている間は無敵で被弾しない */
+  if (p.jetT > 0) {
+    p.jetT--;
+    var jdx = 0, jdy = 0;
+    if (keys['left']) jdx -= 1; if (keys['right']) jdx += 1;
+    if (keys['up']) jdy -= 1; if (keys['down']) jdy += 1;
+    if (jdx && jdy) { jdx *= 0.7071; jdy *= 0.7071; }
+    p.jetAimX += jdx * JETPACK.aimSpeed; p.jetAimY += jdy * JETPACK.aimSpeed;
+    if (joyActive) { p.jetAimX += joyX * JETPACK.aimSpeed; p.jetAimY += joyY * JETPACK.aimSpeed; }
+    if (floatJoyActive) { p.jetAimX += floatJoyX * JETPACK.aimSpeed; p.jetAimY += floatJoyY * JETPACK.aimSpeed; }
+    if (dragging) { p.jetAimX += dragDX; p.jetAimY += dragDY; dragDX = 0; dragDY = 0; }
+    p.jetAimX = Math.max(14, Math.min(W - 14, p.jetAimX));
+    p.jetAimY = Math.max(20, Math.min(H - 14, p.jetAimY));
+    if (p.jetFireCd > 0) p.jetFireCd--;
+    var jetWantFire = firing || fireSwitchOn;
+    if (jetWantFire && p.jetFireCd <= 0) {
+      p.jetFireCd = JETPACK.shotInterval;
+      jetShells.push({ x0: W / 2, y0: H + 30, x1: p.jetAimX, y1: p.jetAimY,
+                       t: 0, dur: JETPACK.flight, seed: Math.random() * 6.283 });
+      beep(900, 300, 0.18, 'sawtooth', 0.05);
+      shake = Math.max(shake, 2);
+    }
+    p.prevFire = jetWantFire;
+    if (p.jetT <= 0) {
+      p.x = p.jetHomeX; p.y = p.jetHomeY; /* もともといた場所に着地する */
+      p.invuln = Math.max(p.invuln, JETPACK.landInvuln);
+      burst(p.x, p.y, INK_P, 16, 3);
+      beep(1400, 500, 0.22, 'sawtooth', 0.05);
+      addText(p.x, p.y - 34, '着地！', '#7df0ff', 12);
+      syncTouchConsole();
+    } else if (p.jetT % 30 === 0) syncTouchConsole();
+    return;
+  }
   /* ショクワンダーの触手・突進中：伸びて着弾し、自機が突進するまで操作できない
      （updateShokuZip が true を返している間はこのフレームを終える） */
   if (weaponId === 'brush' && p.shokuZip && updateShokuZip(p)) return;
@@ -6654,6 +6860,54 @@ function updatePlayer() {
         sSlosherShot(); /* 発射音（実音源 slosher-fire-full.mp3 の埋め込み） */
       }
     }
+  } else if (weaponId === 'stringer') {
+    /* ストリンガー：押し続けて2周チャージし、離すと矢を3本放つ。チャージ量で
+       飛距離と収束率（矢の開き角）が変わり、ためるほど遠くへ・矢が集まる。
+       矢が着弾した所には小さなタマが残り、1秒後に小さく爆発する
+       （タマの進行は updateStringerBalls 側）。消費インクもチャージ量で変わり、
+       残量が足りない分はそれ以上ためられない */
+    var strMax = STRINGER.lapFrames * 2;
+    if (wantFire) {
+      if (!p.strCharging) {
+        if (p.ink < tankDef.minCost) { warnNoInk(); }
+        else { p.strCharging = true; p.strChargeT = 0; p.strLapCued = 0; }
+      }
+      if (p.strCharging && p.strChargeT < strMax) {
+        var strNext = (p.strChargeT + 1) / strMax;
+        if (chargerInkCost(strNext) <= p.ink + 0.001) {
+          p.strChargeT++;
+          var strLap = Math.floor(p.strChargeT / STRINGER.lapFrames);
+          if (strLap > p.strLapCued) {
+            p.strLapCued = strLap;
+            if (strLap >= 2) { addText(p.x, p.y - 42, '2周チャージMAX！', '#ffe95e', 12); beep(880, 1500, 0.12, 'square', 0.06); }
+            else { addText(p.x, p.y - 42, '1周チャージ！', '#ffe95e', 11); beep(660, 1100, 0.09, 'square', 0.05); }
+          }
+        }
+      }
+    } else if (p.strCharging) {
+      p.strCharging = false;
+      var strRatio = Math.min(1, p.strChargeT / strMax);
+      p.strChargeT = 0; p.strLapCued = 0;
+      if (strRatio <= 0.02 || !consumeInk(chargerInkCost(strRatio))) {
+        if (strRatio > 0.02) warnNoInk();
+      } else {
+        var strRange = STRINGER.minRange + (STRINGER.maxRange - STRINGER.minRange) * strRatio;
+        var strSpread = STRINGER.minSpread + (STRINGER.maxSpread - STRINGER.minSpread) * strRatio;
+        var strDmg = STRINGER.dmgMin + (STRINGER.dmgMax - STRINGER.dmgMin) * strRatio;
+        for (var ai = 0; ai < STRINGER.arrows; ai++) {
+          var aOff = (ai - (STRINGER.arrows - 1) / 2) * strSpread;
+          var aAng = -Math.PI / 2 + aOff;
+          pBullets.push({ x: p.x, y: p.y - 14,
+                          vx: Math.cos(aAng) * STRINGER.speed, vy: Math.sin(aAng) * STRINGER.speed,
+                          dmg: strDmg, r: STRINGER.r, stringer: true,
+                          life: Math.max(6, Math.round(strRange / STRINGER.speed)),
+                          seed: Math.random() * 6.283 });
+        }
+        burst(p.x, p.y - 18, INK_P, 6, 2.4);
+        p.y = Math.min(H - 14, p.y + 1.5);
+        beep(500 + strRatio * 700, 1600, 0.1, 'sawtooth', 0.05);
+      }
+    }
   } else if (weaponId === 'blaster') {
     /* ブラスター：前方へ大きなインク弾を1発撃つ。弾は一定距離進むと爆発し、
        爆発範囲内の敵・ボスにダメージを与える。敵・ボスに直撃した場合はその場で
@@ -6824,6 +7078,10 @@ function update() {
     if (explosions[xi].t >= explosions[xi].life) explosions.splice(xi, 1);
   }
   updateSensorWaves(); /* ポイントセンサーの波の進行とセンサー付与 */
+  updateStringerBalls(); /* ストリンガーの小さなタマ（着弾1秒後に爆発） */
+  updateMarkerShots(); /* ラインマーカーの弾（直撃でダメージ＋センサー） */
+  updateMarkerLines(); /* ラインマーカーの薄い線（2秒残って触れた敵にセンサー） */
+  updateJetShells(); /* ジェットパックの射撃（着弾まで0.5秒ほど） */
 
   /* トーピード：着弾地点から一番近い敵へ向きを変えながら飛び、触れたら爆発する。
      対象が途中で倒れたら、その時点で一番近い別の敵に向き直す */
@@ -7074,6 +7332,7 @@ function update() {
         else if (pb.splash) burst(pb.x, pb.y, INK_P, 5, 2.1); /* フデの水しぶきは射程いっぱいの所で弾けて散る */
         else if (pb.sloshCenter) spawnSloshBandPuddles(pb); /* スロッシャーの中央の塊は着弾地点に水たまりを残す */
         else if (pb.slosher) burst(pb.x, pb.y, INK_P, 5, 2.1);
+        else if (pb.stringer) spawnStringerBall(pb.x, pb.y); /* ストリンガーの矢は着弾地点に小さなタマを残す */
         pBullets.splice(i, 1); continue;
       }
     }
@@ -7165,9 +7424,10 @@ function update() {
     if (hit && pb.kyuBomb) { explodeKyuBomb(pb); pBullets.splice(i, 1); continue; } /* キューインキの爆発弾は当たった所で爆発する */
     if (hit) {
       if (pb.sloshCenter) spawnSloshBandPuddles(pb); /* スロッシャーの中央の塊は当たった所にも水たまりを残す */
+      if (pb.stringer) spawnStringerBall(pb.x, pb.y); /* ストリンガーの矢は当たった所にも小さなタマを残す */
       if (Math.random() < 0.3) sHit(); burst(pb.x, pb.y, INK_P, 2, 1.2); pBullets.splice(i, 1); continue;
     }
-    if (pb.y < -20) { if (pb.blaster) explodeBlaster(pb, null); else if (pb.sloshCenter) spawnSloshBandPuddles(pb); pBullets.splice(i, 1); }
+    if (pb.y < -20) { if (pb.blaster) explodeBlaster(pb, null); else if (pb.sloshCenter) spawnSloshBandPuddles(pb); else if (pb.stringer) spawnStringerBall(pb.x, 12); pBullets.splice(i, 1); }
   }
 
   /* 敵 */
@@ -8987,6 +9247,18 @@ function render() {
       drawInkDrop(pb.x, pb.y, Math.atan2(pb.vy, pb.vx), br2, '#ff8f1f', 'rgba(255,237,204,0.9)', pb.seed || 0);
       continue;
     }
+    if (pb.stringer) { /* ストリンガーの矢：細長い矢の形で描く */
+      var aAng2 = Math.atan2(pb.vy, pb.vx);
+      ctx.save(); ctx.translate(pb.x, pb.y); ctx.rotate(aAng2);
+      ctx.strokeStyle = '#ff8f1f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(9, 0); ctx.stroke();
+      ctx.fillStyle = '#ffe9c4';
+      ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(7, -4); ctx.lineTo(7, 4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,233,196,0.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-18, -5); ctx.moveTo(-13, 0); ctx.lineTo(-18, 5); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
     if (pb.kyuBomb) { /* キューインキの爆発弾：吸い込んだ量で大きさが変わる、シアンのグロー付きの太い雫 */
       if (pb.ty !== undefined) { /* 着弾地点の目印：ボム系統と同じく、着弾する場所に点滅するリングを出す */
         ctx.strokeStyle = (Math.floor(frame / 5) % 2 === 0) ? 'rgba(125,240,255,.85)' : 'rgba(125,240,255,.35)';
@@ -9014,6 +9286,43 @@ function render() {
   for (var tnq = 0; tnq < tornadoes.length; tnq++) drawTornado(tornadoes[tnq]); /* トリプルトルネードの竜巻 */
   for (var xq = 0; xq < explosions.length; xq++) drawExplosion(explosions[xq]);
   for (var swq = 0; swq < sensorWaves.length; swq++) drawSensorWave(sensorWaves[swq]); /* ポイントセンサーの波 */
+  /* ストリンガーの小さなタマ：爆発までの残り時間を輪で示す */
+  for (var sbq = 0; sbq < stringerBalls.length; sbq++) {
+    var sball = stringerBalls[sbq];
+    ctx.fillStyle = 'rgba(255,143,31,0.35)';
+    ctx.beginPath(); ctx.arc(sball.x, sball.y, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff8f1f';
+    ctx.beginPath(); ctx.arc(sball.x, sball.y, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,233,120,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sball.x, sball.y, 9, -Math.PI / 2, -Math.PI / 2 + (1 - sball.t / STRINGER.boomDelay) * Math.PI * 2); ctx.stroke();
+  }
+  /* ラインマーカーの薄い線（2秒残る）と弾 */
+  for (var mlq = 0; mlq < markerLines.length; mlq++) {
+    var mline = markerLines[mlq];
+    ctx.strokeStyle = 'rgba(255,233,120,' + (0.16 + 0.3 * (mline.t / ANGLE_SHOOTER.lineLife)).toFixed(3) + ')';
+    ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(mline.x1, mline.y1); ctx.lineTo(mline.x2, mline.y2); ctx.stroke();
+  }
+  for (var msq2 = 0; msq2 < markerShots.length; msq2++) {
+    var mshot = markerShots[msq2];
+    ctx.strokeStyle = 'rgba(255,233,120,0.55)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(mshot.x0, mshot.y0); ctx.lineTo(mshot.x, mshot.y); ctx.stroke();
+    if (subImgReady['angle-shooter']) ctx.drawImage(subImgs['angle-shooter'], mshot.x - 9, mshot.y - 9, 18, 18);
+    else { ctx.fillStyle = '#ffe95e'; ctx.beginPath(); ctx.arc(mshot.x, mshot.y, 5, 0, Math.PI * 2); ctx.fill(); }
+  }
+  /* ジェットパックの射撃：画面手前から照準へ落ちてくる弾 */
+  for (var jsq = 0; jsq < jetShells.length; jsq++) {
+    var jshell = jetShells[jsq];
+    var jpr = jshell.t / jshell.dur;
+    var jx = jshell.x0 + (jshell.x1 - jshell.x0) * jpr;
+    var jy = jshell.y0 + (jshell.y1 - jshell.y0) * jpr - Math.sin(jpr * Math.PI) * 40;
+    var jsc = 1.6 - jpr * 0.9; /* 手前から来るので最初は大きく、着弾で通常サイズ */
+    ctx.strokeStyle = 'rgba(125,240,255,0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(jshell.x1, jshell.y1, 12 * (1 - jpr) + 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(125,240,255,0.35)';
+    ctx.beginPath(); ctx.arc(jx, jy, 13 * jsc, 0, Math.PI * 2); ctx.fill();
+    drawInkDrop(jx, jy, Math.atan2(jshell.y1 - jy, jshell.x1 - jx), 7 * jsc, '#ff8f1f', 'rgba(255,237,204,0.9)', jshell.seed || 0);
+  }
   drawLockOnReticles(); /* マルチミサイルのロックオン表示（ロックオン中の目標の周りのレティクル） */
   for (var mq = 0; mq < mists.length; mq++) drawMist(mists[mq]);
   if (suminaga) drawSuminaga(); /* ブラスターのスペシャル：スミナガシート（自機より下の層に描く） */
@@ -9042,10 +9351,57 @@ function render() {
       }
       ctx.restore();
     }
-    drawPlayerShape(player.x, pDrawY, keys['shift'], player.invuln);
+    if (player.jetT > 0) {
+      /* ジェットパック中：自機はフィールドから消えている。発動直後は画面手前に
+         向かう感じに大きく・薄くなって消え、着地直前は元の場所に大きく・薄く
+         現れて通常サイズに戻る。消えている間は着地先の目印と照準だけが出る */
+      var jetElapsed = JETPACK.dur - player.jetT;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,240,255,' + (0.4 + 0.3 * Math.sin(frame * 0.25)).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(player.jetHomeX, player.jetHomeY, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(player.jetHomeX, player.jetHomeY, 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      if (jetElapsed < JETPACK.fadeFrames || player.jetT < JETPACK.fadeFrames) {
+        var jetPr = jetElapsed < JETPACK.fadeFrames ? jetElapsed / JETPACK.fadeFrames : 1 - player.jetT / JETPACK.fadeFrames;
+        var jetScale = 1 + jetPr * 2.2;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - jetPr);
+        ctx.translate(player.x, player.y); ctx.scale(jetScale, jetScale); ctx.translate(-player.x, -player.y);
+        drawPlayerShape(player.x, player.y, false, 0);
+        ctx.restore();
+      }
+      /* 照準 */
+      ctx.save();
+      ctx.strokeStyle = '#7df0ff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(player.jetAimX, player.jetAimY, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(player.jetAimX - 19, player.jetAimY); ctx.lineTo(player.jetAimX - 7, player.jetAimY);
+      ctx.moveTo(player.jetAimX + 7, player.jetAimY); ctx.lineTo(player.jetAimX + 19, player.jetAimY);
+      ctx.moveTo(player.jetAimX, player.jetAimY - 19); ctx.lineTo(player.jetAimX, player.jetAimY - 7);
+      ctx.moveTo(player.jetAimX, player.jetAimY + 7); ctx.lineTo(player.jetAimX, player.jetAimY + 19);
+      ctx.stroke();
+      ctx.fillStyle = '#7df0ff';
+      ctx.beginPath(); ctx.arc(player.jetAimX, player.jetAimY, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      drawPlayerShape(player.x, pDrawY, keys['shift'], player.invuln);
+    }
   }
-  /* インクタンク：自機の周りの細い円形ゲージ（プレイ中のみ） */
-  if (player && player.alive && state === 'playing') drawInkGauge(player.x, player.y);
+  /* インクタンク：自機の周りの細い円形ゲージ（プレイ中のみ。ジェットパック中は消えているので出さない） */
+  if (player && player.alive && state === 'playing' && player.jetT <= 0) drawInkGauge(player.x, player.y);
+  /* ジェットパック中：残り時間と操作を上部に表示する */
+  if (player && player.alive && weaponId === 'stringer' && state === 'playing' && player.jetT > 0) {
+    var jtxt = 'ジェットパック あと' + (player.jetT / 60).toFixed(1) + '秒（移動：照準／射撃：撃つ）';
+    ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7df0ff';
+    ctx.fillText(jtxt, W / 2, 34);
+    if (specialImgReady['jet-pack']) {
+      var jw2 = ctx.measureText(jtxt).width;
+      ctx.drawImage(specialImgs['jet-pack'], W / 2 - jw2 / 2 - 21, 21, 17, 17);
+    }
+  }
   /* ショクワンダー：発動位置の目印・触手・戻りジャンプの着地リング */
   drawShokuFx();
   /* スプラッシュシールド：展開中は自機の前方に耐久色の弧を描く */
@@ -9212,6 +9568,28 @@ function render() {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe95e';
       ctx.fillText('FULL', player.x, player.y - 38);
+    }
+  }
+  /* ストリンガーの2周チャージゲージ（自機の上）：1周目はオレンジで満ち、
+     2周目は黄色が左から上塗りされる（最大で「2周MAX」が点滅） */
+  if (player && player.alive && weaponId === 'stringer' && state === 'playing' && player.strCharging) {
+    var strLapFrac = Math.min(1, player.strChargeT / STRINGER.lapFrames);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(player.x - 22, player.y - 34, 44, 6);
+    ctx.fillStyle = '#ff8f1f';
+    ctx.fillRect(player.x - 22, player.y - 34, 44 * strLapFrac, 6);
+    if (player.strChargeT > STRINGER.lapFrames) {
+      var strLap2 = Math.min(1, (player.strChargeT - STRINGER.lapFrames) / STRINGER.lapFrames);
+      ctx.fillStyle = strLap2 >= 1 ? '#ffffff' : '#ffe95e';
+      ctx.fillRect(player.x - 22, player.y - 34, 44 * strLap2, 6);
+    }
+    ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    if (player.strChargeT >= STRINGER.lapFrames * 2) {
+      if (Math.floor(frame / 6) % 2 === 0) { ctx.fillStyle = '#ffe95e'; ctx.fillText('2周MAX', player.x, player.y - 38); }
+    } else {
+      ctx.fillStyle = '#cfd6e2';
+      ctx.fillText(player.strChargeT >= STRINGER.lapFrames ? '2周目' : '1周目', player.x, player.y - 38);
     }
   }
   /* スピナーのゲージ（自機の上）：チャージ中は1段階目のゲージが満タンまで溜まり、
@@ -9442,6 +9820,7 @@ function syncTouchConsole() {
   else if (player && tornadoes.length) spCount.textContent = 'トリプルトルネード中！';
   if (player && suminaga) spCount.textContent = suminaga.phase === 'throw' ? 'スミナガシート 展開中！' : 'スミナガシート あと' + Math.max(0, Math.ceil((SUMINAGA.dur - suminaga.t) / 60)) + '秒';
   if (weaponId === 'blaster' && player && playerSprinklers.length) subName.textContent = 'スプリンクラー 設置中';
+  if (player && player.jetT > 0) spCount.textContent = 'ジェットパック あと' + Math.ceil(player.jetT / 60) + '秒（移動：照準／射撃：撃つ）';
   if (weaponId === 'slosher' && player && suctionBombs.length) subName.textContent = 'キューバンボム 吸着中';
   if (weaponId === 'brush' && player && player.shokuT > 0) subName.textContent = 'ショクワン触手（突進）';
   if (weaponId === 'maneuver') {
@@ -9503,6 +9882,8 @@ function startStage(idx, resumeCp) {
   stageIdx = idx;
   pBullets = []; eBullets = []; enemies = []; parts = []; texts = []; pendingAims = []; beams = []; brushTrail = [];
   subBombs = []; explosions = []; sensorWaves = []; mists = []; shield = null; greatBarrier = null;
+  stringerBalls = []; markerShots = []; markerLines = []; jetShells = []; /* ストリンガー／ラインマーカー／ジェットパックの残りも残さない */
+  if (player) { player.jetT = 0; player.strCharging = false; player.strChargeT = 0; }
   stopBarrierLoopSound(); stopKyuSuctionSound(); /* ステージ開始時はループ音も止める */
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null; /* ブラスターのスプリンクラーとスミナガシートも残さない */
@@ -9808,9 +10189,9 @@ window.addEventListener('keydown', function(ev) {
       dbgSeq = dbgLetter === 'd' ? 1 : 0; /* それ以外のキーは初めから（dなら1文字目として数える） */
     }
   }
-  /* デバッグモード中の切り替えキー：数字キー1〜8でブキ、Tで次の敵、Rで前の敵 */
+  /* デバッグモード中の切り替えキー：数字キー1〜9でブキ、Tで次の敵、Rで前の敵 */
   if (state === 'playing' && !paused && gameMode === 'debug' && !ev.repeat) {
-    if (/^Digit[1-8]$/.test(ev.code)) {
+    if (/^Digit[1-9]$/.test(ev.code)) {
       var dbgWlist = WEAPONS.filter(function(w) { return w.selectable; });
       var dbgWi = Number(ev.code.charAt(5)) - 1;
       if (dbgWlist[dbgWi]) { debugSetWeapon(dbgWlist[dbgWi].id); ev.preventDefault(); return; }
@@ -10209,6 +10590,7 @@ function buildDebugTargets() {
 function debugClearField() {
   enemies = []; pBullets = []; pendingAims = []; beams = []; brushTrail = [];
   subBombs = []; explosions = []; sensorWaves = []; mists = [];
+  stringerBalls = []; markerShots = []; markerLines = []; jetShells = [];
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null;
   sloshPuddles = []; suctionBombs = []; tornadoes = [];
@@ -10264,6 +10646,7 @@ function debugSetWeapon(id) {
   p.chakuchiT = 0; p.chakuchiFists = false;
   p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false;
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null;
+  p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; p.jetT = 0; p.jetFireCd = 0;
   p.stepT = 0; p.stepChain = 0; p.stepChainT = 0;
   p.subCd = 0; p.shieldCd = 0; p.fireT = 0;
   mmLock = []; mmLockT = 0;
