@@ -889,13 +889,13 @@
             <div class="options-panel">
               <div class="opt-row">
                 <span class="opt-label" id="optBgmLabel">BGM音量</span>
-                <input type="range" id="optBgmVol" min="0" max="100" step="1" value="100" aria-label="BGM音量" />
-                <span class="opt-val" id="optBgmVal">100%</span>
+                <input type="range" id="optBgmVol" min="0" max="100" step="1" value="50" aria-label="BGM音量" />
+                <span class="opt-val" id="optBgmVal">50%</span>
               </div>
               <div class="opt-row">
                 <span class="opt-label" id="optSeLabel">SE音量</span>
-                <input type="range" id="optSeVol" min="0" max="100" step="1" value="100" aria-label="SE音量" />
-                <span class="opt-val" id="optSeVal">100%</span>
+                <input type="range" id="optSeVol" min="0" max="100" step="1" value="50" aria-label="SE音量" />
+                <span class="opt-val" id="optSeVal">50%</span>
               </div>
               <div class="opt-row">
                 <span class="opt-label">サウンド</span>
@@ -1431,13 +1431,18 @@ var STRINGER = { lapFrames: 45, arrows: 3, speed: 13,
 var ANGLE_SHOOTER = { inkCost: 35, cooldown: 18, speed: 72, range: 440,
                       dmg: 12, lineLife: 120, lineSensorDur: 150 };
 /* ジェットパック（ストリンガーのスペシャル。2026-12-25に教官が指示）：
-   発動するとフィールドから消えて（画面手前に向かう感じの演出。消えている間は
-   無敵で被弾しない）、照準を移動キーで操作できる。射撃ボタンで、着弾まで
-   flight フレーム（0.5秒）ほどの射撃ができる（間隔 shotInterval フレーム、
-   爆発 boomR／boomDmg は仮決め）。dur フレーム（7.5秒）経過したら
-   もともといた場所に着地する（着地後 landInvuln フレーム無敵） */
+   発動直後は画面のZ軸方向で手前に向かって大きく・薄くなり、フィールドから
+   消える（消えている間は無敵で被弾しない）。照準を移動キーで操作でき、
+   照準の移動に合わせて発射口そのものが移動する（発射口は照準の手前側に
+   大きく薄く表示され、射撃は発射口から照準へ飛ぶ。2026-12-28に教官が指示）。
+   射撃ボタンで、着弾まで flight フレーム（0.5秒）ほどの射撃ができる
+   （間隔 shotInterval フレーム、爆発 boomR／boomDmg は仮決め）。
+   dur フレーム（7.5秒）経過したら、発射口から最初の位置までZ軸上を
+   弧を描いて帰っていき（returnFrames フレーム、仮決め）、着地する
+   （着地後 landInvuln フレーム無敵） */
 var JETPACK = { dur: 450, aimSpeed: 3.4, shotInterval: 24, flight: 30,
-                boomR: 56, boomDmg: 26, landInvuln: 60, fadeFrames: 20 };
+                boomR: 56, boomDmg: 26, landInvuln: 60, fadeFrames: 20,
+                returnFrames: 36, muzzleGap: 110, muzzleScale: 2.6 };
 function inkTank() { return INK_TANKS[weaponId] || INK_TANKS.shooter; }
 function chargerInkCost(ratio) { var t = inkTank(); return t.minCost + (t.fullCost - t.minCost) * ratio; }
 var weaponImgs = {};
@@ -1655,9 +1660,10 @@ function setDifficulty(d) {
 
 /* ================= サウンド（WebAudio簡易シンセ） ================= */
 var AC = null, soundOn = true; /* サウンドは初期状態でON（ブラウザ制限のため実際の再生は最初の操作でAudioContextが起動してから） */
-/* オプション画面の音量（0〜1。初期値はどちらも100％で従来の音量そのまま）。
+/* オプション画面の音量（0〜1。初期値はどちらも50％。2026-12-28に教官が指示。
+   音量設定は保存されないため、開くたびにこの初期値から始まる）。
    BGMは bgmGainNode と Audio 要素側の volume、SEは seGainNode（全SEの出口）で調整する */
-var bgmVol = 1, seVol = 1;
+var bgmVol = 0.5, seVol = 0.5;
 var seGainNode = null;
 function seDestination() {
   if (!AC) return null;
@@ -2952,7 +2958,8 @@ function newPlayer() {
            shokuT: 0, shokuHits: 0, shokuHomeX: 0, shokuHomeY: 0, /* ショクワンダー用：ショクワン状態の残りフレーム（0より大きい間はショクワン状態で無敵）／状態中に受けた敵弾の数（maxHits発で解除）／発動位置（解除時にジャンプして戻る場所） */
            shokuZip: null, shokuZipCd: 0, shokuReturn: null, /* ショクワンダー用：触手と突進の進行状態（nullでない間は操作できない）／次の触手までの待ちフレーム／解除後の戻りジャンプの進行状態（nullでない間は操作できない） */
            strChargeT: 0, strCharging: false, strLapCued: 0, /* ストリンガー用：2周チャージのタメフレーム数／チャージ中かどうか／知らせを出した周回数 */
-           jetT: 0, jetAimX: 0, jetAimY: 0, jetHomeX: 0, jetHomeY: 0, jetFireCd: 0 }; /* ジェットパック用：残りフレーム（0より大きい間はフィールドから消えている）／照準の位置／発動した場所（着地先）／次の射撃までの間隔 */
+           jetT: 0, jetAimX: 0, jetAimY: 0, jetHomeX: 0, jetHomeY: 0, jetFireCd: 0,
+           jetReturnT: 0, jetFromX: 0, jetFromY: 0 }; /* ジェットパック用：残りフレーム（0より大きい間はフィールドから消えている）／照準の位置／発動した場所（着地先）／次の射撃までの間隔／帰還の残りフレームと帰還開始時の発射口の位置 */
 }
 /* インクを消費する。足りなければ消費せず false を返す */
 function consumeInk(amount) {
@@ -2966,12 +2973,20 @@ function consumeInk(amount) {
    対象は、ワイパーの横振りクールダウン（wiperSlashCd）、ブラスター・
    スロッシャーの発射間隔（fireT。ほかのブキの連射間隔は対象外）、各サブの再使用待ち（subCd）、
    シールドの再展開待ち（shieldCd）、スペシャル直後（bombCd）、スプラッシュボム
-   直後の回復ロック（inkLockT）。自動回復（updatePlayer）と撃破・グレイズでの
+   直後の回復ロック（inkLockT）、ストリンガーの弾が着弾するまで（飛行中の弾が
+   ある間）。自動回復（updatePlayer）と撃破・グレイズでの
    即回復（recoverInk）の両方で使う。スペシャルの全回復と復活時の満タンは例外 */
 function inkLocked(p) {
   if (!p) return false;
-  return p.inkLockT > 0 || p.wiperSlashCd > 0 || p.subCd > 0 || p.shieldCd > 0 ||
-         p.bombCd > 0 || ((weaponId === 'blaster' || weaponId === 'slosher') && p.fireT > 0);
+  if (p.inkLockT > 0 || p.wiperSlashCd > 0 || p.subCd > 0 || p.shieldCd > 0 ||
+      p.bombCd > 0 || ((weaponId === 'blaster' || weaponId === 'slosher') && p.fireT > 0)) return true;
+  /* ストリンガーは発射した弾が着弾するまでインク回復をロックする
+     （2026-12-28に教官が指示）。3発すべてが着弾・命中・画面外で消えるまで
+     ロックが続き、着弾後に残る小さなタマの爆発までは含めない */
+  if (weaponId === 'stringer') {
+    for (var i = 0; i < pBullets.length; i++) if (pBullets[i].stringer) return true;
+  }
+  return false;
 }
 /* インクを即回復する（撃破・グレイズ用）。満タン以上にはならず、自動回復の待ち時間はリセットしない。
    インクロック中（クールタイムが明けていない間）は回復しない */
@@ -4759,7 +4774,7 @@ function playerDie() {
   p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false; /* キューインキも中断する（吸い込んだ分も消える） */
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null; /* ショクワンダーも中断する（触手・突進・戻りジャンプも取り消す） */
   p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; /* ストリンガーの2周チャージもリセット */
-  p.jetT = 0; p.jetFireCd = 0; /* ジェットパックも中断する（復活は通常位置から） */
+  p.jetT = 0; p.jetReturnT = 0; p.jetFireCd = 0; /* ジェットパックも中断する（復活は通常位置から） */
   brushTouchQueue = 0; /* スマホ版フデのタッチ予約も消す */
   p.brushDash = false; p.brushHeldT = 0; p.brushDashBlocked = false; /* フデ走りも止める */
   stopChargeSound();
@@ -4778,7 +4793,7 @@ function playerDie() {
 }
 function useBomb() {
   var p = player;
-  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0 || p.jetT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
+  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0 || p.jetT > 0 || p.jetReturnT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
   p.bombs--; p.bombCd = 40; p.invuln = Math.max(p.invuln, 130);
   var n = eBullets.length;
   clearBullets();
@@ -4883,7 +4898,7 @@ function useBomb() {
     p.jetAimX = p.x; p.jetAimY = Math.max(30, p.y - 160);
     p.jetFireCd = 0;
     p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0;
-    p.invuln = Math.max(p.invuln, JETPACK.dur + JETPACK.landInvuln);
+    p.invuln = Math.max(p.invuln, JETPACK.dur + JETPACK.returnFrames + JETPACK.landInvuln);
     beep(300, 1400, 0.3, 'sawtooth', 0.06);
     addText(p.x, p.y - 34, 'ジェットパック！', '#7df0ff', 14);
     addText(W / 2, 108, '照準を移動キーで操作、射撃ボタンで撃てる！', '#7df0ff', 13);
@@ -5540,7 +5555,7 @@ function drawTornado(tn) {
 function useSub() {
   var p = player;
   if (state !== 'playing' || paused || !p || !p.alive) return;
-  if (p.jetT > 0) return; /* ジェットパック中はサブを使えない（照準操作と射撃のみ） */
+  if (p.jetT > 0 || p.jetReturnT > 0) return; /* ジェットパック中・帰還中はサブを使えない（照準操作と射撃のみ） */
   if (mmLockT > 0) { /* マルチミサイルのロックオン時間中はサブの攻撃もできない */
     if (p.subWarnT <= 0) { p.subWarnT = 50; addText(p.x, p.y - 46, 'ロックオン中は攻撃できない！', '#ffd9a0', 12); }
     return;
@@ -5660,7 +5675,13 @@ function updateStringerBalls() {
     stringerBalls.splice(i, 1);
   }
 }
-/* ジェットパックの射撃の進行：照準へ着弾まで0.5秒ほど飛んで爆発する */
+/* ジェットパックの発射口の位置：照準の手前側（画面下方向）にあり、照準の
+   移動に合わせて発射口そのものが移動する */
+function jetMuzzlePos(p) {
+  return { x: Math.max(20, Math.min(W - 20, p.jetAimX)),
+           y: Math.min(H - 4, p.jetAimY + JETPACK.muzzleGap) };
+}
+/* ジェットパックの射撃の進行：発射口から照準へ着弾まで0.5秒ほど飛んで爆発する */
 function updateJetShells() {
   for (var i = jetShells.length - 1; i >= 0; i--) {
     var js = jetShells[i];
@@ -6329,9 +6350,24 @@ function updatePlayer() {
     }
     return;
   }
+  /* ジェットパックの帰還中：発射口から最初の位置までZ軸上を弧を描いて
+     帰っていく（描画側で位置・大きさを補間する）。操作はできず無敵のまま */
+  if (p.jetReturnT > 0) {
+    p.jetReturnT--;
+    if (p.jetReturnT <= 0) {
+      p.x = p.jetHomeX; p.y = p.jetHomeY; /* もともといた場所に着地する */
+      p.invuln = Math.max(p.invuln, JETPACK.landInvuln);
+      burst(p.x, p.y, INK_P, 16, 3);
+      beep(1400, 500, 0.22, 'sawtooth', 0.05);
+      addText(p.x, p.y - 34, '着地！', '#7df0ff', 12);
+      syncTouchConsole();
+    }
+    return;
+  }
   /* ジェットパック中：自機はフィールドから消えていて（画面手前）、移動キーで
-     照準を操作し、射撃ボタンで着弾まで0.5秒ほどの射撃ができる。7.5秒経過したら
-     もともといた場所に着地する。消えている間は無敵で被弾しない */
+     照準を操作し、照準の移動に合わせて発射口そのものが移動する。射撃ボタンで
+     発射口から照準へ着弾まで0.5秒ほどの射撃ができる。7.5秒経過したら
+     発射口から最初の位置へ弧を描いて帰っていく。消えている間は無敵 */
   if (p.jetT > 0) {
     p.jetT--;
     var jdx = 0, jdy = 0;
@@ -6348,18 +6384,20 @@ function updatePlayer() {
     var jetWantFire = firing || fireSwitchOn;
     if (jetWantFire && p.jetFireCd <= 0) {
       p.jetFireCd = JETPACK.shotInterval;
-      jetShells.push({ x0: W / 2, y0: H + 30, x1: p.jetAimX, y1: p.jetAimY,
+      var jm = jetMuzzlePos(p); /* 射撃は移動する発射口から照準へ飛ぶ */
+      jetShells.push({ x0: jm.x, y0: jm.y, x1: p.jetAimX, y1: p.jetAimY,
                        t: 0, dur: JETPACK.flight, seed: Math.random() * 6.283 });
       beep(900, 300, 0.18, 'sawtooth', 0.05);
       shake = Math.max(shake, 2);
     }
     p.prevFire = jetWantFire;
     if (p.jetT <= 0) {
-      p.x = p.jetHomeX; p.y = p.jetHomeY; /* もともといた場所に着地する */
-      p.invuln = Math.max(p.invuln, JETPACK.landInvuln);
-      burst(p.x, p.y, INK_P, 16, 3);
-      beep(1400, 500, 0.22, 'sawtooth', 0.05);
-      addText(p.x, p.y - 34, '着地！', '#7df0ff', 12);
+      /* 終わったら発射口から最初の位置までZ軸上を弧を描いて帰っていく */
+      var jm2 = jetMuzzlePos(p);
+      p.jetFromX = jm2.x; p.jetFromY = jm2.y;
+      p.jetReturnT = JETPACK.returnFrames;
+      p.invuln = Math.max(p.invuln, JETPACK.returnFrames + JETPACK.landInvuln);
+      beep(500, 1200, 0.25, 'sawtooth', 0.05);
       syncTouchConsole();
     } else if (p.jetT % 30 === 0) syncTouchConsole();
     return;
@@ -9364,10 +9402,12 @@ function render() {
       }
       ctx.restore();
     }
-    if (player.jetT > 0) {
-      /* ジェットパック中：自機はフィールドから消えている。発動直後は画面手前に
-         向かう感じに大きく・薄くなって消え、着地直前は元の場所に大きく・薄く
-         現れて通常サイズに戻る。消えている間は着地先の目印と照準だけが出る */
+    if (player.jetT > 0 || player.jetReturnT > 0) {
+      /* ジェットパック中：発動直後は画面のZ軸方向で手前に向かって大きく・
+         薄くなり、フィールドから消える。消えている間は、照準の移動に合わせて
+         移動する発射口が照準の手前側に大きく薄く出て、着地先の目印と照準も
+         出る。終わったら発射口から最初の位置までZ軸上を弧を描いて帰っていく
+         （手前側の大きい姿から通常サイズへ戻りながら着地する） */
       var jetElapsed = JETPACK.dur - player.jetT;
       ctx.save();
       ctx.strokeStyle = 'rgba(125,240,255,' + (0.4 + 0.3 * Math.sin(frame * 0.25)).toFixed(3) + ')';
@@ -9375,16 +9415,44 @@ function render() {
       ctx.beginPath(); ctx.arc(player.jetHomeX, player.jetHomeY, 16, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(player.jetHomeX, player.jetHomeY, 3, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
-      if (jetElapsed < JETPACK.fadeFrames || player.jetT < JETPACK.fadeFrames) {
-        var jetPr = jetElapsed < JETPACK.fadeFrames ? jetElapsed / JETPACK.fadeFrames : 1 - player.jetT / JETPACK.fadeFrames;
-        var jetScale = 1 + jetPr * 2.2;
+      if (player.jetReturnT > 0) {
+        var retPr = 1 - player.jetReturnT / JETPACK.returnFrames; /* 0→1：帰還の進み具合 */
+        var retEase = retPr * retPr * (3 - 2 * retPr);
+        var retX = player.jetFromX + (player.jetHomeX - player.jetFromX) * retEase;
+        var retY = player.jetFromY + (player.jetHomeY - player.jetFromY) * retEase -
+                   Math.sin(retPr * Math.PI) * 90; /* Z軸上を弧を描く */
+        var retScale = JETPACK.muzzleScale + (1 - JETPACK.muzzleScale) * retEase;
+        ctx.save();
+        ctx.globalAlpha = 0.55 + 0.45 * retEase;
+        ctx.translate(retX, retY); ctx.scale(retScale, retScale); ctx.translate(-retX, -retY);
+        drawPlayerShape(retX, retY, false, 0);
+        ctx.restore();
+      } else if (jetElapsed < JETPACK.fadeFrames) {
+        var jetPr = jetElapsed / JETPACK.fadeFrames;
+        var jetEase = jetPr * jetPr; /* 手前へ加速しながら向かう */
+        var jetScale = 1 + jetEase * (JETPACK.muzzleScale + 0.8 - 1);
+        var jetDrawY = player.y + jetEase * 70; /* Z軸方向で手前（画面下）へ寄る */
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - jetPr);
-        ctx.translate(player.x, player.y); ctx.scale(jetScale, jetScale); ctx.translate(-player.x, -player.y);
-        drawPlayerShape(player.x, player.y, false, 0);
+        ctx.translate(player.x, jetDrawY); ctx.scale(jetScale, jetScale); ctx.translate(-player.x, -jetDrawY);
+        drawPlayerShape(player.x, jetDrawY, false, 0);
         ctx.restore();
       }
-      /* 照準 */
+      if (player.jetT > 0 && jetElapsed >= JETPACK.fadeFrames) {
+        /* 発射口：照準の移動に合わせて移動し、大きく薄く表示される */
+        var jmPos = jetMuzzlePos(player);
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.translate(jmPos.x, jmPos.y); ctx.scale(JETPACK.muzzleScale, JETPACK.muzzleScale); ctx.translate(-jmPos.x, -jmPos.y);
+        drawPlayerShape(jmPos.x, jmPos.y, false, 0);
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125,240,255,0.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(jmPos.x, jmPos.y - 26, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      /* 照準（帰還中は出さない） */
+      if (player.jetT > 0) {
       ctx.save();
       ctx.strokeStyle = '#7df0ff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(player.jetAimX, player.jetAimY, 13, 0, Math.PI * 2); ctx.stroke();
@@ -9397,12 +9465,13 @@ function render() {
       ctx.fillStyle = '#7df0ff';
       ctx.beginPath(); ctx.arc(player.jetAimX, player.jetAimY, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+      }
     } else {
       drawPlayerShape(player.x, pDrawY, keys['shift'], player.invuln);
     }
   }
   /* インクタンク：自機の周りの細い円形ゲージ（プレイ中のみ。ジェットパック中は消えているので出さない） */
-  if (player && player.alive && state === 'playing' && player.jetT <= 0) drawInkGauge(player.x, player.y);
+  if (player && player.alive && state === 'playing' && player.jetT <= 0 && player.jetReturnT <= 0) drawInkGauge(player.x, player.y);
   /* ジェットパック中：残り時間と操作を上部に表示する */
   if (player && player.alive && weaponId === 'stringer' && state === 'playing' && player.jetT > 0) {
     var jtxt = 'ジェットパック あと' + (player.jetT / 60).toFixed(1) + '秒（移動：照準／射撃：撃つ）';
@@ -9896,7 +9965,7 @@ function startStage(idx, resumeCp) {
   pBullets = []; eBullets = []; enemies = []; parts = []; texts = []; pendingAims = []; beams = []; brushTrail = [];
   subBombs = []; explosions = []; sensorWaves = []; mists = []; shield = null; greatBarrier = null;
   stringerBalls = []; markerShots = []; markerLines = []; jetShells = []; /* ストリンガー／ラインマーカー／ジェットパックの残りも残さない */
-  if (player) { player.jetT = 0; player.strCharging = false; player.strChargeT = 0; }
+  if (player) { player.jetT = 0; player.jetReturnT = 0; player.strCharging = false; player.strChargeT = 0; }
   stopBarrierLoopSound(); stopKyuSuctionSound(); /* ステージ開始時はループ音も止める */
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null; /* ブラスターのスプリンクラーとスミナガシートも残さない */
@@ -10659,7 +10728,7 @@ function debugSetWeapon(id) {
   p.chakuchiT = 0; p.chakuchiFists = false;
   p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false;
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null;
-  p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; p.jetT = 0; p.jetFireCd = 0;
+  p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; p.jetT = 0; p.jetReturnT = 0; p.jetFireCd = 0;
   p.stepT = 0; p.stepChain = 0; p.stepChainT = 0;
   p.subCd = 0; p.shieldCd = 0; p.fireT = 0;
   mmLock = []; mmLockT = 0;
