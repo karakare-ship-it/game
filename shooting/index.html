@@ -1430,8 +1430,10 @@ var STRINGER = { lapFrames: 45, arrows: 3, speed: 13,
    （POINT_SENSOR.duration＝5秒）を付与する。発動後 lineLife フレーム（2秒）は
    撃った軌跡に薄い線が残り、線に触れた敵・ボスに持続半分
    （lineSensorDur＝2.5秒）のセンサーを付与する。センサーの効果は
-   ポイントセンサーと同じ（受けるダメージ1.5倍） */
-var ANGLE_SHOOTER = { inkCost: 35, cooldown: 18, speed: 16, range: 440,
+   ポイントセンサーと同じ（受けるダメージ1.5倍）。インク消費35、弾速は
+   即時着弾になるくらい速い（2026-12-28に教官が指示。射程440pxを
+   約6フレームで進む） */
+var ANGLE_SHOOTER = { inkCost: 35, cooldown: 18, speed: 72, range: 440,
                       dmg: 12, lineLife: 120, lineSensorDur: 150 };
 /* ジェットパック（ストリンガーのスペシャル。2026-12-25に教官が指示）：
    発動するとフィールドから消えて（画面手前に向かう感じの演出。消えている間は
