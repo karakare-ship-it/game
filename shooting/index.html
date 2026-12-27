@@ -1414,7 +1414,7 @@ var TORNADO = { speed: 3.2, life: 170, r: 30, dmg: 4, hitCd: 18,
    2周チャージする（1周 lapFrames フレーム、2周で最大）。チャージ量で飛距離
    （minRange→maxRange）と収束率（矢の開き角 minSpread→maxSpread）が変わり、
    ためるほど遠くへ・弾が集まる。離すと弾を arrows 発（3発）放つ。弾の形は
-   他のブキと同じ進行方向を向いたインクのしずく形（矢の形ではない）。
+   進行方向に長い縦長のひし形（矢の形ではない。2026-12-28に教官が指示）。
    チャージ1周目が溜まった後の発射でのみ、着弾した所に小さなタマが残って
    boomDelay フレーム（1秒）後に小さく爆発する（1周未満では爆発しない。
    2026-12-28に教官が指示）
@@ -9585,7 +9585,24 @@ function render() {
       drawInkDrop(pb.x, pb.y, Math.atan2(pb.vy, pb.vx), br2, '#ff8f1f', 'rgba(255,237,204,0.9)', pb.seed || 0);
       continue;
     }
-    /* ストリンガーの弾も他のブキと同じ進行方向を向いたインクのしずく形で描く（矢の形ではない） */
+    if (pb.stringer) { /* ストリンガーの弾：進行方向に長い縦長のひし形で描く（矢の形ではない） */
+      var dAng = Math.atan2(pb.vy, pb.vx);
+      ctx.save(); ctx.translate(pb.x, pb.y); ctx.rotate(dAng);
+      ctx.fillStyle = 'rgba(255,143,31,0.30)';
+      ctx.beginPath(); ctx.arc(0, 0, br2 * 2.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff8f1f';
+      ctx.beginPath();
+      ctx.moveTo(br2 * 2.6, 0); ctx.lineTo(0, -br2 * 0.95);
+      ctx.lineTo(-br2 * 2.6, 0); ctx.lineTo(0, br2 * 0.95);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,237,204,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(br2 * 1.5, 0); ctx.lineTo(0, -br2 * 0.45);
+      ctx.lineTo(-br2 * 1.5, 0); ctx.lineTo(0, br2 * 0.45);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     if (pb.kyuBomb) { /* キューインキの爆発弾：吸い込んだ量で大きさが変わる、シアンのグロー付きの太い雫 */
       if (pb.ty !== undefined) { /* 着弾地点の目印：ボム系統と同じく、着弾する場所に点滅するリングを出す */
         ctx.strokeStyle = (Math.floor(frame / 5) % 2 === 0) ? 'rgba(125,240,255,.85)' : 'rgba(125,240,255,.35)';
