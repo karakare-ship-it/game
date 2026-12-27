@@ -1040,12 +1040,12 @@ for (var eik in ENEMY_IMGS) {
 }
 
 /* ================= ブキ選択 ================= */
-/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／スロッシャー／ブラスター／ストリンガーの9種で、
-   この9種は性能差を設定済み。サブは9種とも実装済み（シューター＝スプラッシュボム、
+/* 支給されたブキ画像11種。選択できるのはシューター／マニューバー／チャージャー／ワイパー／フデ／スピナー／スロッシャー／ブラスター／ストリンガー／シェルターの10種で、
+   この10種は性能差を設定済み。サブは10種とも実装済み（シューター＝スプラッシュボム、
    マニューバー＝ポイズンミスト、チャージャー＝スプラッシュシールド、ワイパー＝クイックボム、
-   フデ＝ポイントセンサー、スピナー＝トーピード、スロッシャー＝キューバンボム、ブラスター＝スプリンクラー、ストリンガー＝ラインマーカー）。スペシャルも9種とも実装済み
+   フデ＝ポイントセンサー、スピナー＝トーピード、スロッシャー＝キューバンボム、ブラスター＝スプリンクラー、ストリンガー＝ラインマーカー、シェルター＝トラップ）。スペシャルも10種とも実装済み
    （シューター＝ウルトラショット、マニューバー＝ウルトラチャクチ、チャージャー＝キューインキ、
-   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシート、ストリンガー＝ジェットパック）。 */
+   ワイパー＝マルチミサイル、フデ＝ショクワンダー、スピナー＝グレートバリア、スロッシャー＝トリプルトルネード、ブラスター＝スミナガシート、ストリンガー＝ジェットパック、シェルター＝サメライド）。 */
 var WEAPONS = [
   { id: 'shooter',  name: 'シューター',   img: 'assets/weapon-shooter.png',  selectable: true,
     desc: '正面にまっすぐ撃つ、扱いやすい標準ブキ。', sub: 'スプラッシュボム', subId: 'splash-bomb', subReady: true,
@@ -1072,7 +1072,11 @@ var WEAPONS = [
     subDesc: 'Xキーでまっすぐ撃ち、直撃した敵にダメージとセンサーを付ける。撃ったあとしばらく薄い線が残り、線に触れた敵にもセンサーが付く。センサーが付いた敵へのダメージは1.5倍になる。',
     special: 'ジェットパック', specialId: 'jet-pack', specialReady: true,
     specialDesc: 'Cキーで発動すると敵弾を全部消し、自機がフィールドから消えて画面手前へ向かう。しばらくの間、移動キーで照準を動かして射撃ボタンで撃てる。時間が終わると、もともといた場所に着地する。' },
-  { id: 'shelter',  name: 'シェルター',   img: 'assets/weapon-shelter.png',  selectable: false },
+  { id: 'shelter',  name: 'シェルター',   img: 'assets/weapon-shelter.png',  selectable: true,
+    desc: 'タップで扇状に撃つブキ。ショットを押し続けると前方に傘を開いて敵弾を防ぎ、開き続けると傘が前方へ飛んでいく。傘を開いている間は動きが少し遅くなる。', sub: 'トラップ', subId: 'ink-mine', subReady: true,
+    subDesc: 'Xキーで前方に設置する。敵が近づくと反応して爆発し、周りの敵にダメージとセンサーを付ける。センサーが付いた敵へのダメージは1.5倍になる。',
+    special: 'サメライド', specialId: 'same-ride', specialReady: true,
+    specialDesc: 'Cキーで発動すると敵弾を全部消し、サメに乗って前方へ突進する。突進中は無敵で、左右に少し曲がれる。触れた敵に大ダメージを与え、終わりに爆発する。' },
   { id: 'brush',    name: 'フデ',         img: 'assets/weapon-brush.png',    selectable: true,
     desc: 'ショットボタンを連打して筆を振り、前方へ扇状にインクをまき散らすブキ。振る動きと筆先の軌跡が見える。射程は短めで、近づいて当てると強い。押しっぱなしを続けるとフデを前に突き出して速く走る「フデ走り」になり、フデに触れた敵を弾いてダメージを与える。走った跡に残るインクの線は、触れた敵や敵弾を消す。', sub: 'ポイントセンサー', subId: 'point-sensor', subReady: true,
     subDesc: 'Xキーで前方へ投げると、着弾地点から大きな波が広がって、波の範囲内の敵にセンサーが付く。センサーが付いた敵へのダメージは1.5倍になる。',
@@ -1134,7 +1138,8 @@ var INK_TANKS = {
   wiper:    { max: 100, shotCost: 5, regenDelay: 20, regenRate: 0.85, label: '容量100 ／ 横振り1回 5・タメ斬り 8〜14（タメ量で変化） ／ 回復 はやい' },
   slosher:  { max: 100, shotCost: 8, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1振り 8 ／ 回復 はやい' },
   blaster:  { max: 100, shotCost: 9, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1発 9 ／ 回復 はやい' },
-  stringer: { max: 100, minCost: 4, fullCost: 16, regenDelay: 24, regenRate: 0.80, label: '容量100 ／ 1射 4〜16（チャージ量で変化） ／ 回復 はやい' }
+  stringer: { max: 100, minCost: 4, fullCost: 16, regenDelay: 24, regenRate: 0.80, label: '容量100 ／ 1射 4〜16（チャージ量で変化） ／ 回復 はやい' },
+  shelter:  { max: 100, shotCost: 7, regenDelay: 22, regenRate: 0.85, label: '容量100 ／ 1射 7（傘を開いている間も少しずつ消費） ／ 回復 はやい' }
 };
 var SPLASH_INK_RATIO = 0.6; /* スプラッシュボムのインク消費：タンク容量の60% */
 var SUB_INK_LOCK = 12; /* スプラッシュボムを投げた直後のインク回復ロック：0.2秒＝12フレーム */
@@ -1433,6 +1438,31 @@ var ANGLE_SHOOTER = { inkCost: 35, cooldown: 18, speed: 16, range: 440,
    もともといた場所に着地する（着地後 landInvuln フレーム無敵） */
 var JETPACK = { dur: 450, aimSpeed: 3.4, shotInterval: 24, flight: 30,
                 boomR: 56, boomDmg: 26, landInvuln: 60, fadeFrames: 20 };
+/* シェルター（2026-12-28に教官が仮決め案を承認。数値は仮決め）：タップで
+   pellets 発を扇状（開き角 spread）に撃ち、押し続けると openDelay フレーム後に
+   前方へ傘を開いて敵弾を防ぐ（傘の耐久 canopyHp、弾を1発防ぐごとに1減る。
+   開いている間は移動速度が moveMul 倍になり、インクを少しずつ消費する）。
+   開き続けて launchAfter フレームたつと傘が前方へ飛んでいき、触れた敵・ボスに
+   launchDmg のダメージを与えながら進む（飛んでいる傘も敵弾を防ぐ）。
+   傘が壊れた・飛んでいったあとは canopyCd フレームのあいだ開けない。
+   閉じている間は傘の耐久が少しずつ回復する */
+var SHELTER = { pellets: 6, spread: 0.52, speed: 13, dmg: 4, r: 4.2, life: 20,
+                interval: 26, openDelay: 14, canopyHp: 14, canopyHalfW: 46,
+                canopyDist: 58, moveMul: 0.55, inkDrain: 0.06,
+                launchAfter: 150, launchSpeed: 5, launchDmg: 24, launchLife: 200,
+                canopyCd: 180, contactDmg: 6, contactCd: 30 };
+/* トラップ（シェルターのサブ。数値は仮決め）：前方に設置し、敵・ボスが
+   triggerR 以内に近づくと反応して爆発する（半径 boomR・威力 boomDmg、
+   範囲内の敵・ボスにセンサー sensorDur＝5秒、範囲内の敵弾も消す）。
+   同時に置けるのは maxActive 個まで、life フレームで消える */
+var INK_MINE = { inkCost: 45, cooldown: 30, dist: 34, maxActive: 2, life: 600,
+                 armDelay: 20, triggerR: 64, boomR: 78, boomDmg: 26, sensorDur: 300 };
+/* サメライド（シェルターのスペシャル。数値は仮決め）：前方へ speed で突進し
+   （左右入力で steer だけ曲がれる）、触れた敵に contactDmg・ボスに bossDmg の
+   大ダメージを与える。dur フレーム経過か画面上部に着いたら終わりに爆発する
+   （半径 boomR・威力 boomDmg）。突進中は無敵 */
+var SAME_RIDE = { dur: 95, speed: 8.5, steer: 3, contactDmg: 40, bossDmg: 60,
+                  boomR: 90, boomDmg: 40, endInvuln: 60 };
 function inkTank() { return INK_TANKS[weaponId] || INK_TANKS.shooter; }
 function chargerInkCost(ratio) { var t = inkTank(); return t.minCost + (t.fullCost - t.minCost) * ratio; }
 var weaponImgs = {};
@@ -2888,6 +2918,9 @@ var stringerBalls = []; /* ストリンガーの矢が着弾した所に残る�
 var markerShots = []; /* ラインマーカーの弾：{ x, y, x0, y0, life, seed }（まっすぐ前方へ飛ぶ） */
 var markerLines = []; /* ラインマーカーの残る薄い線：{ x1, y1, x2, y2, t }（t＝残りフレーム、触れた敵にセンサー） */
 var jetShells = []; /* ジェットパックの射撃：{ x0, y0, x1, y1, t, dur, seed }（照準へ着弾まで0.5秒ほど） */
+var inkMines = []; /* トラップ（シェルターのサブ）：{ x, y, t, life, seed }（敵が近づくと反応して爆発） */
+var shelterCanopies = []; /* 飛んでいったシェルターの傘：{ x, y, t, life, hitSet, bossHit, seed } */
+var sameRide = null; /* サメライド（シェルターのスペシャル）：突進中は { t, hitSet, bossHit }、無いときは null */
 var mists = []; /* ポイズンミストの霧 */
 var torpedoes = [], miniBombs = []; /* トーピード（追尾中）と、命中後に落とされる小爆弾 */
 var missiles = []; /* マルチミサイル（ワイパーのスペシャル）：上空から落下中のミサイル */
@@ -2947,7 +2980,9 @@ function newPlayer() {
            shokuT: 0, shokuHits: 0, shokuHomeX: 0, shokuHomeY: 0, /* ショクワンダー用：ショクワン状態の残りフレーム（0より大きい間はショクワン状態で無敵）／状態中に受けた敵弾の数（maxHits発で解除）／発動位置（解除時にジャンプして戻る場所） */
            shokuZip: null, shokuZipCd: 0, shokuReturn: null, /* ショクワンダー用：触手と突進の進行状態（nullでない間は操作できない）／次の触手までの待ちフレーム／解除後の戻りジャンプの進行状態（nullでない間は操作できない） */
            strChargeT: 0, strCharging: false, strLapCued: 0, /* ストリンガー用：2周チャージのタメフレーム数／チャージ中かどうか／知らせを出した周回数 */
-           jetT: 0, jetAimX: 0, jetAimY: 0, jetHomeX: 0, jetHomeY: 0, jetFireCd: 0 }; /* ジェットパック用：残りフレーム（0より大きい間はフィールドから消えている）／照準の位置／発動した場所（着地先）／次の射撃までの間隔 */
+           jetT: 0, jetAimX: 0, jetAimY: 0, jetHomeX: 0, jetHomeY: 0, jetFireCd: 0, /* ジェットパック用：残りフレーム（0より大きい間はフィールドから消えている）／照準の位置／発動した場所（着地先）／次の射撃までの間隔 */
+           shelterHoldT: 0, shelterOpen: false, shelterOpenT: 0, shelterHp: SHELTER.canopyHp, shelterCd: 0, shelterFlash: 0, shelterBossT: 0, /* シェルター用：ショット押し続けフレーム数／傘を開いているか／開き続けているフレーム数／傘の耐久／傘を再び開けるまでの残りフレーム／弾を防いだときの光り／対ボスの傘接触ダメージ間隔 */
+           sameT: 0 }; /* サメライド用：突進の残りフレーム（0より大きい間は突進中） */
 }
 /* インクを消費する。足りなければ消費せず false を返す */
 function consumeInk(amount) {
@@ -2966,7 +3001,7 @@ function consumeInk(amount) {
 function inkLocked(p) {
   if (!p) return false;
   return p.inkLockT > 0 || p.wiperSlashCd > 0 || p.subCd > 0 || p.shieldCd > 0 ||
-         p.bombCd > 0 || ((weaponId === 'blaster' || weaponId === 'slosher') && p.fireT > 0);
+         p.bombCd > 0 || ((weaponId === 'blaster' || weaponId === 'slosher' || weaponId === 'shelter') && p.fireT > 0);
 }
 /* インクを即回復する（撃破・グレイズ用）。満タン以上にはならず、自動回復の待ち時間はリセットしない。
    インクロック中（クールタイムが明けていない間）は回復しない */
@@ -4755,6 +4790,8 @@ function playerDie() {
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null; /* ショクワンダーも中断する（触手・突進・戻りジャンプも取り消す） */
   p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; /* ストリンガーの2周チャージもリセット */
   p.jetT = 0; p.jetFireCd = 0; /* ジェットパックも中断する（復活は通常位置から） */
+  p.shelterHoldT = 0; p.shelterOpen = false; p.shelterOpenT = 0; p.shelterHp = SHELTER.canopyHp; p.shelterCd = 0; p.shelterFlash = 0; /* シェルターの傘も閉じて耐久は満タンに戻る */
+  p.sameT = 0; sameRide = null; /* サメライドも中断する */
   brushTouchQueue = 0; /* スマホ版フデのタッチ予約も消す */
   p.brushDash = false; p.brushHeldT = 0; p.brushDashBlocked = false; /* フデ走りも止める */
   stopChargeSound();
@@ -4773,7 +4810,7 @@ function playerDie() {
 }
 function useBomb() {
   var p = player;
-  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0 || p.jetT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
+  if (state !== 'playing' || paused || !p.alive || p.bombs <= 0 || p.bombCd > 0 || p.chakuchiT > 0 || p.kyuT > 0 || p.kyuReady || p.shokuT > 0 || p.shokuReturn || greatBarrier || suminaga || tornadoes.length || p.tornadoStock > 0 || mmLockT > 0 || p.jetT > 0 || p.sameT > 0) return; /* マルチミサイルのロックオン時間中はスペシャルも重ねて使えない */
   p.bombs--; p.bombCd = 40; p.invuln = Math.max(p.invuln, 130);
   var n = eBullets.length;
   clearBullets();
@@ -4882,6 +4919,17 @@ function useBomb() {
     beep(300, 1400, 0.3, 'sawtooth', 0.06);
     addText(p.x, p.y - 34, 'ジェットパック！', '#7df0ff', 14);
     addText(W / 2, 108, '照準を移動キーで操作、射撃ボタンで撃てる！', '#7df0ff', 13);
+    syncTouchConsole();
+  } else if (weaponId === 'shelter') {
+    /* シェルターのスペシャルはサメライド：弾消しなどの共通効果のあと、
+       サメに乗って前方へ突進する（進行は updatePlayer のサメライド処理側。
+       突進中は無敵で、終わりに爆発する） */
+    p.sameT = SAME_RIDE.dur;
+    sameRide = { t: 0, hitSet: {}, bossHit: false };
+    p.shelterOpen = false; p.shelterHoldT = 0; p.shelterOpenT = 0;
+    p.invuln = Math.max(p.invuln, SAME_RIDE.dur + SAME_RIDE.endInvuln);
+    beep(220, 900, 0.3, 'sawtooth', 0.07);
+    addText(p.x, p.y - 34, 'サメライド！', '#7df0ff', 14);
     syncTouchConsole();
   } else if (weaponId === 'blaster') {
     /* ブラスターのスペシャルはスミナガシート：弾消しなどの共通効果のあと（発動時
@@ -5536,6 +5584,7 @@ function useSub() {
   var p = player;
   if (state !== 'playing' || paused || !p || !p.alive) return;
   if (p.jetT > 0) return; /* ジェットパック中はサブを使えない（照準操作と射撃のみ） */
+  if (p.sameT > 0) return; /* サメライドの突進中はサブを使えない */
   if (mmLockT > 0) { /* マルチミサイルのロックオン時間中はサブの攻撃もできない */
     if (p.subWarnT <= 0) { p.subWarnT = 50; addText(p.x, p.y - 46, 'ロックオン中は攻撃できない！', '#ffd9a0', 12); }
     return;
@@ -5556,6 +5605,7 @@ function useSub() {
   if (weaponId === 'slosher') { throwSuctionBomb(p); return; }
   if (weaponId === 'blaster') { deployPlayerSprinkler(p); return; }
   if (weaponId === 'stringer') { throwAngleShooter(p); return; }
+  if (weaponId === 'shelter') { placeInkMine(p); return; }
   /* シューター：スプラッシュボム */
   var splashActive = 0;
   for (var si = 0; si < subBombs.length; si++) if (subBombs[si].kind !== 'mist') splashActive++;
@@ -5667,6 +5717,105 @@ function updateJetShells() {
     burst(js.x1, js.y1, INK_P, 8, 2.2);
     sExplode(false); shake = Math.max(shake, 3);
     jetShells.splice(i, 1);
+  }
+}
+/* シェルターのサブ：トラップ。前方に設置し、敵・ボスが近づくと反応して
+   爆発し、周りの敵にダメージ＋センサーを付ける（進行は updateInkMines 側） */
+function placeInkMine(p) {
+  if (inkMines.length >= INK_MINE.maxActive) {
+    if (p.subWarnT <= 0) { p.subWarnT = 50; addText(p.x, p.y - 46, 'トラップは' + INK_MINE.maxActive + '個まで！', '#ffd9a0', 12); }
+    return;
+  }
+  if (!consumeInk(INK_MINE.inkCost)) { warnNoInk(); return; }
+  p.subCd = INK_MINE.cooldown;
+  inkMines.push({ x: p.x, y: Math.max(24, p.y - INK_MINE.dist), t: 0,
+                  life: INK_MINE.life, seed: Math.random() * 6.283 });
+  beep(500, 300, 0.1, 'square', 0.05);
+  addText(p.x, p.y - 34, 'トラップ設置！', '#7dff6a', 11);
+}
+function explodeInkMine(mn) {
+  explosions.push({ x: mn.x, y: mn.y, r: INK_MINE.boomR, t: 0, life: 16, color: '#7dff6a', ring: '#e4ffd9' });
+  aoeDamage(mn.x, mn.y, INK_MINE.boomR, INK_MINE.boomDmg);
+  var marked = 0;
+  for (var i = 0; i < enemies.length; i++) {
+    var e = enemies[i];
+    if (e.dead) continue;
+    var dx = e.x - mn.x, dy = e.y - mn.y;
+    if (dx * dx + dy * dy < (INK_MINE.boomR + e.r) * (INK_MINE.boomR + e.r)) {
+      e.sensorT = Math.max(e.sensorT || 0, INK_MINE.sensorDur); marked++;
+    }
+  }
+  if (boss && boss.state !== 'dying') {
+    var bdx = boss.x - mn.x, bdy = boss.y - mn.y;
+    if (bdx * bdx + bdy * bdy < (INK_MINE.boomR + boss.r) * (INK_MINE.boomR + boss.r)) {
+      boss.sensorT = Math.max(boss.sensorT || 0, INK_MINE.sensorDur); marked++;
+    }
+  }
+  for (var m = eBullets.length - 1; m >= 0; m--) { /* 範囲内の敵弾も消す */
+    var eb = eBullets[m], ex = eb.x - mn.x, ey = eb.y - mn.y;
+    if (ex * ex + ey * ey < INK_MINE.boomR * INK_MINE.boomR) eBullets.splice(m, 1);
+  }
+  if (marked > 0) addText(mn.x, Math.max(24, mn.y - 30), 'センサー付与！', '#ffe95e', 11);
+  burst(mn.x, mn.y, '#7dff6a', 16, 3.2);
+  burst(mn.x, mn.y, INK_P, 8, 2.2);
+  sExplode(false); shake = Math.max(shake, 4);
+}
+function updateInkMines() {
+  for (var i = inkMines.length - 1; i >= 0; i--) {
+    var mn = inkMines[i];
+    mn.t++;
+    var triggered = false;
+    if (mn.t >= INK_MINE.armDelay) {
+      for (var j = 0; j < enemies.length; j++) {
+        var e = enemies[j];
+        if (e.dead) continue;
+        var dx = e.x - mn.x, dy = e.y - mn.y, rr = INK_MINE.triggerR + e.r * 0.5;
+        if (dx * dx + dy * dy < rr * rr) { triggered = true; break; }
+      }
+      if (!triggered && boss && boss.state === 'fight') {
+        var bdx = boss.x - mn.x, bdy = boss.y - mn.y, brr = INK_MINE.triggerR + boss.r * 0.5;
+        if (bdx * bdx + bdy * bdy < brr * brr) triggered = true;
+      }
+    }
+    if (triggered) { explodeInkMine(mn); inkMines.splice(i, 1); continue; }
+    if (mn.t >= mn.life) { burst(mn.x, mn.y, '#7dff6a', 6, 1.8); inkMines.splice(i, 1); }
+  }
+}
+/* 飛んでいったシェルターの傘の進行：前方へ進みながら触れた敵・ボスに
+   ダメージを与え、触れた敵弾を防ぐ（同じ相手には1回だけ） */
+function updateShelterCanopies() {
+  for (var i = shelterCanopies.length - 1; i >= 0; i--) {
+    var cn = shelterCanopies[i];
+    cn.t++;
+    cn.y -= SHELTER.launchSpeed;
+    if (cn.t % 3 === 0) parts.push({ x: cn.x + (Math.random() - 0.5) * 60, y: cn.y + 8,
+      vx: (Math.random() - 0.5) * 0.8, vy: 1 + Math.random(), r: 1.2 + Math.random() * 1.8,
+      color: INK_P, t: 0, life: 12 });
+    for (var j = enemies.length - 1; j >= 0; j--) {
+      var e = enemies[j];
+      if (e.dead || cn.hitSet[e.id]) continue;
+      if (Math.abs(e.x - cn.x) < SHELTER.canopyHalfW + e.r * 0.6 && Math.abs(e.y - cn.y) < 16 + e.r * 0.6) {
+        cn.hitSet[e.id] = true;
+        damageEnemy(e, SHELTER.launchDmg); score += 10;
+        burst(e.x, e.y, INK_P, 6, 2.4);
+        if (e.dead) enemies.splice(j, 1);
+      }
+    }
+    if (boss && !boss.invuln && boss.state !== 'dying' && !cn.bossHit &&
+        Math.abs(boss.x - cn.x) < SHELTER.canopyHalfW + boss.r * 0.6 &&
+        Math.abs(boss.y - cn.y) < 16 + boss.r * 0.6) {
+      cn.bossHit = true;
+      damageBoss(SHELTER.launchDmg); score += 10;
+      burst(boss.x, boss.y, INK_P, 8, 2.6);
+    }
+    for (var m = eBullets.length - 1; m >= 0; m--) { /* 傘に触れた敵弾を防ぐ */
+      var eb = eBullets[m];
+      if (Math.abs(eb.x - cn.x) < SHELTER.canopyHalfW && Math.abs(eb.y - cn.y) < 14) {
+        burst(eb.x, eb.y, eb.color || '#c44dff', 2, 1.4);
+        eBullets.splice(m, 1);
+      }
+    }
+    if (cn.t >= cn.life || cn.y < -30) { burst(cn.x, cn.y, INK_P, 10, 2.4); shelterCanopies.splice(i, 1); }
   }
 }
 /* フデのサブ：ポイントセンサー。インク40を消費して前方へ投げ、着弾地点から
@@ -6324,6 +6473,59 @@ function updatePlayer() {
     }
     return;
   }
+  /* サメライド中：サメに乗って前方へ突進する。左右入力で少し曲がれ、
+     触れた敵・ボスに大ダメージを与える。時間が終わるか画面上部に着いたら
+     その場で爆発して通常に戻る。突進中は無敵 */
+  if (p.sameT > 0) {
+    p.sameT--;
+    if (sameRide) sameRide.t++;
+    var sdx2 = 0;
+    if (keys['left']) sdx2 -= 1; if (keys['right']) sdx2 += 1;
+    if (floatJoyActive) sdx2 += floatJoyX;
+    if (dragging) { p.x += dragDX; dragDX = 0; dragDY = 0; }
+    p.x += sdx2 * SAME_RIDE.steer;
+    p.y -= SAME_RIDE.speed;
+    p.x = Math.max(20, Math.min(W - 20, p.x));
+    if (frame % 2 === 0) parts.push({ x: p.x + (Math.random() - 0.5) * 36, y: p.y + 16,
+      vx: (Math.random() - 0.5) * 1.6, vy: 2 + Math.random() * 1.6, r: 1.6 + Math.random() * 2.4,
+      color: Math.random() < 0.5 ? '#7df0ff' : INK_P, t: 0, life: 14 });
+    if (sameRide) {
+      for (var sri = enemies.length - 1; sri >= 0; sri--) {
+        var sre = enemies[sri];
+        if (sre.dead || sameRide.hitSet[sre.id]) continue;
+        var srdx = sre.x - p.x, srdy = sre.y - (p.y - 14), srrr = 34 + sre.r * 0.7;
+        if (srdx * srdx + srdy * srdy < srrr * srrr) {
+          sameRide.hitSet[sre.id] = true;
+          damageEnemy(sre, SAME_RIDE.contactDmg); score += 10;
+          burst(sre.x, sre.y, '#7df0ff', 8, 2.8);
+          if (sre.dead) enemies.splice(sri, 1);
+        }
+      }
+      if (boss && !boss.invuln && boss.state !== 'dying' && !sameRide.bossHit) {
+        var srbx = boss.x - p.x, srby = boss.y - (p.y - 14), srbr = 34 + boss.r * 0.7;
+        if (srbx * srbx + srby * srby < srbr * srbr) {
+          sameRide.bossHit = true;
+          damageBoss(SAME_RIDE.bossDmg); score += 10;
+          burst(boss.x, boss.y, '#7df0ff', 10, 3);
+          shake = Math.max(shake, 5);
+        }
+      }
+    }
+    p.prevFire = firing || fireSwitchOn;
+    if (p.sameT <= 0 || p.y <= 56) {
+      p.y = Math.max(56, p.y);
+      p.sameT = 0; sameRide = null;
+      explosions.push({ x: p.x, y: p.y - 10, r: SAME_RIDE.boomR, t: 0, life: 18, color: '#7df0ff', ring: '#d8f7ff' });
+      aoeDamage(p.x, p.y - 10, SAME_RIDE.boomR, SAME_RIDE.boomDmg);
+      burst(p.x, p.y - 10, '#7df0ff', 22, 3.8);
+      burst(p.x, p.y - 10, INK_P, 12, 2.6);
+      sExplode(true); shake = Math.max(shake, 7);
+      p.invuln = Math.max(p.invuln, SAME_RIDE.endInvuln);
+      addText(p.x, p.y - 40, 'サメライド 爆発！', '#7df0ff', 12);
+      syncTouchConsole();
+    }
+    return;
+  }
   /* ジェットパック中：自機はフィールドから消えていて（画面手前）、移動キーで
      照準を操作し、射撃ボタンで着弾まで0.5秒ほどの射撃ができる。7.5秒経過したら
      もともといた場所に着地する。消えている間は無敵で被弾しない */
@@ -6386,6 +6588,7 @@ function updatePlayer() {
        フデ走りの速度はブキ側の性能なので対象外） */
     if (vortexEels.length && boss && boss.state === 'fight') spd *= VORTEX.speedMul;
     if (p.brushDash) spd = BRUSH_DASH.speed; /* フデ走り中は高速で走る（低速移動でも遅くならない） */
+    if (weaponId === 'shelter' && p.shelterOpen) spd *= SHELTER.moveMul; /* シェルターの傘を開いている間は動きが少し遅くなる（仮決め） */
     /* ショクワン状態中の移動速度は通常通り（速くはならない）。移動手段は触手の突進 */
     var dx = 0, dy = 0;
     if (keys['left']) dx -= 1; if (keys['right']) dx += 1;
@@ -6908,6 +7111,61 @@ function updatePlayer() {
         beep(500 + strRatio * 700, 1600, 0.1, 'sawtooth', 0.05);
       }
     }
+  } else if (weaponId === 'shelter') {
+    /* シェルター：タップ（押した瞬間）で扇状に撃ち、押し続けると前方に
+       傘を開いて敵弾を防ぐ。開き続けると傘が前方へ飛んでいく。
+       傘が壊れた・飛んでいったあとは少しの間開けない（shelterCd）。
+       閉じている間は傘の耐久が少しずつ回復する */
+    if (p.shelterCd > 0) p.shelterCd--;
+    if (p.shelterFlash > 0) p.shelterFlash--;
+    if (p.shelterBossT > 0) p.shelterBossT--;
+    if (!p.shelterOpen && p.shelterHp < SHELTER.canopyHp) {
+      p.shelterHp = Math.min(SHELTER.canopyHp, p.shelterHp + 0.03);
+    }
+    if (firePressed && p.fireT <= 0 && !p.shelterOpen) {
+      if (!consumeInk(tankDef.shotCost)) { warnNoInk(); p.fireT = 10; }
+      else {
+        p.fireT = SHELTER.interval;
+        for (var shi = 0; shi < SHELTER.pellets; shi++) {
+          var shOff = (shi - (SHELTER.pellets - 1) / 2) * (SHELTER.spread / (SHELTER.pellets - 1));
+          var shAng = -Math.PI / 2 + shOff + (Math.random() - 0.5) * 0.03;
+          pBullets.push({ x: p.x, y: p.y - 14,
+                          vx: Math.cos(shAng) * SHELTER.speed, vy: Math.sin(shAng) * SHELTER.speed,
+                          dmg: SHELTER.dmg, r: SHELTER.r, life: SHELTER.life,
+                          seed: Math.random() * 6.283 });
+        }
+        burst(p.x, p.y - 18, INK_P, 7, 2.6);
+        p.y = Math.min(H - 14, p.y + 1.5);
+        beep(700, 240, 0.09, 'sawtooth', 0.05);
+      }
+    }
+    if (wantFire) {
+      p.shelterHoldT++;
+      if (!p.shelterOpen && p.shelterHoldT >= SHELTER.openDelay && p.shelterCd <= 0 && p.shelterHp > 0) {
+        p.shelterOpen = true; p.shelterOpenT = 0;
+        beep(400, 900, 0.12, 'sine', 0.05);
+        addText(p.x, p.y - 52, '傘を開いた！', '#7df0ff', 11);
+      }
+    } else {
+      p.shelterHoldT = 0;
+      if (p.shelterOpen) { p.shelterOpen = false; p.shelterOpenT = 0; }
+    }
+    if (p.shelterOpen) {
+      p.shelterOpenT++;
+      p.ink = Math.max(0, p.ink - SHELTER.inkDrain);
+      p.inkDelay = tankDef.regenDelay;
+      if (p.ink <= 0) {
+        p.shelterOpen = false; p.shelterOpenT = 0; warnNoInk();
+      } else if (p.shelterOpenT >= SHELTER.launchAfter) {
+        /* 開き続けたので傘が前方へ飛んでいく */
+        shelterCanopies.push({ x: p.x, y: p.y - 30, t: 0, life: SHELTER.launchLife,
+                               hitSet: {}, bossHit: false, seed: Math.random() * 6.283 });
+        p.shelterOpen = false; p.shelterOpenT = 0; p.shelterHoldT = 0;
+        p.shelterHp = 0; p.shelterCd = SHELTER.canopyCd;
+        beep(500, 1300, 0.16, 'sawtooth', 0.06);
+        addText(p.x, p.y - 52, '傘が飛んでいった！', '#7df0ff', 12);
+      }
+    }
   } else if (weaponId === 'blaster') {
     /* ブラスター：前方へ大きなインク弾を1発撃つ。弾は一定距離進むと爆発し、
        爆発範囲内の敵・ボスにダメージを与える。敵・ボスに直撃した場合はその場で
@@ -7082,6 +7340,8 @@ function update() {
   updateMarkerShots(); /* ラインマーカーの弾（直撃でダメージ＋センサー） */
   updateMarkerLines(); /* ラインマーカーの薄い線（2秒残って触れた敵にセンサー） */
   updateJetShells(); /* ジェットパックの射撃（着弾まで0.5秒ほど） */
+  updateInkMines(); /* トラップ（敵が近づくと反応して爆発＋センサー） */
+  updateShelterCanopies(); /* 飛んでいったシェルターの傘 */
 
   /* トーピード：着弾地点から一番近い敵へ向きを変えながら飛び、触れたら爆発する。
      対象が途中で倒れたら、その時点で一番近い別の敵に向き直す */
@@ -7454,6 +7714,31 @@ function update() {
     if (ek.dead) enemies.splice(k, 1);
   }
 
+  /* シェルターの傘に触れた敵はダメージを受ける（ボスにも効く。
+     同じ敵には contactCd フレーム間隔で当たる） */
+  if (weaponId === 'shelter' && player.alive && player.shelterOpen) {
+    for (var ck = enemies.length - 1; ck >= 0; ck--) {
+      var ce = enemies[ck];
+      if (ce.dead || (ce.shelterHitT || 0) > frame) continue;
+      if (Math.abs(ce.x - player.x) < SHELTER.canopyHalfW + ce.r * 0.6 &&
+          ce.y < player.y - 6 && ce.y > player.y - SHELTER.canopyDist - ce.r * 0.6) {
+        ce.shelterHitT = frame + SHELTER.contactCd;
+        player.shelterFlash = Math.max(player.shelterFlash, 5);
+        damageEnemy(ce, SHELTER.contactDmg); score += 10;
+        burst(ce.x, ce.y, INK_P, 4, 2);
+        if (ce.dead) enemies.splice(ck, 1);
+      }
+    }
+    if (boss && boss.state === 'fight' && !boss.invuln && player.shelterBossT <= 0 &&
+        Math.abs(boss.x - player.x) < SHELTER.canopyHalfW + boss.r * 0.6 &&
+        boss.y < player.y - 6 && boss.y > player.y - SHELTER.canopyDist - boss.r * 0.6) {
+      player.shelterBossT = SHELTER.contactCd;
+      player.shelterFlash = Math.max(player.shelterFlash, 5);
+      damageBoss(SHELTER.contactDmg); score += 10;
+      burst(boss.x, boss.y, INK_P, 5, 2.2);
+    }
+  }
+
   /* スプラッシュシールドに触れたザコ敵は倒れる（ボスには効かない）。
      判定はシールドの弧（自機の前方・敵弾を受け止める範囲）に敵の体が触れたときで、
      倒してもシールドの耐久は減らない */
@@ -7568,6 +7853,22 @@ function update() {
     var offM = eb.wide ? eb.wide + 4 : (eb.tall ? eb.tall + 4 : 0); /* 横長弾・縦長弾は端まで画面外に出てから消す */
     if (eb.y > H + 12 + offM) { eBullets.splice(m, 1); continue; }
     if (eb.x < -14 - offM || eb.x > W + 14 + offM || eb.y < -16 - offM) { eBullets.splice(m, 1); continue; }
+    if (weaponId === 'shelter' && p.alive && p.shelterOpen) { /* シェルターの傘：前方の傘に触れた敵弾を防ぐ（耐久が減る） */
+      var cdx2 = eb.x - p.x, cdy2 = eb.y - p.y;
+      if (cdy2 < -8 && cdy2 > -SHELTER.canopyDist && Math.abs(cdx2) < SHELTER.canopyHalfW) {
+        eBullets.splice(m, 1);
+        p.shelterHp -= 1; p.shelterFlash = 8;
+        burst(eb.x, eb.y, '#7df0ff', 4, 1.8);
+        if (p.shelterHp <= 0) {
+          p.shelterHp = 0; p.shelterOpen = false; p.shelterOpenT = 0; p.shelterHoldT = 0;
+          p.shelterCd = SHELTER.canopyCd;
+          burst(p.x, p.y - 30, '#7df0ff', 16, 3);
+          addText(p.x, p.y - 52, '傘が壊れた！', '#ff8f1f', 12);
+          beep(900, 200, 0.18, 'sawtooth', 0.06);
+        }
+        continue;
+      }
+    }
     if (shield && p.alive) { /* スプラッシュシールド：自機前方の弧に触れた敵弾を受け止める */
       var shx = eb.x - p.x, shy = eb.y - p.y;
       var shr = Math.sqrt(shx * shx + shy * shy);
@@ -8990,6 +9291,38 @@ function drawMist(ms) {
 /* スプラッシュシールド：自機の前方（上）に張る弧状のバリア。
    色は残り耐久で変わり（緑→黄→赤、赤はあと1回）、受け止めた直後は明るく光る。
    弧の内側には残り回数ぶんの小さな丸を並べる */
+/* シェルターの傘の描画：前方へ開いた傘を弧状の面で描く（scale は大きさ、
+   flash は弾を防いだ直後の光り 0〜1） */
+function drawShelterCanopy(x, y, scale, flash) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  var hw = SHELTER.canopyHalfW;
+  ctx.globalAlpha = 0.34 + flash * 0.3;
+  ctx.fillStyle = '#7df0ff';
+  ctx.beginPath();
+  ctx.moveTo(-hw, 6);
+  ctx.quadraticCurveTo(0, -34, hw, 6);
+  ctx.quadraticCurveTo(hw * 0.55, -4, 0, 2);
+  ctx.quadraticCurveTo(-hw * 0.55, -4, -hw, 6);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.95;
+  ctx.strokeStyle = '#7df0ff'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-hw, 6);
+  ctx.quadraticCurveTo(0, -34, hw, 6);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,143,31,0.9)'; ctx.lineWidth = 1.6;
+  for (var rib = -2; rib <= 2; rib++) {
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(rib * hw * 0.24, -14, rib * hw * 0.48, 4 - Math.abs(rib) * -1);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ff8f1f';
+  ctx.beginPath(); ctx.arc(0, -17, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 function drawShield() {
   var p = player;
   var col = shieldColor(shield.hits);
@@ -9323,6 +9656,24 @@ function render() {
     ctx.beginPath(); ctx.arc(jx, jy, 13 * jsc, 0, Math.PI * 2); ctx.fill();
     drawInkDrop(jx, jy, Math.atan2(jshell.y1 - jy, jshell.x1 - jx), 7 * jsc, '#ff8f1f', 'rgba(255,237,204,0.9)', jshell.seed || 0);
   }
+  /* トラップ：設置中はアイコンと反応範囲の薄い輪を描く */
+  for (var imq = 0; imq < inkMines.length; imq++) {
+    var imn = inkMines[imq];
+    var imBlink = imn.life - imn.t < 120 && Math.floor(frame / 6) % 2 === 0;
+    ctx.save();
+    ctx.globalAlpha = imBlink ? 0.35 : 1;
+    ctx.strokeStyle = 'rgba(125,255,106,' + (0.16 + 0.1 * Math.sin(frame * 0.15 + imn.seed)).toFixed(3) + ')';
+    ctx.lineWidth = 1.6; ctx.setLineDash([5, 6]);
+    ctx.beginPath(); ctx.arc(imn.x, imn.y, INK_MINE.triggerR, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(125,255,106,0.30)';
+    ctx.beginPath(); ctx.ellipse(imn.x, imn.y + 6, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (subImgReady['ink-mine']) ctx.drawImage(subImgs['ink-mine'], imn.x - 13, imn.y - 13, 26, 26);
+    else { ctx.fillStyle = '#7dff6a'; ctx.beginPath(); ctx.arc(imn.x, imn.y, 7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  /* 飛んでいったシェルターの傘 */
+  for (var cnq = 0; cnq < shelterCanopies.length; cnq++) drawShelterCanopy(shelterCanopies[cnq].x, shelterCanopies[cnq].y, 1, 0);
   drawLockOnReticles(); /* マルチミサイルのロックオン表示（ロックオン中の目標の周りのレティクル） */
   for (var mq = 0; mq < mists.length; mq++) drawMist(mists[mq]);
   if (suminaga) drawSuminaga(); /* ブラスターのスペシャル：スミナガシート（自機より下の層に描く） */
@@ -9406,6 +9757,37 @@ function render() {
   drawShokuFx();
   /* スプラッシュシールド：展開中は自機の前方に耐久色の弧を描く */
   if (shield && player && player.alive && state === 'playing') drawShield();
+  /* シェルター：傘を開いている間は自機の前方に傘を描き、耐久と
+     飛んでいくまでの進み具合を小さなゲージで示す */
+  if (player && player.alive && weaponId === 'shelter' && state === 'playing' && player.shelterOpen) {
+    var shFlash = player.shelterFlash > 0 ? player.shelterFlash / 8 : 0;
+    var shOpenPr = Math.min(1, player.shelterOpenT / 10);
+    drawShelterCanopy(player.x, player.y - 26, 0.55 + 0.45 * shOpenPr, shFlash);
+    var shHpFrac = Math.max(0, player.shelterHp / SHELTER.canopyHp);
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,14,22,0.65)';
+    ctx.fillRect(player.x - 26, player.y - 66, 52, 5);
+    ctx.fillStyle = shHpFrac > 0.35 ? '#7df0ff' : '#ff5a3c';
+    ctx.fillRect(player.x - 26, player.y - 66, 52 * shHpFrac, 5);
+    ctx.fillStyle = 'rgba(255,233,120,0.95)';
+    ctx.fillRect(player.x - 26, player.y - 59, 52 * Math.min(1, player.shelterOpenT / SHELTER.launchAfter), 3);
+    ctx.restore();
+  }
+  /* サメライド中：サメの絵を大きく描き、残り時間を表示する */
+  if (player && player.alive && weaponId === 'shelter' && state === 'playing' && player.sameT > 0) {
+    if (specialImgReady['same-ride']) {
+      ctx.save();
+      ctx.translate(player.x, player.y - 6);
+      ctx.rotate(-0.12);
+      ctx.drawImage(specialImgs['same-ride'], -44, -44, 88, 88);
+      ctx.restore();
+    }
+    var stxt = 'サメライド あと' + (player.sameT / 60).toFixed(1) + '秒（左右：曲がる）';
+    ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7df0ff';
+    ctx.fillText(stxt, W / 2, 34);
+  }
   /* グレートバリア：設置中は設置位置に大きな円形バリアを描く */
   if (greatBarrier && state === 'playing') drawGreatBarrier();
   /* ウルトラショット発動中：自機の上にスペシャルアイコン＋残り発数を表示する */
@@ -9883,7 +10265,8 @@ function startStage(idx, resumeCp) {
   pBullets = []; eBullets = []; enemies = []; parts = []; texts = []; pendingAims = []; beams = []; brushTrail = [];
   subBombs = []; explosions = []; sensorWaves = []; mists = []; shield = null; greatBarrier = null;
   stringerBalls = []; markerShots = []; markerLines = []; jetShells = []; /* ストリンガー／ラインマーカー／ジェットパックの残りも残さない */
-  if (player) { player.jetT = 0; player.strCharging = false; player.strChargeT = 0; }
+  inkMines = []; shelterCanopies = []; sameRide = null; /* トラップ／飛んだ傘／サメライドも残さない */
+  if (player) { player.jetT = 0; player.strCharging = false; player.strChargeT = 0; player.sameT = 0; player.shelterOpen = false; player.shelterHoldT = 0; player.shelterOpenT = 0; }
   stopBarrierLoopSound(); stopKyuSuctionSound(); /* ステージ開始時はループ音も止める */
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null; /* ブラスターのスプリンクラーとスミナガシートも残さない */
@@ -10189,11 +10572,11 @@ window.addEventListener('keydown', function(ev) {
       dbgSeq = dbgLetter === 'd' ? 1 : 0; /* それ以外のキーは初めから（dなら1文字目として数える） */
     }
   }
-  /* デバッグモード中の切り替えキー：数字キー1〜9でブキ、Tで次の敵、Rで前の敵 */
+  /* デバッグモード中の切り替えキー：数字キー1〜9・0でブキ（10種）、Tで次の敵、Rで前の敵 */
   if (state === 'playing' && !paused && gameMode === 'debug' && !ev.repeat) {
-    if (/^Digit[1-9]$/.test(ev.code)) {
+    if (/^Digit[0-9]$/.test(ev.code)) {
       var dbgWlist = WEAPONS.filter(function(w) { return w.selectable; });
-      var dbgWi = Number(ev.code.charAt(5)) - 1;
+      var dbgWi = (Number(ev.code.charAt(5)) + 9) % 10; /* 1〜9はそのまま、0は10番目 */
       if (dbgWlist[dbgWi]) { debugSetWeapon(dbgWlist[dbgWi].id); ev.preventDefault(); return; }
     } else if (ev.code === 'KeyT') { debugSetTarget(debugTargetIdx + 1); ev.preventDefault(); return; }
     else if (ev.code === 'KeyR') { debugSetTarget(debugTargetIdx - 1); ev.preventDefault(); return; }
@@ -10591,6 +10974,7 @@ function debugClearField() {
   enemies = []; pBullets = []; pendingAims = []; beams = []; brushTrail = [];
   subBombs = []; explosions = []; sensorWaves = []; mists = [];
   stringerBalls = []; markerShots = []; markerLines = []; jetShells = [];
+  inkMines = []; shelterCanopies = []; sameRide = null;
   torpedoes = []; miniBombs = []; missiles = []; mmLock = []; mmLockT = 0;
   playerSprinklers = []; suminaga = null;
   sloshPuddles = []; suctionBombs = []; tornadoes = [];
@@ -10647,6 +11031,8 @@ function debugSetWeapon(id) {
   p.kyuT = 0; p.kyuAbsorbed = 0; p.kyuReady = false;
   p.shokuT = 0; p.shokuHits = 0; p.shokuZip = null; p.shokuZipCd = 0; p.shokuReturn = null;
   p.strChargeT = 0; p.strCharging = false; p.strLapCued = 0; p.jetT = 0; p.jetFireCd = 0;
+  p.shelterHoldT = 0; p.shelterOpen = false; p.shelterOpenT = 0; p.shelterHp = SHELTER.canopyHp; p.shelterCd = 0; p.shelterFlash = 0;
+  p.sameT = 0; sameRide = null; inkMines = []; shelterCanopies = [];
   p.stepT = 0; p.stepChain = 0; p.stepChainT = 0;
   p.subCd = 0; p.shieldCd = 0; p.fireT = 0;
   mmLock = []; mmLockT = 0;
@@ -10667,7 +11053,7 @@ function buildDebugWeaponButtons() {
   WEAPONS.filter(function(w) { return w.selectable; }).forEach(function(w, i) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.textContent = (i + 1) + ' ' + w.name;
+    b.textContent = ((i + 1) % 10) + ' ' + w.name; /* 10番目は数字キー0 */
     if (w.id === weaponId) b.className = 'sel';
     b.addEventListener('click', function() { debugSetWeapon(w.id); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
     box.appendChild(b);
