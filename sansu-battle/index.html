@@ -1,0 +1,2357 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>小学生の算数対戦ゲーム</title>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f2dc9b; --card:#fffdf4; --card2:#fdf3d3; --paper:#fff8e1;
+    --ink:#2b2118; --muted:#66543a; --line:#4a3520;
+    --blue:#2456a6; --blue-d:#1c4484; --red:#d93a2b; --teal:#2e7d32;
+    --amber:#e09a00; --green:#2e7d32; --yellow:#f2b705;
+    --shadow:6px 6px 0 #c9a95c;
+    --ground:#7fb069;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%; background:var(--bg)}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='%234a3520' stroke-opacity='0.09'/%3E%3C/svg%3E");
+    min-height:100vh;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 8px);
+  }
+  button{font:inherit; cursor:pointer; min-height:44px; -webkit-tap-highlight-color:transparent; color:var(--ink)}
+  button:focus-visible{outline:3px solid var(--red); outline-offset:2px}
+  .wrap{max-width:980px; margin:0 auto; padding:14px 14px 40px}
+
+  /* ノートの見出しタブ */
+  .topbar{display:flex; align-items:stretch; gap:10px; margin-bottom:14px}
+  .steps{display:flex; flex:1; gap:0; border:3px solid var(--line); background:var(--card); box-shadow:4px 4px 0 #c9a95c}
+  .step{
+    flex:1; text-align:center; padding:9px 4px; color:var(--muted);
+    font-weight:800; font-size:14px; background:var(--card);
+  }
+  .step + .step{border-left:2px solid var(--line)}
+  .step.on{background:var(--yellow); color:var(--ink)}
+  .step.done{background:var(--card2); color:var(--ink)}
+  .sound-btn{
+    border:3px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:4px; padding:8px 14px; font-weight:800; font-size:14px; flex:none;
+    box-shadow:0 4px 0 var(--line);
+  }
+  .sound-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line)}
+
+  .card{background:var(--card); border:3px solid var(--line); border-radius:6px; box-shadow:var(--shadow); padding:20px}
+  .hidden{display:none !important}
+  h2{
+    margin:0 0 8px; font-size:clamp(22px,4.5vw,30px); line-height:1.35; text-align:left;
+    font-family:"YuKyokasho","Hiragino Mincho ProN","Yu Mincho",serif; font-weight:700;
+    border-bottom:3px double var(--line); padding-bottom:8px;
+  }
+  .lead{margin:0 0 16px; color:var(--muted); font-weight:700; line-height:1.7; text-align:left}
+  .sec-title{
+    font-size:18px; font-weight:900; margin:24px 0 10px; display:flex; align-items:center; gap:9px;
+    text-align:left; border-bottom:2px solid var(--line); padding-bottom:6px;
+  }
+  .sec-title:first-of-type{margin-top:6px}
+  .sec-num{
+    display:inline-grid; place-items:center; width:28px; height:28px; border-radius:3px;
+    background:var(--red); color:#fff; font-size:15px; flex:none; border:2px solid var(--line);
+  }
+
+  /* 設定：紙のカード */
+  .versus{display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; margin:4px 0 8px}
+  .fighter-mini{
+    background:var(--paper); border:3px solid var(--line); border-radius:5px;
+    padding:12px; text-align:center; box-shadow:5px 5px 0 #c9a95c;
+  }
+  .fighter-mini:first-child{transform:rotate(-1deg)}
+  .fighter-mini:last-child{transform:rotate(1deg)}
+  .fighter-mini .who{font-weight:900; font-size:15px; border-bottom:2px dashed #c9a95c; padding-bottom:5px}
+  .fighter-mini .type-name{font-weight:900; font-size:17px; margin-top:4px}
+  .fighter-mini svg{width:92px; height:92px; max-width:100%}
+  .vs{
+    display:grid; place-items:center; font-weight:900; font-size:20px; color:#fff;
+    background:var(--red); border:3px solid var(--line); border-radius:4px;
+    width:52px; height:52px; transform:rotate(-4deg); box-shadow:3px 3px 0 var(--line);
+  }
+  .grid{display:grid; gap:10px}
+  .strengths{grid-template-columns:repeat(3,1fr)}
+  .types{grid-template-columns:repeat(4,1fr)}
+  .pick{
+    border:3px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:5px; padding:12px 8px; font-weight:900; font-size:17px;
+    box-shadow:0 4px 0 var(--line);
+  }
+  .pick small{display:block; font-size:12px; color:var(--muted); font-weight:700; margin-top:3px; line-height:1.45; letter-spacing:.15em}
+  .pick.sel{background:#ffe9a8; box-shadow:0 2px 0 var(--line); transform:translateY(2px)}
+  .pick:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line)}
+
+  /* タイプ：大きなゲージ（各ステータス1本）＋その下にボタン */
+  .type-gauge-panel{
+    background:var(--paper); border:3px solid var(--line); border-radius:5px;
+    padding:16px 18px; margin-bottom:12px; box-shadow:5px 5px 0 #c9a95c;
+  }
+  .tg-head{display:flex; align-items:center; gap:12px; margin-bottom:14px; border-bottom:2px dashed #c9a95c; padding-bottom:12px}
+  .tg-emblem{
+    display:inline-grid; place-items:center; width:52px; height:52px; border-radius:4px;
+    color:#fff; font-size:24px; font-weight:900; flex:none; border:3px solid var(--line);
+    font-family:"YuKyokasho","Hiragino Mincho ProN",serif;
+  }
+  .tg-name{font-size:22px; font-weight:900; line-height:1.25; text-align:left}
+  .tg-desc{font-size:14px; color:var(--muted); font-weight:700; line-height:1.5}
+  .tg-rows{display:grid; gap:12px}
+  .tg-row{display:grid; grid-template-columns:86px 1fr 118px; align-items:center; gap:10px; font-size:15px; font-weight:900}
+  .tg-bar{height:26px; border-radius:3px; background:#e8d9a8; overflow:hidden; border:2px solid var(--line)}
+  /* 各ステータス1本のゲージが、タイプ変更のたびに新しい値へ増減する */
+  .tg-fill{height:100%; width:0; transition:width .6s cubic-bezier(.22,1,.36,1)}
+  .tg-tendency{font-size:13px; font-weight:800; color:var(--muted)}
+  .tg-skill{margin-top:14px; font-size:14.5px; font-weight:800; line-height:1.55; border-top:2px dashed #c9a95c; padding-top:10px}
+  @media (prefers-reduced-motion: reduce){ .tg-fill{transition:none} }
+  .type-btn{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+    padding:14px 6px 11px; min-height:92px;
+  }
+  .type-btn .emblem{
+    display:inline-grid; place-items:center; width:38px; height:38px; border-radius:4px;
+    color:#fff; font-size:19px; font-weight:900; border:2px solid var(--line);
+    font-family:"YuKyokasho","Hiragino Mincho ProN",serif;
+  }
+  .type-btn .tname{font-size:16.5px; font-weight:900; white-space:nowrap}
+  .type-btn .sel-mark{
+    font-size:12px; font-weight:900; line-height:1; padding:4px 8px; border-radius:3px;
+    background:var(--card); color:var(--ink); border:2px solid var(--line); visibility:hidden;
+  }
+  .type-btn.sel{color:#fff}
+  .type-btn.sel .sel-mark{visibility:visible}
+
+  .summary-bar{
+    margin-top:24px; border-top:3px double var(--line); padding-top:16px;
+    display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  }
+  .summary-text{flex:1; min-width:200px; font-weight:800; line-height:1.65; font-size:15px; text-align:left}
+  .summary-text span{color:var(--red)}
+  .big-btn{
+    border:3px solid var(--line); border-radius:5px; padding:15px 24px; font-size:19px; font-weight:900;
+    background:var(--red); color:#fff; box-shadow:0 6px 0 var(--line);
+  }
+  .big-btn:active{transform:translateY(4px); box-shadow:0 2px 0 var(--line)}
+  .big-btn.blue{background:var(--blue)}
+  .ghost-btn{
+    border:3px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:5px; padding:11px 16px; font-weight:900; font-size:16px;
+    box-shadow:0 4px 0 var(--line);
+  }
+  .ghost-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line)}
+
+  /* ステータス表 */
+  .stat-panels{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px}
+  .stat-panel{background:var(--card); border:3px solid var(--line); border-radius:5px; padding:14px; box-shadow:5px 5px 0 #c9a95c}
+  .stat-panel .head{display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; border-bottom:2px dashed #c9a95c; padding-bottom:8px}
+  .stat-panel .head .who{font-weight:900; font-size:16px}
+  .stat-panel .head svg{width:46px; height:42px; flex:none}
+  .badge{color:#fff; font-size:12px; font-weight:900; border-radius:3px; padding:3px 8px; border:2px solid var(--line)}
+  .stat-rows{display:grid; gap:7px}
+  .stat-row{display:grid; grid-template-columns:64px 1fr 56px; align-items:center; gap:8px; font-size:13px; font-weight:800}
+  .stat-row .bar{height:13px; border-radius:2px; background:#e8d9a8; overflow:hidden; border:2px solid var(--line)}
+  .stat-row .fill{height:100%; transition:width .5s ease}
+  .stat-row .val{text-align:right; font-variant-numeric:tabular-nums; font-weight:900}
+  .gain{color:var(--green); font-weight:900}
+
+  /* 問題 */
+  .q-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px}
+  .q-count{font-weight:900; font-size:17px; background:var(--yellow); border:2px solid var(--line); border-radius:3px; padding:4px 10px}
+  .timer-wrap{flex:1; min-width:140px; display:flex; align-items:center; gap:8px}
+  .timer-bar{flex:1; height:16px; border-radius:3px; background:#e8d9a8; overflow:hidden; border:2px solid var(--line)}
+  .timer-fill{height:100%; background:var(--green); transition:width .1s linear}
+  .timer-fill.low{background:var(--red)}
+  .timer-num{font-weight:900; font-variant-numeric:tabular-nums; min-width:56px; text-align:right; font-size:17px}
+  .question{
+    text-align:center; font-size:clamp(30px,7.5vw,52px); font-weight:900;
+    padding:24px 10px 10px; letter-spacing:.01em; line-height:1.35; word-break:keep-all;
+    font-variant-numeric:tabular-nums;
+  }
+  .question .blank{color:var(--red)}
+  .q-sub{text-align:center; color:var(--muted); font-weight:800; margin-bottom:16px; min-height:22px}
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:12px; counter-reset:choice}
+  .choice{
+    position:relative; counter-increment:choice;
+    border:3px solid var(--line); background:var(--paper); color:var(--ink);
+    border-radius:5px; padding:18px 10px 18px 44px; font-size:clamp(22px,5.5vw,32px); font-weight:900;
+    box-shadow:0 5px 0 var(--line); font-variant-numeric:tabular-nums;
+  }
+  .choice::before{
+    content:counter(choice); position:absolute; left:10px; top:50%; transform:translateY(-50%);
+    width:26px; height:26px; display:grid; place-items:center;
+    font-size:15px; font-weight:900; background:var(--card); border:2px solid var(--line); border-radius:3px;
+  }
+  .choice:active{transform:translateY(3px); box-shadow:0 2px 0 var(--line)}
+  .choice:disabled{cursor:default}
+  .choice.correct{background:#d9ecc8; color:#1e4d1e}
+  .choice.correct::before{background:var(--green); color:#fff}
+  .choice.wrong{background:#f6d2cb; color:#7c1d12}
+  .choice.wrong::before{background:var(--red); color:#fff}
+  .feedback{
+    margin-top:16px; border-radius:5px; padding:14px 16px; font-weight:800; line-height:1.75;
+    background:var(--card2); border:2px dashed var(--line); min-height:64px; text-align:left;
+  }
+  .feedback .fb-title{font-size:19px; font-weight:900}
+  .feedback .ok{color:var(--green)} .feedback .ng{color:var(--red)}
+  .next-row{display:flex; justify-content:flex-end; margin-top:14px}
+
+  /* バトル：紙の舞台 */
+  .arena{
+    position:relative; border-radius:6px; overflow:hidden; border:3px solid var(--line);
+    background-color:#fbf0c2;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='%234a3520' stroke-opacity='0.08'/%3E%3C/svg%3E");
+    box-shadow:var(--shadow); padding:16px 14px 20px;
+  }
+  .arena::before{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:27%;
+    background:var(--ground); border-top:3px solid var(--line);
+  }
+  .arena-grid{display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:end; position:relative; z-index:2}
+  .combatant{text-align:center; position:relative}
+  .combatant .who{font-weight:900; font-size:15px; display:inline-block; background:var(--card); border:2px solid var(--line); border-radius:3px; padding:3px 10px}
+  .combatant svg{width:min(168px,38vw); height:auto}
+  .combatant .sprite{display:block; animation:bob 1.6s ease-in-out infinite}
+  .combatant.enemy .sprite{animation-delay:.8s}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .combatant.lunge-r .sprite{animation:lungeR .45s ease}
+  .combatant.lunge-l .sprite{animation:lungeL .45s ease}
+  @keyframes lungeR{40%{transform:translateX(30px) rotate(3deg)}}
+  @keyframes lungeL{40%{transform:translateX(-30px) rotate(-3deg)}}
+  .combatant.hit .sprite{animation:shake .45s ease}
+  @keyframes shake{20%{transform:translateX(-7px) rotate(-2deg)}45%{transform:translateX(6px) rotate(2deg)}70%{transform:translateX(-4px)}}
+  .combatant.down .sprite{animation:none; transform:rotate(-78deg) translateY(14px); opacity:.65}
+  @media (prefers-reduced-motion: reduce){
+    .combatant .sprite{animation:none}
+  }
+  .hp-wrap{margin-top:6px; background:var(--card); border:3px solid var(--line); border-radius:5px; padding:8px 10px; text-align:left}
+  .hp-line{display:flex; justify-content:space-between; font-size:13px; font-weight:900; font-variant-numeric:tabular-nums}
+  .hp-bar{height:16px; border-radius:3px; background:#e8d9a8; overflow:hidden; margin:4px 0 7px; border:2px solid var(--line)}
+  .hp-fill{height:100%; background:var(--green); transition:width .45s ease}
+  .hp-fill.mid{background:var(--yellow)}
+  .hp-fill.low{background:var(--red)}
+  .gauge-line{display:grid; grid-template-columns:52px 1fr; gap:7px; align-items:center; font-size:11.5px; font-weight:900; margin-top:4px}
+  .gauge{height:11px; border-radius:2px; background:#e8d9a8; overflow:hidden; border:2px solid var(--line)}
+  .gauge .fill{height:100%}
+  .gauge .atk-fill{background:var(--blue)}
+  .gauge .skill-fill{background:var(--yellow)}
+  .gauge .skill-fill.full{background:var(--red)}
+  .arena-vs{
+    font-weight:900; font-size:18px; color:#fff; background:var(--red);
+    border:3px solid var(--line); border-radius:4px; width:50px; height:50px;
+    display:grid; place-items:center; transform:rotate(-4deg); margin-bottom:96px;
+    box-shadow:3px 3px 0 var(--line);
+  }
+  .float-num{
+    position:absolute; z-index:5; font-weight:900; font-size:30px; pointer-events:none;
+    font-variant-numeric:tabular-nums; animation:floatUp 1.15s ease forwards;
+  }
+  @keyframes floatUp{to{transform:translateY(-60px); opacity:0}}
+  .battle-under{display:grid; grid-template-columns:1fr 300px; gap:12px; margin-top:12px}
+  .log-card{background:var(--card); border:3px solid var(--line); border-radius:5px; padding:14px 16px; box-shadow:5px 5px 0 #c9a95c}
+  .log-card h3{margin:0 0 8px; font-size:15px; text-align:left; border-bottom:2px solid var(--line); padding-bottom:6px}
+  .log{list-style:none; margin:0; padding:0; display:grid; gap:0; font-size:14.5px; font-weight:700; line-height:1.55; text-align:left}
+  .log li{color:var(--muted); border-bottom:1px dashed #c9a95c; padding:5px 0}
+  .log li:first-child{color:var(--ink); font-weight:900}
+  .controls{display:grid; gap:10px; align-content:start}
+  .controls .ghost-btn{width:100%}
+  .challenge{margin-top:12px}
+  .challenge .skill-title{
+    font-size:clamp(20px,5vw,27px); font-weight:900; text-align:left;
+    font-family:"YuKyokasho","Hiragino Mincho ProN",serif;
+    border-bottom:3px double var(--line); padding-bottom:8px;
+  }
+  .challenge .skill-title .who-skill{color:var(--red)}
+  .pips{display:flex; gap:8px; justify-content:flex-start; margin:12px 0}
+  .pip{width:36px; height:36px; border-radius:4px; border:3px solid var(--line); display:grid; place-items:center; font-weight:900; background:var(--paper)}
+  .pip.ok{background:var(--green); color:#fff}
+  .pip.ng{background:var(--red); color:#fff}
+  .pip.now{background:var(--yellow)}
+  .result-box{text-align:left; font-weight:800; line-height:1.8}
+  .result-box .mult{font-size:34px; font-weight:900; color:var(--red); font-variant-numeric:tabular-nums}
+  .modal-back{
+    position:fixed; inset:0; background:rgba(43,33,24,.55); z-index:50;
+    display:grid; place-items:center; padding:18px;
+  }
+  .modal{background:var(--card); border:3px solid var(--line); border-radius:6px; padding:26px 22px; max-width:460px; width:100%; text-align:left; box-shadow:8px 8px 0 var(--line); position:relative; overflow:hidden}
+  .modal h2{font-size:36px}
+  .modal .stats-line{font-weight:800; color:var(--muted); line-height:1.85; margin:10px 0 20px}
+  .modal .btns{display:grid; gap:12px}
+  .confetti{position:absolute; width:9px; height:13px; top:-16px; border:1px solid var(--line); animation:fall 2.6s ease-in forwards}
+  @keyframes fall{to{transform:translateY(460px) rotate(560deg); opacity:.15}}
+
+
+  /* タイトル画面：教科書の表紙と紙のカード */
+  .title-card{padding:28px 24px 24px}
+  .title-stamp{
+    display:inline-block; border:3px solid var(--red); color:var(--red); background:var(--card);
+    font-weight:900; font-size:14px; padding:4px 12px; border-radius:3px; transform:rotate(-2deg);
+  }
+  h1{
+    margin:14px 0 6px; text-align:left; line-height:1.25;
+    font-family:"YuKyokasho","Hiragino Mincho ProN","Yu Mincho",serif; font-weight:700;
+    font-size:clamp(38px,9vw,60px); letter-spacing:.04em;
+  }
+  .title-sub{
+    margin:0 0 18px; font-weight:900; font-size:clamp(15px,3.5vw,18px); color:var(--muted);
+    border-bottom:3px double var(--line); padding-bottom:14px; text-align:left; line-height:1.7;
+  }
+  .mode-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px}
+  .mode-btn{
+    text-align:left; border:3px solid var(--line); border-radius:5px; background:var(--paper);
+    padding:18px; box-shadow:0 6px 0 var(--line); display:block; width:100%;
+  }
+  .mode-btn:active{transform:translateY(4px); box-shadow:0 2px 0 var(--line)}
+  .mode-mark{
+    display:inline-grid; place-items:center; min-width:52px; height:52px; padding:0 8px;
+    border:3px solid var(--line); border-radius:4px; color:#fff; font-weight:900; font-size:17px;
+    margin-bottom:12px;
+  }
+  .mode-btn.cpu .mode-mark{background:var(--red)}
+  .mode-btn.online .mode-mark{background:var(--blue)}
+  .mode-name{display:block; font-size:clamp(21px,5vw,26px); font-weight:900; line-height:1.3}
+  .mode-desc{display:block; margin-top:7px; font-size:14.5px; font-weight:700; color:var(--muted); line-height:1.65}
+  .mode-badge{
+    display:inline-block; margin-top:12px; background:var(--yellow); border:2px solid var(--line);
+    border-radius:3px; padding:3px 10px; font-size:13px; font-weight:900;
+  }
+  .title-flow{
+    margin:20px 0 0; padding:12px 14px; border:2px dashed var(--line); border-radius:5px;
+    background:var(--card2); font-weight:800; line-height:1.8; font-size:14.5px; text-align:left;
+  }
+  .online-btns{display:grid; gap:12px; margin-top:18px; max-width:420px}
+  @media (max-width:720px){
+    .mode-grid{grid-template-columns:1fr}
+    .title-card{padding:22px 16px 18px}
+    .online-btns{max-width:none}
+  }
+
+  @media (max-width:720px){
+    .types{grid-template-columns:1fr 1fr}
+    .type-gauge-panel{padding:14px}
+    .tg-row{grid-template-columns:58px 1fr 84px; gap:8px; font-size:13.5px}
+    .tg-bar{height:22px}
+    .tg-tendency{font-size:11.5px}
+    .tg-name{font-size:19px}
+    .type-btn{min-height:88px}
+    .type-btn .tname{font-size:15.5px}
+    .battle-under{grid-template-columns:1fr}
+    .controls{grid-template-columns:1fr 1fr 1fr}
+    .controls .ghost-btn{padding:10px 4px; font-size:14px}
+    .stat-row{grid-template-columns:52px 1fr 48px; font-size:12px}
+    .card{padding:16px}
+    .summary-bar{flex-direction:column; align-items:stretch; padding-top:14px; gap:12px}
+    .summary-text{min-width:0; font-size:14px}
+    .summary-bar .big-btn{width:100%; padding:14px 16px; font-size:17px}
+    .step{font-size:12.5px; padding:9px 2px; white-space:nowrap}
+    .sound-btn{padding:8px 10px; font-size:13px}
+    .fighter-mini .type-name{font-size:14.5px; white-space:nowrap}
+    .arena-vs{width:42px; height:42px; font-size:15px; margin-bottom:88px}
+    .combatant .who{font-size:13px; white-space:nowrap; padding:3px 6px}
+  }
+  /* オンライン：部屋コード */
+  .room-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px}
+  .room-panel{background:var(--paper); border:3px solid var(--line); border-radius:5px; padding:18px; box-shadow:5px 5px 0 #c9a95c; text-align:left}
+  .room-panel h3{margin:0 0 8px; font-size:20px}
+  .room-panel p{margin:0 0 14px; color:var(--muted); font-weight:700; line-height:1.65; font-size:14.5px}
+  .room-code{
+    font-size:clamp(34px,8vw,48px); font-weight:900; letter-spacing:.18em; text-align:center;
+    background:var(--card); border:3px dashed var(--line); border-radius:5px; padding:10px 6px 10px 14px;
+    margin:12px 0; user-select:all; font-variant-numeric:tabular-nums;
+  }
+  .room-input{
+    width:100%; font:inherit; font-size:30px; font-weight:900; letter-spacing:.18em; text-align:center;
+    text-transform:uppercase; padding:10px 6px; border:3px solid var(--line); border-radius:5px;
+    background:var(--card); color:var(--ink); margin-bottom:12px;
+  }
+  .room-status{margin-top:16px; font-weight:900; line-height:1.7; background:var(--card2); border:2px dashed var(--line); border-radius:5px; padding:12px 14px; text-align:left}
+  .room-panel .big-btn,.room-panel .ghost-btn{width:100%}
+  .setup-steps{display:flex; gap:0; border:3px solid var(--line); background:var(--card); box-shadow:4px 4px 0 #c9a95c; margin:0 0 16px}
+  .setup-step{flex:1; text-align:center; padding:8px 2px; font-weight:900; font-size:13.5px; color:var(--muted); background:var(--card)}
+  .setup-step + .setup-step{border-left:2px solid var(--line)}
+  .setup-step.on{background:var(--yellow); color:var(--ink)}
+  .setup-step.done{background:var(--card2); color:var(--ink)}
+  #typeSection,#strengthSection,#summaryBar,.room-panel{scroll-margin-top:14px}
+  .room-choice{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px}
+  .room-choice .pick{padding:18px 8px; font-size:19px}
+  @media (max-width:720px){ .room-choice{grid-template-columns:1fr} .setup-step{font-size:12px} }
+  .opp-progress{margin-top:12px; font-weight:900; background:var(--card2); border:2px dashed var(--line); border-radius:5px; padding:10px 14px; text-align:left; line-height:1.6}
+  .tg-char{flex:none; width:132px; height:118px; display:grid; place-items:center}
+  .tg-char svg{width:132px; height:118px; max-width:100%}
+  @media (max-width:720px){
+    .room-grid{grid-template-columns:1fr}
+    .tg-char{width:96px; height:88px}
+    .tg-char svg{width:96px; height:88px}
+    .tg-emblem{display:none}
+    .tg-name{white-space:nowrap}
+  }
+  @media (max-width:420px){
+    .pick{font-size:15px; padding:11px 4px}
+    .fighter-mini svg{width:70px; height:70px}
+    .fighter-mini{padding:10px 6px}
+    .vs{width:44px; height:44px; font-size:16px}
+    .stat-panels{gap:8px}
+    .stat-panel{padding:10px}
+    .choices{gap:9px}
+    .choice{padding:15px 6px 15px 42px}
+    .choice::before{left:8px; width:24px; height:24px; font-size:14px}
+    .wrap{padding:10px 10px 36px}
+    .card{box-shadow:4px 4px 0 #c9a95c}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar hidden" id="topbar">
+    <nav class="steps" aria-label="フェーズ">
+      <div class="step on" id="step-setup">1．設定</div>
+      <div class="step" id="step-prep">2．準備</div>
+      <div class="step" id="step-battle">3．バトル</div>
+    </nav>
+    <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">音：ON</button>
+  </div>
+
+  <!-- ===== タイトル ===== -->
+  <section id="screen-title">
+    <div class="card title-card">
+      <span class="title-stamp">小学1年生〜6年生</span>
+      <h1>算数対戦ゲーム</h1>
+      <p class="title-sub">問題を解いて強くなり、自動バトルで勝負する算数ゲーム。</p>
+      <div class="versus" aria-hidden="true">
+        <div class="fighter-mini">
+          <div class="who">あなた</div>
+          <div id="titlePlayerSvg"></div>
+          <div class="type-name" style="color:var(--blue)">タイプを選ぶ</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="fighter-mini">
+          <div class="who">相手</div>
+          <div id="titleCpuSvg"></div>
+          <div class="type-name" style="color:var(--red)">対戦相手</div>
+        </div>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-btn cpu" id="cpuModeBtn" type="button">
+          <span class="mode-mark">CPU</span>
+          <span class="mode-name">CPUバトル</span>
+          <span class="mode-desc">ひとりでCPUと対戦する。CPUの強さと自分のタイプを選んで、準備12問から始める。</span>
+          <span class="mode-badge">今すぐ遊べる</span>
+        </button>
+        <button class="mode-btn online" id="onlineModeBtn" type="button">
+          <span class="mode-mark">2人</span>
+          <span class="mode-name">オンラインバトル</span>
+          <span class="mode-desc">部屋コードを相手に伝えて、2人で対戦する。同じ12問を解いて強くなろう。</span>
+          <span class="mode-badge">部屋コード方式</span>
+        </button>
+      </div>
+      <p class="title-flow">遊び方：1．準備フェーズで12問を解く（1年生→6年生）　2．早く正解するほど強くなる　3．自動バトルで勝負し、技のときに3問チャレンジ</p>
+    </div>
+  </section>
+
+  <!-- ===== オンラインバトル（部屋コード） ===== -->
+  <section id="screen-online" class="hidden">
+    <div class="card title-card">
+      <span class="title-stamp">部屋コード方式</span>
+      <h1 style="font-size:clamp(30px,7vw,44px)">オンラインバトル</h1>
+      <p class="title-sub">部屋を作る人がコードを伝え、相手がそのコードを入れて入室する。</p>
+      <div class="setup-steps" id="onlineSteps" aria-label="オンライン対戦の手順"></div>
+      <div class="room-choice" role="group" aria-label="部屋を作るか入るか">
+        <button class="pick" id="chooseCreateBtn" type="button">部屋を作る<small>コードを出して待つ</small></button>
+        <button class="pick" id="chooseJoinBtn" type="button">部屋に入る<small>コードを入れる</small></button>
+      </div>
+      <div class="room-grid">
+        <div class="room-panel hidden" id="createPanel">
+          <h3>部屋を作る</h3>
+          <p>6文字の部屋コードが出るよ。コードを相手に伝えて、入ってくるのを待とう。</p>
+          <button class="big-btn" id="createRoomBtn" type="button">部屋を作る</button>
+          <div id="roomCodeBox" class="hidden">
+            <div class="room-code" id="roomCodeText" aria-label="部屋コード">------</div>
+            <button class="ghost-btn" id="copyCodeBtn" type="button">コードをコピー</button>
+          </div>
+        </div>
+        <div class="room-panel hidden" id="joinPanel">
+          <h3>部屋に入る</h3>
+          <p>相手から聞いた6文字の部屋コードを入れてね。</p>
+          <input class="room-input" id="joinCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="部屋コード">
+          <button class="big-btn blue" id="joinRoomBtn" type="button">このコードで入る</button>
+        </div>
+      </div>
+      <div class="room-status hidden" id="onlineStatus" aria-live="polite"></div>
+      <div class="online-btns">
+        <button class="ghost-btn" id="onlineBackBtn" type="button">タイトルへ戻る</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 設定 ===== -->
+  <section id="screen-setup" class="hidden">
+    <div class="card">
+      <h2 id="setupHeading">だれと、どう戦う？</h2>
+      <p class="lead" id="setupLead">準備フェーズは全部で12問。1年生の問題から始まって、2問ごとに学年が上がり、最後は6年生の問題だよ。<br>早く正解するほど強くなって、自動バトルでCPUと対戦！ 技ゲージがたまると6年生の問題で「技チャレンジ」3問。</p>
+
+      <div class="setup-steps" id="setupSteps" aria-label="対戦設定の手順"></div>
+      <div class="versus">
+        <div class="fighter-mini">
+          <div class="who">あなた</div>
+          <div id="miniPlayerSvg"></div>
+          <div class="type-name" id="miniPlayerType">バランスタイプ</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="fighter-mini">
+          <div class="who" id="miniCpuWho">CPU</div>
+          <div id="miniCpuSvg"></div>
+          <div class="type-name" id="miniCpuType">？？？</div>
+        </div>
+      </div>
+
+      <div id="strengthSection">
+        <div class="sec-title"><span class="sec-num">1</span>CPUの強さをえらぶ</div>
+        <div class="grid strengths" id="strengthGrid" role="group" aria-label="CPUの強さ"></div>
+      </div>
+
+      <div id="typeSection">
+      <div class="sec-title"><span class="sec-num" id="typeSecNum">2</span>あなたのタイプをえらぶ</div>
+      <div class="type-gauge-panel" id="typeGaugePanel" aria-live="polite">
+        <div class="tg-head">
+          <div class="tg-char" id="tgChar" aria-hidden="true"></div>
+          <span class="tg-emblem" id="tgEmblem">均</span>
+          <div>
+            <div class="tg-name" id="tgName">バランスタイプ</div>
+            <div class="tg-desc" id="tgDesc"></div>
+          </div>
+        </div>
+        <div class="tg-rows">
+          <div class="tg-row"><span>HP</span><div class="tg-bar"><div class="tg-fill" id="tgFill-hp" style="background:#2e7d32"></div></div><span class="tg-tendency" id="tgText-hp"></span></div>
+          <div class="tg-row"><span>攻撃</span><div class="tg-bar"><div class="tg-fill" id="tgFill-atk" style="background:#d93a2b"></div></div><span class="tg-tendency" id="tgText-atk"></span></div>
+          <div class="tg-row"><span>防御</span><div class="tg-bar"><div class="tg-fill" id="tgFill-def" style="background:#2456a6"></div></div><span class="tg-tendency" id="tgText-def"></span></div>
+          <div class="tg-row"><span>すばやさ</span><div class="tg-bar"><div class="tg-fill" id="tgFill-spd" style="background:#e09a00"></div></div><span class="tg-tendency" id="tgText-spd"></span></div>
+        </div>
+        <div class="tg-skill" id="tgSkill"></div>
+      </div>
+      <div class="grid types" id="typeGrid" role="group" aria-label="タイプ"></div>
+      </div>
+
+      <div class="summary-bar" id="summaryBar">
+        <div class="summary-text" id="summaryText"></div>
+        <button class="big-btn" id="startPrepBtn" type="button">準備フェーズへすすむ</button>
+      </div>
+      <div class="next-row" style="justify-content:flex-start">
+        <button class="ghost-btn" id="setupTitleBtn" type="button">タイトルへ戻る</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 準備フェーズ ===== -->
+  <section id="screen-prep" class="hidden">
+    <div class="stat-panels">
+      <div class="stat-panel" id="prepPlayerPanel"></div>
+      <div class="stat-panel" id="prepCpuPanel"></div>
+    </div>
+    <div class="card" id="prepQuizCard">
+      <div class="q-head">
+        <div class="q-count" id="prepCount">1年生・1問目 / 12問</div>
+        <div class="timer-wrap">
+          <div class="timer-bar"><div class="timer-fill" id="prepTimerFill" style="width:100%"></div></div>
+          <div class="timer-num" id="prepTimerNum">20.0秒</div>
+        </div>
+      </div>
+      <p class="lead" id="prepLead" style="margin-bottom:0">CPUも同じ問題に答えているよ。早く正解するほど、たくさん強くなる！</p>
+      <div class="opp-progress hidden" id="oppProgress" aria-live="polite"></div>
+      <div class="question" id="prepQuestion"></div>
+      <div class="q-sub" id="prepQSub"></div>
+      <div class="choices" id="prepChoices"></div>
+      <div class="feedback hidden" id="prepFeedback" aria-live="polite"></div>
+      <div class="next-row hidden" id="prepNextRow">
+        <button class="big-btn blue" id="prepNextBtn" type="button">つぎの問題へ</button>
+      </div>
+    </div>
+    <div class="card hidden" id="prepSummaryCard">
+      <h2>準備かんりょう！</h2>
+      <p class="lead" id="prepSummaryText"></p>
+      <div class="next-row" style="justify-content:center">
+        <button class="big-btn" id="startBattleBtn" type="button">バトル開始！</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== バトル ===== -->
+  <section id="screen-battle" class="hidden">
+    <div class="arena" id="arena">
+      <div class="arena-grid">
+        <div class="combatant" id="combatPlayer">
+          <div class="who" id="battlePlayerWho">あなた</div>
+          <div class="sprite" id="battlePlayerSprite"></div>
+          <div class="hp-wrap">
+            <div class="hp-line"><span>HP</span><span id="playerHpText"></span></div>
+            <div class="hp-bar"><div class="hp-fill" id="playerHpFill"></div></div>
+            <div class="gauge-line"><span>攻撃</span><div class="gauge"><div class="fill atk-fill" id="playerAtkGauge"></div></div></div>
+            <div class="gauge-line"><span>技</span><div class="gauge"><div class="fill skill-fill" id="playerSkillGauge"></div></div></div>
+          </div>
+        </div>
+        <div class="arena-vs">VS</div>
+        <div class="combatant enemy" id="combatCpu">
+          <div class="who" id="battleCpuWho">CPU</div>
+          <div class="sprite" id="battleCpuSprite"></div>
+          <div class="hp-wrap">
+            <div class="hp-line"><span>HP</span><span id="cpuHpText"></span></div>
+            <div class="hp-bar"><div class="hp-fill" id="cpuHpFill"></div></div>
+            <div class="gauge-line"><span>攻撃</span><div class="gauge"><div class="fill atk-fill" id="cpuAtkGauge"></div></div></div>
+            <div class="gauge-line"><span>技</span><div class="gauge"><div class="fill skill-fill" id="cpuSkillGauge"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card challenge hidden" id="challengeCard">
+      <div class="skill-title" id="challengeTitle"></div>
+      <div class="pips" id="challengePips"></div>
+      <div class="q-head" id="challengeTimerRow">
+        <div class="q-count" id="challengeCount"></div>
+        <div class="timer-wrap">
+          <div class="timer-bar"><div class="timer-fill" id="challengeTimerFill" style="width:100%"></div></div>
+          <div class="timer-num" id="challengeTimerNum">15.0秒</div>
+        </div>
+      </div>
+      <div id="challengeBody">
+        <div class="question" id="challengeQuestion"></div>
+        <div class="q-sub" id="challengeQSub"></div>
+        <div class="choices" id="challengeChoices"></div>
+      </div>
+      <div class="result-box hidden" id="challengeResult" aria-live="polite"></div>
+      <div class="next-row hidden" id="challengeNextRow" style="justify-content:center">
+        <button class="big-btn blue" id="challengeNextBtn" type="button">バトル再開</button>
+      </div>
+    </div>
+
+    <div class="battle-under">
+      <div class="log-card">
+        <h3>バトルログ</h3>
+        <ul class="log" id="battleLog" aria-live="polite"></ul>
+      </div>
+      <div class="controls">
+        <button class="ghost-btn" id="pauseBtn" type="button">一時停止</button>
+        <button class="ghost-btn" id="speedBtn" type="button">速さ：×1</button>
+        <button class="ghost-btn" id="quitBtn" type="button">設定へ戻る</button>
+      </div>
+    </div>
+    <div class="stat-panels" style="margin-top:12px">
+      <div class="stat-panel" id="battlePlayerPanel"></div>
+      <div class="stat-panel" id="battleCpuPanel"></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-back hidden" id="resultModal">
+  <div class="modal" id="resultBox">
+    <h2 id="resultTitle">勝ち！</h2>
+    <div class="stats-line" id="resultStats"></div>
+    <div class="btns">
+      <button class="big-btn" id="rematchBtn" type="button">もう一度たたかう（準備から）</button>
+      <button class="ghost-btn" id="toSetupBtn" type="button">設定へ戻る</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back hidden" id="disconnectModal">
+  <div class="modal">
+    <h2 style="color:var(--red)">切断されました</h2>
+    <div class="stats-line" id="disconnectText">相手との接続が切れました。</div>
+    <div class="btns">
+      <button class="big-btn" id="disconnectTitleBtn" type="button">タイトルへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+/* ============ 基本データ ============ */
+var TYPES = {
+  attack:  {name:"アタックタイプ",   short:"攻", color:"#d93a2b",
+    desc:"攻撃がよく伸びる。早く倒すのが得意！",
+    base:{hp:120, atk:19, def:10, spd:12},
+    w:{hp:.20, atk:.38, def:.17, spd:.25},
+    skill:"パワーブレイク", skillDesc:"技：大ダメージの一撃"},
+  defense: {name:"ディフェンスタイプ", short:"防", color:"#2e7d32",
+    desc:"HPと防御がよく伸びる。打たれ強い！",
+    base:{hp:128, atk:18, def:11, spd:12},
+    w:{hp:.34, atk:.18, def:.32, spd:.16},
+    skill:"ガードヒール", skillDesc:"技：防御アップ＋回復"},
+  speed:   {name:"スピードタイプ",   short:"速", color:"#e09a00",
+    desc:"すばやさがよく伸び、攻撃もそこそこ伸びる。",
+    base:{hp:121, atk:19, def:10, spd:13},
+    w:{hp:.19, atk:.27, def:.17, spd:.37},
+    skill:"ラッシュアタック", skillDesc:"技：3回連続攻撃"},
+  balance: {name:"バランスタイプ",   short:"均", color:"#2456a6",
+    desc:"全体が均等に伸びる。弱点のない万能型。",
+    base:{hp:124, atk:19, def:11, spd:11},
+    w:{hp:.25, atk:.25, def:.25, spd:.25},
+    skill:"バランスストライク", skillDesc:"技：攻撃＋回復"}
+};
+var TYPE_KEYS = ["attack","defense","speed","balance"];
+var STRENGTHS = {
+  easy:  {name:"やさしい", stars:"★☆☆", acc:.55, remainMin:.05, remainMax:.45, skillTime:[11,14.5]},
+  normal:{name:"ふつう",   stars:"★★☆", acc:.75, remainMin:.30, remainMax:.75, skillTime:[7,11]},
+  hard:  {name:"つよい",   stars:"★★★", acc:.92, remainMin:.55, remainMax:.95, skillTime:[3.5,7]}
+};
+var GRADE_NOTES = {
+  1:"20までのたし算・ひき算", 2:"100までの計算と九九",
+  3:"大きな数・わり算・小数入門", 4:"小数・分数・面積",
+  5:"小数・分数・割合・平均", 6:"分数・比・速さ・円"
+};
+var STAT_META = [
+  {key:"hp",  label:"HP",       color:"#2e7d32", max:200},
+  {key:"atk", label:"攻撃",     color:"#d93a2b", max:70},
+  {key:"def", label:"防御",     color:"#2456a6", max:45},
+  {key:"spd", label:"すばやさ", color:"#e09a00", max:45}
+];
+
+var state = {
+  strength:"normal", playerType:"balance", cpuType:"attack",
+  sound:true, phase:"setup", mode:"cpu", setupStep:1,
+  player:null, cpu:null,
+  prepIndex:0, prepQuestion:null, prepDeadline:0, prepTimer:null, prepAnswered:false,
+  prepCorrect:0, recentQ:[],
+  battleTimer:null, lastTick:0, paused:false, speed:1, battleOver:false,
+  challenge:null, skillCorrectTotal:0, skillQuestionTotal:0, battleSeconds:0
+};
+
+var online = {
+  peer:null, conn:null, isHost:false, code:"", connected:false, intentionalLeave:false,
+  myReady:false, oppReady:false, oppType:null, questions:null,
+  oppAnswered:0, oppCorrect:0, oppLastGains:null, oppStats:null,
+  myPrepDone:false, oppPrepDone:false, battleStarted:false,
+  rematchMine:false, rematchOpp:false, events:[], joinTimer:null, createTries:0
+};
+function isOnline(){ return state.mode === "online"; }
+function oppLabel(){ return isOnline() ? "相手" : "CPU"; }
+
+function $(id){ return document.getElementById(id); }
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function fmt(n){
+  if(Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+  return String(Math.round(n*1000)/1000);
+}
+function esc(t){
+  return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function clampNum(v, min, max, fallback){
+  var n = Number(v);
+  if(!isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+function gcd(a,b){ while(b){ var t=a%b; a=b; b=t; } return a; }
+
+/* ============ 音 ============ */
+var audioCtx = null;
+function beep(freq, dur, type, delay){
+  if(!state.sound) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.14, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+function sndCorrect(){ beep(880,.12,"sine",0); beep(1320,.18,"sine",.1); }
+function sndWrong(){ beep(220,.25,"square",0); }
+function sndHit(){ beep(160,.12,"triangle",0); }
+function sndSkill(){ beep(660,.12,"sine",0); beep(880,.12,"sine",.1); beep(1180,.22,"sine",.2); }
+
+/* ============ キャラクターSVG ============ */
+function fighterSVG(typeKey){
+  var ink = "#2b2118";
+  var head = '<svg viewBox="0 0 160 140" role="img" aria-label="'+TYPES[typeKey].name+'">';
+  if(typeKey === "attack"){
+    /* ライオン × 砲台ロボット：装甲のたてがみ、大砲の右腕 */
+    return head
+    + '<polygon points="80,4 92,18 108,10 112,27 128,24 126,41 141,46 133,59 145,69 132,78 140,92 124,94 126,110 110,105 104,120 91,109 80,121 69,109 56,120 50,105 34,110 36,94 20,92 28,78 15,69 27,59 19,46 34,41 32,24 48,27 52,10 68,18" fill="#d93a2b" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<circle cx="80" cy="62" r="38" fill="#f6c453" stroke="'+ink+'" stroke-width="4"/>'
+    + '<circle cx="50" cy="34" r="9" fill="#f6c453" stroke="'+ink+'" stroke-width="3.5"/><circle cx="110" cy="34" r="9" fill="#f6c453" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<path d="M52 52 L70 58 M108 52 L90 58" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>'
+    + '<circle cx="63" cy="64" r="4.5" fill="'+ink+'"/><circle cx="97" cy="64" r="4.5" fill="'+ink+'"/>'
+    + '<ellipse cx="80" cy="80" rx="17" ry="12" fill="#fff3d6" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<polygon points="72,73 88,73 80,82" fill="'+ink+'"/>'
+    + '<path d="M80 82 L80 87 M80 87 Q72 92 66 87 M80 87 Q88 92 94 87" fill="none" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>'
+    + '<rect x="56" y="102" width="48" height="26" rx="4" fill="#8c2b1f" stroke="'+ink+'" stroke-width="4"/>'
+    + '<circle cx="80" cy="115" r="8" fill="#f2b705" stroke="'+ink+'" stroke-width="3"/>'
+    + '<rect x="104" y="96" width="34" height="20" rx="4" fill="#5b4a3a" stroke="'+ink+'" stroke-width="4"/>'
+    + '<rect x="132" y="92" width="16" height="28" rx="3" fill="#2b2118" stroke="'+ink+'" stroke-width="3"/>'
+    + '<circle cx="140" cy="106" r="6" fill="#f6c453"/>'
+    + '<path d="M56 106 L34 120" stroke="'+ink+'" stroke-width="9" stroke-linecap="round"/>'
+    + '<path d="M28 116 L20 108 M32 122 L22 120 M36 126 L30 134" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>'
+    + '<rect x="48" y="128" width="26" height="9" rx="3" fill="#5b4a3a" stroke="'+ink+'" stroke-width="3"/>'
+    + '<rect x="88" y="128" width="26" height="9" rx="3" fill="#5b4a3a" stroke="'+ink+'" stroke-width="3"/>'
+    + '</svg>';
+  }
+  if(typeKey === "defense"){
+    /* カメ × 城塞ロボット：要塞ドームの甲羅、盾の両腕 */
+    return head
+    + '<path d="M22 108 A58 62 0 0 1 138 108 Z" fill="#2e7d32" stroke="'+ink+'" stroke-width="4"/>'
+    + '<path d="M22 108 A58 62 0 0 1 138 108" fill="none" stroke="#1e4d1e" stroke-width="3"/>'
+    + '<rect x="34" y="34" width="14" height="16" fill="#7fb069" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<rect x="58" y="24" width="14" height="16" fill="#7fb069" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<rect x="88" y="24" width="14" height="16" fill="#7fb069" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<rect x="112" y="34" width="14" height="16" fill="#7fb069" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<line x1="80" y1="24" x2="80" y2="6" stroke="'+ink+'" stroke-width="4"/>'
+    + '<polygon points="80,6 100,11 80,17" fill="#f2b705" stroke="'+ink+'" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M40 78 H120 M52 56 H108 M58 108 V78 M80 108 V52 M102 108 V78" stroke="#1e4d1e" stroke-width="3" fill="none"/>'
+    + '<rect x="68" y="60" width="24" height="30" rx="4" fill="#fff3d6" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<circle cx="80" cy="70" r="11" fill="#a8d08d" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<circle cx="76" cy="68" r="2.6" fill="'+ink+'"/><circle cx="84" cy="68" r="2.6" fill="'+ink+'"/>'
+    + '<path d="M75 76 Q80 79 85 76" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>'
+    + '<polygon points="8,66 34,58 34,104 21,118 8,104" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<polygon points="152,66 126,58 126,104 139,118 152,104" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<text x="21" y="92" text-anchor="middle" font-size="17" font-weight="900" fill="#ffffff">防</text>'
+    + '<text x="139" y="92" text-anchor="middle" font-size="17" font-weight="900" fill="#ffffff">防</text>'
+    + '<rect x="38" y="108" width="84" height="14" rx="3" fill="#5b4a3a" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<rect x="44" y="122" width="24" height="12" rx="3" fill="#2e7d32" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<rect x="92" y="122" width="24" height="12" rx="3" fill="#2e7d32" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '</svg>';
+  }
+  if(typeKey === "speed"){
+    /* ハヤブサ × ジェット／レーシングロボット：翼、車輪の脚、ゴーグル */
+    return head
+    + '<polygon points="52,66 6,44 20,72 4,76 34,92 52,88" fill="#e09a00" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<polygon points="108,66 154,44 140,72 156,76 126,92 108,88" fill="#e09a00" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<path d="M56 62 Q80 44 104 62 L98 108 Q80 118 62 108 Z" fill="#f6c453" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+    + '<path d="M64 84 Q80 94 96 84 L93 104 Q80 111 67 104 Z" fill="#fff3d6" stroke="'+ink+'" stroke-width="3"/>'
+    + '<circle cx="80" cy="40" r="27" fill="#fdf3d3" stroke="'+ink+'" stroke-width="4"/>'
+    + '<path d="M53 36 Q80 12 107 36 L107 28 Q80 8 53 28 Z" fill="#5b4a3a" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<path d="M64 18 Q58 6 46 4 M80 14 Q80 2 72 -2 M96 18 Q102 6 114 4" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>'
+    + '<rect x="56" y="32" width="48" height="15" rx="7" fill="#2456a6" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<circle cx="69" cy="39" r="4" fill="#ffffff"/><circle cx="91" cy="39" r="4" fill="#ffffff"/>'
+    + '<polygon points="68,52 92,52 80,68" fill="#e09a00" stroke="'+ink+'" stroke-width="3.5" stroke-linejoin="round"/>'
+    + '<path d="M80 68 L80 73" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>'
+    + '<rect x="70" y="88" width="20" height="12" rx="3" fill="#d93a2b" stroke="'+ink+'" stroke-width="3"/>'
+    + '<path d="M66 110 L56 122 M94 110 L104 122" stroke="'+ink+'" stroke-width="7" stroke-linecap="round"/>'
+    + '<circle cx="50" cy="126" r="12" fill="#2b2118" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<circle cx="110" cy="126" r="12" fill="#2b2118" stroke="'+ink+'" stroke-width="3.5"/>'
+    + '<circle cx="50" cy="126" r="5" fill="#f2b705"/><circle cx="110" cy="126" r="5" fill="#f2b705"/>'
+    + '<polygon points="72,116 88,116 80,134" fill="#f2762e" stroke="'+ink+'" stroke-width="3" stroke-linejoin="round"/>'
+    + '</svg>';
+  }
+  /* フクロウ × 多機能ロボット：大きな目、計器のおなか、アンテナと道具の腕 */
+  return head
+  + '<line x1="118" y1="34" x2="134" y2="12" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>'
+  + '<path d="M124 8 A14 14 0 0 1 146 20 L134 14 Z" fill="#2456a6" stroke="'+ink+'" stroke-width="3.5" stroke-linejoin="round"/>'
+  + '<polygon points="44,34 36,10 58,24" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+  + '<polygon points="116,34 124,10 102,24" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+  + '<ellipse cx="80" cy="76" rx="46" ry="56" fill="#7aa5d2" stroke="'+ink+'" stroke-width="4"/>'
+  + '<ellipse cx="80" cy="96" rx="29" ry="32" fill="#fdf3d3" stroke="'+ink+'" stroke-width="3.5"/>'
+  + '<circle cx="63" cy="52" r="15" fill="#ffffff" stroke="'+ink+'" stroke-width="3.5"/>'
+  + '<circle cx="97" cy="52" r="15" fill="#ffffff" stroke="'+ink+'" stroke-width="3.5"/>'
+  + '<circle cx="63" cy="53" r="6.5" fill="'+ink+'"/><circle cx="97" cy="53" r="6.5" fill="'+ink+'"/>'
+  + '<circle cx="65.5" cy="50.5" r="2.2" fill="#ffffff"/><circle cx="99.5" cy="50.5" r="2.2" fill="#ffffff"/>'
+  + '<polygon points="72,66 88,66 80,76" fill="#e09a00" stroke="'+ink+'" stroke-width="3" stroke-linejoin="round"/>'
+  + '<circle cx="80" cy="92" r="11" fill="#ffffff" stroke="'+ink+'" stroke-width="3.5"/>'
+  + '<path d="M80 92 L87 85" stroke="#d93a2b" stroke-width="4" stroke-linecap="round"/>'
+  + '<circle cx="66" cy="112" r="5" fill="#d93a2b" stroke="'+ink+'" stroke-width="2.5"/>'
+  + '<circle cx="80" cy="114" r="5" fill="#f2b705" stroke="'+ink+'" stroke-width="2.5"/>'
+  + '<circle cx="94" cy="112" r="5" fill="#2e7d32" stroke="'+ink+'" stroke-width="2.5"/>'
+  + '<path d="M38 74 Q16 86 22 108 Q34 104 42 92" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+  + '<path d="M122 74 Q144 86 138 108 Q126 104 118 92" fill="#2456a6" stroke="'+ink+'" stroke-width="4" stroke-linejoin="round"/>'
+  + '<path d="M132 104 L146 118 M146 118 l6-2 M146 118 l2 6" stroke="'+ink+'" stroke-width="5" stroke-linecap="round" fill="none"/>'
+  + '<path d="M62 132 h14 M84 132 h14" stroke="#e09a00" stroke-width="6" stroke-linecap="round"/>'
+  + '</svg>';
+}
+function unknownSVG(){
+  var ink = "#2b2118";
+  return '<svg viewBox="0 0 160 140" role="img" aria-label="相手のタイプはまだ不明">'
+    + '<rect x="42" y="18" width="76" height="104" rx="6" fill="#e8d9a8" stroke="'+ink+'" stroke-width="4" stroke-dasharray="8 6"/>'
+    + '<text x="80" y="88" text-anchor="middle" font-size="52" font-weight="900" fill="#66543a">？</text>'
+    + '</svg>';
+}
+/* ============ 問題づくり ============ */
+function numChoices(ans, step, unit){
+  step = step || 1; unit = unit || "";
+  var cand = [ans+step, ans-step, ans+2*step, ans-2*step, ans+10*step, ans-10*step, ans+3*step, ans+5*step];
+  var seen = {}, out = [];
+  seen[fmt(ans)] = true;
+  cand = shuffle(cand);
+  for(var i=0;i<cand.length && out.length<3;i++){
+    var v = Math.round(cand[i]*1000)/1000;
+    if(v < 0) continue;
+    var s = fmt(v);
+    if(seen[s]) continue;
+    seen[s] = true; out.push(s+unit);
+  }
+  var extra = ans + 4*step;
+  while(out.length < 3){ var s2 = fmt(extra); if(!seen[s2]){ seen[s2]=true; out.push(s2+unit); } extra += step; }
+  return shuffle([fmt(ans)+unit].concat(out));
+}
+function fracStr(n,d){ var g=gcd(Math.abs(n),Math.abs(d)); if(d/g===1) return String(n/g); return (n/g)+"/"+(d/g); }
+function fracChoices(n,d){
+  var ans = fracStr(n,d), val = n/d;
+  var cand = [[n+1,d],[Math.max(1,n-1),d],[n,d+1],[n+2,d],[n,Math.max(2,d-1)],[n+1,d+1]];
+  var seen={}, out=[]; seen[ans]=true;
+  cand = shuffle(cand);
+  for(var i=0;i<cand.length && out.length<3;i++){
+    if(cand[i][0]<=0 || cand[i][0]===cand[i][1]) continue;
+    var s = fracStr(cand[i][0],cand[i][1]);
+    if(seen[s]) continue;
+    if(Math.abs(cand[i][0]/cand[i][1] - val) < 1e-9) continue;
+    seen[s]=true; out.push(s);
+  }
+  var k=3;
+  while(out.length<3){ var s2=fracStr(n+k,d); if(!seen[s2]){seen[s2]=true;out.push(s2);} k++; }
+  return shuffle([ans].concat(out));
+}
+function Q(text, ans, choices, sub){
+  return {text:text, answer:String(ans), choices:choices, sub:sub||""};
+}
+function compareQ(values, labels, biggest){
+  var idx = 0;
+  for(var i=1;i<values.length;i++){
+    if(biggest ? values[i]>values[idx] : values[i]<values[idx]) idx=i;
+  }
+  return Q("いちばん"+(biggest?"大きい":"小さい")+"のは どれ？", labels[idx], shuffle(labels), "大きさくらべ");
+}
+
+var GENERATORS = {
+  1: [
+    function(){ var a=randInt(2,15), b=randInt(1,20-a); return Q(a+" ＋ "+b+" ＝ ?", a+b, numChoices(a+b)); },
+    function(){ var a=randInt(5,20), b=randInt(1,a); return Q(a+" － "+b+" ＝ ?", a-b, numChoices(a-b)); },
+    function(){ var a=randInt(2,12), c=randInt(a+1,20); return Q(a+" ＋ □ ＝ "+c, c-a, numChoices(c-a), "□に入る数は？"); },
+    function(){ var s=shuffle([randInt(1,6),randInt(7,11),randInt(12,16),randInt(17,20)]); return compareQ(s, s.map(String), Math.random()<.5); },
+    function(){ var a=randInt(1,8), d=pick([1,2,3]); return Q(a+"、"+(a+d)+"、"+(a+2*d)+"、□", a+3*d, numChoices(a+3*d), "つぎの数は？"); }
+  ],
+  2: [
+    function(){ var a=randInt(15,89), b=randInt(11,99-a); return Q(a+" ＋ "+b+" ＝ ?", a+b, numChoices(a+b)); },
+    function(){ var a=randInt(35,99), b=randInt(11,a-5); return Q(a+" － "+b+" ＝ ?", a-b, numChoices(a-b)); },
+    function(){ var a=randInt(2,9), b=randInt(2,9); return Q(a+" × "+b+" ＝ ?", a*b, numChoices(a*b, a)); },
+    function(){ var a=randInt(3,9), b=randInt(3,9); return Q(a+" × □ ＝ "+(a*b), b, numChoices(b), "□に入る数は？"); },
+    function(){ var s=[randInt(101,300),randInt(301,550),randInt(551,800),randInt(801,999)]; s=shuffle(s); return compareQ(s, s.map(String), Math.random()<.5); },
+    function(){ return pick([
+      Q("1m ＝ □cm", 100, numChoices(100,10), "□に入る数は？"),
+      Q("1時間 ＝ □分", 60, numChoices(60,10), "□に入る数は？"),
+      Q("1L ＝ □dL", 10, numChoices(10,1), "□に入る数は？")
+    ]); }
+  ],
+  3: [
+    function(){ var a=randInt(120,780), b=randInt(110,999-a); return Q(a+" ＋ "+b+" ＝ ?", a+b, numChoices(a+b,10)); },
+    function(){ var a=randInt(300,999), b=randInt(110,a-50); return Q(a+" － "+b+" ＝ ?", a-b, numChoices(a-b,10)); },
+    function(){ var a=randInt(13,89), b=randInt(3,9); return Q(a+" × "+b+" ＝ ?", a*b, numChoices(a*b,b)); },
+    function(){ var b=randInt(3,9), c=randInt(6,48); return Q((b*c)+" ÷ "+b+" ＝ ?", c, numChoices(c)); },
+    function(){ var a=randInt(1,28)/10, b=randInt(1,25)/10; var s=Math.round((a+b)*10)/10; return Q(fmt(a)+" ＋ "+fmt(b)+" ＝ ?", fmt(s), numChoices(s,.1)); },
+    function(){ var d=pick([4,5,6,8]), a=randInt(1,d-2), b=randInt(1,d-a-1);
+      return Q(a+"/"+d+" ＋ "+b+"/"+d+" ＝ ?", fracStr(a+b,d), fracChoices(a+b,d)); },
+    function(){ var s=[randInt(1,9)/10, 1+randInt(0,9)/10, 2+randInt(0,9)/10, 3+randInt(0,9)/10]; s=shuffle(s);
+      return compareQ(s, s.map(fmt), Math.random()<.5); },
+    function(){ var a=randInt(2,9); return Q(a+"kg ＝ □g", a*1000, numChoices(a*1000,500), "□に入る数は？"); }
+  ],
+  4: [
+    function(){ var a=randInt(13,48), b=randInt(12,39); return Q(a+" × "+b+" ＝ ?", a*b, numChoices(a*b,10)); },
+    function(){ var b=randInt(3,9), c=randInt(13,96); return Q((b*c)+" ÷ "+b+" ＝ ?", c, numChoices(c)); },
+    function(){ var a=randInt(105,895)/100, b=randInt(105,895)/100; var s=Math.round((a+b)*100)/100;
+      return Q(fmt(a)+" ＋ "+fmt(b)+" ＝ ?", fmt(s), numChoices(s,.1)); },
+    function(){ var a=randInt(12,95)/10, b=randInt(3,9); var s=Math.round(a*b*10)/10;
+      return Q(fmt(a)+" × "+b+" ＝ ?", fmt(s), numChoices(s,.5)); },
+    function(){ var d=pick([5,6,7,8,9]), a=randInt(3,d-1), b=randInt(1,a-1);
+      return Q(a+"/"+d+" － "+b+"/"+d+" ＝ ?", fracStr(a-b,d), fracChoices(a-b,d)); },
+    function(){ var a=randInt(3,15), b=randInt(3,12);
+      return Q("たて"+a+"cm・よこ"+b+"cmの長方形の面積は？", (a*b)+"cm²", numChoices(a*b, a, "cm²")); },
+    function(){ var d=pick([6,7,8,9]); var nums=shuffle([1,2,3,4,5].slice(0,4).map(function(x){return x;}));
+      var vals=nums.map(function(n){return n/d;}); var labs=nums.map(function(n){return n+"/"+d;});
+      return compareQ(vals, labs, Math.random()<.5); },
+    function(){ var a=randInt(1200,6800), b=randInt(1100,9900-a); return Q(a+" ＋ "+b+" ＝ ?", a+b, numChoices(a+b,100)); }
+  ],
+  5: [
+    function(){ var a=randInt(12,85)/10, b=randInt(12,65)/10; var s=Math.round(a*b*100)/100;
+      return Q(fmt(a)+" × "+fmt(b)+" ＝ ?", fmt(s), numChoices(s,.5)); },
+    function(){ var b=randInt(3,9), c=randInt(12,95)/10; var a=Math.round(b*c*10)/10;
+      return Q(fmt(a)+" ÷ "+b+" ＝ ?", fmt(c), numChoices(c,.5)); },
+    function(){ var pairs=[[1,2,1,3],[1,2,1,4],[2,3,1,6],[1,3,1,4],[3,4,1,8],[1,6,1,3]];
+      var p=pick(pairs); var n=p[0]*p[3]+p[2]*p[1], d=p[1]*p[3];
+      return Q(p[0]+"/"+p[1]+" ＋ "+p[2]+"/"+p[3]+" ＝ ?", fracStr(n,d), fracChoices(n,d)); },
+    function(){ var base=pick([200,300,400,500,800,1000]), pct=pick([10,20,25,30,40,50,60,75]);
+      var ans=base*pct/100; return Q(base+"円の"+pct+"%は 何円？", ans+"円", numChoices(ans, Math.max(10,ans/5), "円")); },
+    function(){ var a=randInt(10,60), b=randInt(10,60); if((a+b)%2) b++;
+      return Q(a+"と"+b+"の平均は？", (a+b)/2, numChoices((a+b)/2,2)); },
+    function(){ var a=randInt(2,6), b=randInt(2,6), c=randInt(2,5);
+      return Q("たて"+a+"cm・よこ"+b+"cm・高さ"+c+"cmの直方体の体積は？", (a*b*c)+"cm³", numChoices(a*b*c, a*b, "cm³")); },
+    function(){ var pairs=[[2,3],[3,4],[5,6],[4,5]]; var p=pick(pairs);
+      var vals=[p[0]/p[1], .5, .7, .9]; var labs=[p[0]+"/"+p[1], "0.5", "0.7", "0.9"];
+      var order=shuffle([0,1,2,3]);
+      return compareQ(order.map(function(i){return vals[i];}), order.map(function(i){return labs[i];}), Math.random()<.5); },
+    function(){ var a=randInt(3,9), b=randInt(3,9);
+      return Q("□ × "+a+" ＝ "+(a*b*3)+" のとき □は？", b*3, numChoices(b*3), "□に入る数は？"); }
+  ],
+  6: [
+    function(){ var pairs=[[2,3,3,4],[3,5,5,6],[4,7,7,8],[2,5,5,9],[3,4,8,9]];
+      var p=pick(pairs); var n=p[0]*p[2], d=p[1]*p[3];
+      return Q(p[0]+"/"+p[1]+" × "+p[2]+"/"+p[3]+" ＝ ?", fracStr(n,d), fracChoices(n,d)); },
+    function(){ var pairs=[[3,4,1,2],[2,3,2,9],[4,5,2,5],[5,6,5,12]];
+      var p=pick(pairs); var n=p[0]*p[3], d=p[1]*p[2];
+      return Q(p[0]+"/"+p[1]+" ÷ "+p[2]+"/"+p[3]+" ＝ ?", fracStr(n,d), fracChoices(n,d)); },
+    function(){ var a=randInt(2,6), b=randInt(2,9), k=randInt(2,6);
+      if(Math.random()<.5) return Q(a+" ： "+b+" ＝ "+(a*k)+" ： □", b*k, numChoices(b*k), "□に入る数は？");
+      return Q(a+" ： "+b+" ＝ □ ： "+(b*k), a*k, numChoices(a*k), "□に入る数は？"); },
+    function(){ var v=pick([40,50,60,80]), t=pick([1.5,2,2.5,3]);
+      return Q("時速"+v+"kmで"+fmt(t)+"時間進むと 何km？", fmt(v*t)+"km", numChoices(v*t,10,"km")); },
+    function(){ var d=pick([4,6,8,10,20]); var ans=Math.round(d*3.14*100)/100;
+      return Q("直径"+d+"cmの円の円周は？（円周率3.14）", fmt(ans)+"cm", numChoices(ans,2,"cm")); },
+    function(){ var x=randInt(3,25), a=randInt(4,30);
+      if(Math.random()<.5) return Q("x ＋ "+a+" ＝ "+(x+a)+" のとき xは？", x, numChoices(x), "xに入る数は？");
+      var k=randInt(3,9); return Q(k+"x ＝ "+(k*x)+" のとき xは？", x, numChoices(x), "xに入る数は？"); },
+    function(){ var base=pick([500,800,1000,1200,2000]), pct=pick([10,20,30,40]);
+      var ans=base*(100-pct)/100;
+      return Q(base+"円の"+pct+"%引きは 何円？", ans+"円", numChoices(ans, Math.max(20,ans/5), "円")); },
+    function(){ var vals=[5/6, .8, 7/9, .75]; var labs=["5/6","0.8","7/9","0.75"];
+      var order=shuffle([0,1,2,3]);
+      return compareQ(order.map(function(i){return vals[i];}), order.map(function(i){return labs[i];}), Math.random()<.5); }
+  ]
+};
+
+function makeQuestion(grade){
+  var gens = GENERATORS[grade];
+  for(var i=0;i<25;i++){
+    var q = pick(gens)();
+    if(state.recentQ.indexOf(q.text) === -1){
+      state.recentQ.push(q.text);
+      if(state.recentQ.length > 8) state.recentQ.shift();
+      return q;
+    }
+  }
+  return pick(gens)();
+}
+
+/* ============ 戦士 ============ */
+function newFighter(name, typeKey){
+  var b = TYPES[typeKey].base;
+  return {name:name, type:typeKey, maxHp:b.hp, hp:b.hp, atk:b.atk, def:b.def, spd:b.spd,
+          defBonus:0, atkGauge:0, skillGauge:30};
+}
+function applyPoints(fighter, points){
+  var w = TYPES[fighter.type].w;
+  /* 12問ぶんに分けるため1問あたりは5/12。端数は確率で切り上げ、
+     小さい伸びのステータスも平均ではタイプ配分どおり伸びる */
+  var scale = 5/12;
+  function sround(x){
+    var f = Math.floor(x);
+    return f + (Math.random() < x - f ? 1 : 0);
+  }
+  var gains = {
+    hp:  sround(points * w.hp  * 4    * scale),
+    atk: sround(points * w.atk * 0.95 * scale),
+    def: sround(points * w.def * 0.7  * scale),
+    spd: sround(points * w.spd * 0.7  * scale)
+  };
+  fighter.maxHp += gains.hp;
+  fighter.hp = fighter.maxHp;
+  fighter.atk += gains.atk;
+  fighter.def += gains.def;
+  fighter.spd += gains.spd;
+  return gains;
+}
+function gainsText(g){
+  var parts = [];
+  if(g.hp)  parts.push("HP+"+g.hp);
+  if(g.atk) parts.push("攻撃+"+g.atk);
+  if(g.def) parts.push("防御+"+g.def);
+  if(g.spd) parts.push("すばやさ+"+g.spd);
+  return parts.length ? parts.join("、") : "変化なし";
+}
+function statPanelHTML(fighter, gains){
+  var t = TYPES[fighter.type];
+  var rows = STAT_META.map(function(m){
+    var val = m.key==="hp" ? fighter.maxHp : fighter[m.key] + (m.key==="def" ? fighter.defBonus : 0);
+    var pct = Math.min(100, val / m.max * 100);
+    var gain = gains && gains[m.key] ? ' <span class="gain">+'+gains[m.key]+'</span>' : "";
+    return '<div class="stat-row"><span>'+m.label+'</span>'
+      + '<div class="bar"><div class="fill" style="width:'+pct+'%;background:'+m.color+'"></div></div>'
+      + '<span class="val">'+val+gain+'</span></div>';
+  }).join("");
+  return '<div class="head">'+fighterSVG(fighter.type)+'<span class="who">'+fighter.name+'</span>'
+    + '<span class="badge" style="background:'+t.color+'">'+t.name+'</span></div>'
+    + '<div class="stat-rows">'+rows+'</div>';
+}
+function renderPrepPanels(pGains, cGains){
+  $("prepPlayerPanel").innerHTML = statPanelHTML(state.player, pGains);
+  $("prepCpuPanel").innerHTML = statPanelHTML(state.cpu, cGains);
+}
+function renderBattlePanels(){
+  $("battlePlayerPanel").innerHTML = statPanelHTML(state.player, null);
+  $("battleCpuPanel").innerHTML = statPanelHTML(state.cpu, null);
+}
+
+/* ============ 画面切替 ============ */
+function showPhase(phase){
+  state.phase = phase;
+  $("screen-title").classList.toggle("hidden", phase!=="title");
+  $("screen-online").classList.toggle("hidden", phase!=="online");
+  $("screen-setup").classList.toggle("hidden", phase!=="setup");
+  $("topbar").classList.toggle("hidden", phase==="title" || phase==="online");
+  $("screen-prep").classList.toggle("hidden", phase!=="prep");
+  $("screen-battle").classList.toggle("hidden", phase!=="battle");
+  var order = ["setup","prep","battle"];
+  order.forEach(function(p){
+    var el = $("step-"+p);
+    el.className = "step" + (p===phase ? " on" : (order.indexOf(p) < order.indexOf(phase) ? " done" : ""));
+  });
+  window.scrollTo(0,0);
+}
+
+/* ============ 設定画面 ============ */
+function scrollToEl(id, block){
+  var el = $(id);
+  if(!el) return;
+  setTimeout(function(){
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: block || "start"});
+  }, 60);
+}
+function renderSteps(elId, labels, current){
+  $(elId).innerHTML = labels.map(function(label, i){
+    var cls = "setup-step" + (i+1 === current ? " on" : (i+1 < current ? " done" : ""));
+    return '<div class="'+cls+'">'+(i+1)+'．'+label+'</div>';
+  }).join("");
+}
+function resetRoomScreen(){
+  $("createPanel").classList.add("hidden");
+  $("joinPanel").classList.add("hidden");
+  $("roomCodeBox").classList.add("hidden");
+  $("onlineStatus").classList.add("hidden");
+  $("chooseCreateBtn").classList.remove("sel");
+  $("chooseJoinBtn").classList.remove("sel");
+  renderSteps("onlineSteps", ["部屋を作る／入る","部屋コード","タイプ選択","準備完了"], 1);
+}
+function buildSetup(){
+  $("strengthSection").classList.toggle("hidden", isOnline());
+  $("typeSection").classList.toggle("hidden", state.setupStep < 2);
+  $("summaryBar").classList.toggle("hidden", state.setupStep < 3);
+  if(isOnline()){
+    renderSteps("onlineSteps", ["部屋を作る／入る","部屋コード","タイプ選択","準備完了"], state.setupStep >= 3 ? 4 : 3);
+    renderSteps("setupSteps", ["部屋を作る／入る","部屋コード","タイプ選択","準備完了"], state.setupStep >= 3 ? 4 : 3);
+  } else {
+    renderSteps("setupSteps", ["CPUの強さ","タイプ選択","確認して開始"], state.setupStep);
+  }
+  $("typeSecNum").textContent = isOnline() ? "1" : "2";
+  $("setupHeading").textContent = isOnline() ? "タイプをえらんで準備完了！" : "だれと、どう戦う？";
+  $("setupLead").innerHTML = isOnline()
+    ? "相手とつながったよ。タイプを選んで「準備完了！」を押そう。両方が準備完了になると、同じ12問の準備フェーズが始まるよ。"
+    : "準備フェーズは全部で12問。1年生の問題から始まって、2問ごとに学年が上がり、最後は6年生の問題だよ。<br>早く正解するほど強くなって、自動バトルでCPUと対戦！ 技ゲージがたまると6年生の問題で「技チャレンジ」3問。";
+  var sg = $("strengthGrid");
+  sg.innerHTML = "";
+  Object.keys(STRENGTHS).forEach(function(k){
+    var s = STRENGTHS[k];
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pick" + (state.strength===k ? " sel" : "");
+    b.innerHTML = s.name+"<small>"+s.stars+"</small>";
+    b.setAttribute("aria-pressed", state.strength===k ? "true" : "false");
+    b.onclick = function(){
+      state.strength = k; beep(700,.07);
+      if(state.setupStep < 2) state.setupStep = 2;
+      buildSetup();
+      scrollToEl("typeSection","start");
+    };
+    sg.appendChild(b);
+  });
+  /* 大きなステータスゲージ：選択中タイプの伸び方を表示 */
+  var selType = TYPES[state.playerType];
+  $("typeGaugePanel").style.borderColor = selType.color;
+  $("tgChar").innerHTML = fighterSVG(state.playerType);
+  $("tgEmblem").textContent = selType.short;
+  $("tgEmblem").style.background = selType.color;
+  $("tgName").textContent = selType.name;
+  $("tgName").style.color = selType.color;
+  $("tgDesc").textContent = selType.desc;
+  $("tgSkill").textContent = "技「" + selType.skill + "」　" + selType.skillDesc;
+  STAT_META.forEach(function(m){
+    var w = selType.w[m.key];
+    $("tgFill-" + m.key).style.width = Math.round(w / 0.40 * 100) + "%";
+    $("tgText-" + m.key).textContent =
+      w >= 0.36 ? "とても伸びる" :
+      w >= 0.30 ? "よく伸びる" :
+      w >= 0.24 ? "まあまあ伸びる" :
+      w >= 0.19 ? "ふつうに伸びる" :
+      w >= 0.16 ? "少し伸びる" : "あまり伸びない";
+  });
+  var tg = $("typeGrid");
+  tg.innerHTML = "";
+  TYPE_KEYS.forEach(function(k){
+    var t = TYPES[k];
+    var selected = state.playerType === k;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pick type-btn" + (selected ? " sel" : "");
+    b.setAttribute("aria-pressed", selected ? "true" : "false");
+    b.setAttribute("aria-label", t.name + (selected ? "（選択中）" : ""));
+    b.style.borderColor = t.color;
+    if(selected) b.style.background = t.color;
+    b.innerHTML = '<span class="emblem" style="background:'
+      + (selected ? "#fffdf4;color:#2b2118" : t.color) + '">' + t.short + '</span>'
+      + '<span class="tname">' + t.name.replace("タイプ","") + '</span>'
+      + '<span class="sel-mark">✓ 選択中</span>';
+    b.onclick = function(){
+      if(isOnline() && online.myReady && state.playerType !== k){
+        online.myReady = false; sendOnline({t:"unready"});
+      }
+      state.playerType = k; beep(700,.07);
+      state.setupStep = 3;
+      buildSetup();
+      setTimeout(function(){ scrollToEl("summaryBar","nearest"); }, 550);
+    };
+    tg.appendChild(b);
+  });
+  $("miniPlayerSvg").innerHTML = fighterSVG(state.playerType);
+  $("miniPlayerType").textContent = TYPES[state.playerType].name;
+  $("miniPlayerType").style.color = TYPES[state.playerType].color;
+  if(isOnline()){
+    $("miniCpuWho").textContent = "相手";
+    $("miniCpuSvg").innerHTML = unknownSVG();
+    $("miniCpuType").textContent = online.oppReady ? "準備完了！" : "タイプ選択中…";
+    $("miniCpuType").style.color = online.oppReady ? "var(--green)" : "var(--muted)";
+    $("summaryText").innerHTML =
+      "部屋コード <span>"+online.code+"</span> ／ あなた：<span>"
+      + TYPES[state.playerType].name.replace("タイプ","")+"</span>"
+      + (online.myReady ? "（準備完了）" : "")
+      + " ／ 相手：" + (online.oppReady ? "<span>準備完了</span>" : "選択中…");
+    $("startPrepBtn").textContent = online.myReady ? "準備完了を取り消す" : "準備完了！";
+  } else {
+    $("miniCpuWho").textContent = "CPU";
+    $("miniCpuSvg").innerHTML = fighterSVG(state.cpuType);
+    $("miniCpuType").textContent = TYPES[state.cpuType].name;
+    $("miniCpuType").style.color = TYPES[state.cpuType].color;
+    $("summaryText").innerHTML =
+      "準備<span>12問</span>（1年生→6年生）／ CPU<span>"+STRENGTHS[state.strength].name+"</span>（"
+      + TYPES[state.cpuType].name.replace("タイプ","")+"）／ あなた：<span>"
+      + TYPES[state.playerType].name.replace("タイプ","")+"</span>";
+    $("startPrepBtn").textContent = "準備フェーズへすすむ";
+  }
+}
+
+/* ============ 準備フェーズ ============ */
+var PREP_TOTAL = 12;
+function prepGrade(){ return Math.floor(state.prepIndex/2) + 1; }
+function prepTimeLimit(){
+  var g = prepGrade();
+  return g===1 ? 20 : (g===2 ? 18 : (g<=4 ? 15 : 18));
+}
+
+function startPrep(){
+  initPrep("CPU", state.cpuType, null);
+}
+function initPrep(oppName, oppType, questions){
+  stopBattle();
+  state.player = newFighter("あなた", state.playerType);
+  state.cpu = newFighter(oppName, oppType);
+  state.cpuType = oppType;
+  online.questions = questions;
+  online.oppAnswered = 0; online.oppCorrect = 0; online.oppLastGains = null;
+  online.oppStats = null; online.myPrepDone = false; online.oppPrepDone = false;
+  online.battleStarted = false;
+  state.prepIndex = 0;
+  state.prepCorrect = 0;
+  state.skillCorrectTotal = 0;
+  state.skillQuestionTotal = 0;
+  state.recentQ = [];
+  $("prepQuizCard").classList.remove("hidden");
+  $("prepSummaryCard").classList.add("hidden");
+  $("oppProgress").classList.toggle("hidden", !isOnline());
+  updateOppProgress();
+  showPhase("prep");
+  renderPrepPanels(null,null);
+  nextPrepQuestion();
+}
+
+function renderChoices(container, question, onPick){
+  container.innerHTML = "";
+  question.choices.forEach(function(c, i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "choice"; b.textContent = c;
+    b.setAttribute("aria-label", "選択肢"+(i+1)+"："+c);
+    b.onclick = function(){ onPick(c, b); };
+    container.appendChild(b);
+  });
+}
+function markChoices(container, question, picked){
+  var btns = container.querySelectorAll(".choice");
+  btns.forEach(function(b){
+    b.disabled = true;
+    if(b.textContent === question.answer) b.classList.add("correct");
+    else if(b.textContent === picked) b.classList.add("wrong");
+  });
+}
+
+function updateOppProgress(){
+  if(!isOnline()) return;
+  $("oppProgress").textContent = online.oppPrepDone
+    ? "相手：12問すべて回答済み（正解 "+online.oppCorrect+"問）。バトル開始を待っているよ。"
+    : "相手："+online.oppAnswered+" / 12問 回答済み（正解 "+online.oppCorrect+"問）";
+}
+function fighterSnapshot(f){
+  return {type:f.type, maxHp:f.maxHp, hp:f.hp, atk:f.atk, def:f.def, spd:f.spd, defBonus:f.defBonus};
+}
+function applySnapshot(f, snap){
+  if(!snap || typeof snap !== "object") return;
+  if(TYPE_KEYS.indexOf(snap.type) !== -1) f.type = snap.type;
+  f.maxHp = Math.round(clampNum(snap.maxHp, 1, 999, f.maxHp));
+  f.hp = Math.round(clampNum(snap.hp, -99, 999, f.hp));
+  f.atk = Math.round(clampNum(snap.atk, 0, 199, f.atk));
+  f.def = Math.round(clampNum(snap.def, 0, 199, f.def));
+  f.spd = Math.round(clampNum(snap.spd, 0, 199, f.spd));
+  f.defBonus = Math.round(clampNum(snap.defBonus, 0, 99, 0));
+}
+function sanitizeQuestions(qs){
+  if(!Array.isArray(qs) || qs.length !== PREP_TOTAL) return null;
+  var out = [];
+  for(var i=0;i<qs.length;i++){
+    var q = qs[i];
+    if(!q || typeof q !== "object" || !Array.isArray(q.choices) || q.choices.length !== 4) return null;
+    out.push({
+      text: String(q.text == null ? "" : q.text).slice(0, 120),
+      answer: String(q.answer == null ? "" : q.answer).slice(0, 40),
+      sub: String(q.sub == null ? "" : q.sub).slice(0, 80),
+      choices: q.choices.map(function(c){ return String(c).slice(0, 40); })
+    });
+  }
+  return out;
+}
+function sanitizeGains(g){
+  if(!g || typeof g !== "object") return null;
+  return {
+    hp: Math.round(clampNum(g.hp, 0, 99, 0)), atk: Math.round(clampNum(g.atk, 0, 99, 0)),
+    def: Math.round(clampNum(g.def, 0, 99, 0)), spd: Math.round(clampNum(g.spd, 0, 99, 0))
+  };
+}
+function nextPrepQuestion(){
+  state.prepAnswered = false;
+  var grade = prepGrade();
+  state.prepQuestion = isOnline() && online.questions
+    ? online.questions[state.prepIndex] : makeQuestion(grade);
+  var limit = prepTimeLimit();
+  $("prepCount").textContent = grade + "年生・" + (state.prepIndex+1) + "問目 / " + PREP_TOTAL + "問";
+  $("prepLead").textContent = grade + "年生の問題（" + GRADE_NOTES[grade] + "）。"
+    + (isOnline() ? "相手もまったく同じ問題に答えているよ。" : "CPUも同じ問題に答えているよ。")
+    + "早く正解するほど、たくさん強くなる！";
+  $("prepQuestion").textContent = state.prepQuestion.text;
+  $("prepQSub").textContent = state.prepQuestion.sub;
+  $("prepFeedback").classList.add("hidden");
+  $("prepNextRow").classList.add("hidden");
+  renderChoices($("prepChoices"), state.prepQuestion, function(c){ answerPrep(c); });
+  state.prepDeadline = Date.now() + limit*1000;
+  clearInterval(state.prepTimer);
+  updatePrepTimer();
+  state.prepTimer = setInterval(updatePrepTimer, 100);
+}
+function updatePrepTimer(){
+  var remain = Math.max(0, (state.prepDeadline - Date.now())/1000);
+  var limit = prepTimeLimit();
+  var fill = $("prepTimerFill");
+  fill.style.width = (remain/limit*100) + "%";
+  fill.classList.toggle("low", remain <= 4);
+  $("prepTimerNum").textContent = remain.toFixed(1) + "秒";
+  if(remain <= 0 && !state.prepAnswered) answerPrep(null);
+}
+function pointsFor(remainRatio){
+  /* 正解で5ポイント、速さボーナスは最大+3（残り時間80%以上で上限） */
+  return 5 + Math.round(3 * Math.min(1, Math.max(0, remainRatio) * 1.25));
+}
+function answerPrep(picked){
+  if(state.prepAnswered) return;
+  state.prepAnswered = true;
+  clearInterval(state.prepTimer);
+  var q = state.prepQuestion;
+  var remain = Math.max(0, (state.prepDeadline - Date.now())/1000);
+  var correct = picked !== null && picked === q.answer;
+  markChoices($("prepChoices"), q, picked);
+
+  var pPoints = correct ? pointsFor(remain / prepTimeLimit()) : 0;
+  if(correct){ state.prepCorrect++; sndCorrect(); } else sndWrong();
+  var pGains = applyPoints(state.player, pPoints);
+
+  if(isOnline()){
+    online.myLastGains = pGains;
+    sendOnline({t:"prepAnswer", index:state.prepIndex, correct:correct, points:pPoints,
+      gains:pGains, stats:fighterSnapshot(state.player)});
+    renderPrepPanels(pGains, online.oppLastGains);
+    var fb2 = $("prepFeedback");
+    fb2.classList.remove("hidden");
+    var title2 = picked === null
+      ? '<span class="ng">時間切れ…</span> 正解は「'+esc(q.answer)+'」'
+      : correct
+        ? '<span class="ok">正解！</span> 残り'+remain.toFixed(1)+'秒'
+        : '<span class="ng">ざんねん…</span> 正解は「'+esc(q.answer)+'」';
+    fb2.innerHTML = '<div class="fb-title">'+title2+'</div>'
+      + 'あなた：強化ポイント <b>'+pPoints+'</b>' + (pPoints ? '（'+gainsText(pGains)+'）' : '（強化なし）')
+      + '<br>相手は '+online.oppAnswered+' / 12問 回答済み'
+      + (state.prepIndex % 2 === 1 && state.prepIndex < PREP_TOTAL - 1
+          ? '<br><b>つぎは ' + (prepGrade()+1) + '年生の問題！</b>' : '');
+    $("prepNextBtn").textContent = state.prepIndex >= PREP_TOTAL - 1 ? "準備の結果を見る" : "つぎの問題へ";
+    $("prepNextRow").classList.remove("hidden");
+    $("prepNextBtn").focus();
+    return;
+  }
+
+  var s = STRENGTHS[state.strength];
+  var grade = prepGrade();
+  var cpuCorrect = Math.random() < s.acc * (1 - (grade-1)*0.05);
+  var cpuRemainRatio = (s.remainMin + Math.random()*(s.remainMax - s.remainMin)) * (1 - (grade-1)*0.04);
+  var cPoints = cpuCorrect ? pointsFor(cpuRemainRatio) : 0;
+  var cGains = applyPoints(state.cpu, cPoints);
+
+  renderPrepPanels(pGains, cGains);
+
+  var fb = $("prepFeedback");
+  fb.classList.remove("hidden");
+  var title = picked === null
+    ? '<span class="ng">時間切れ…</span> 正解は「'+q.answer+'」'
+    : correct
+      ? '<span class="ok">正解！</span> 残り'+remain.toFixed(1)+'秒'
+      : '<span class="ng">ざんねん…</span> 正解は「'+q.answer+'」';
+  fb.innerHTML = '<div class="fb-title">'+title+'</div>'
+    + 'あなた：強化ポイント <b>'+pPoints+'</b>' + (pPoints ? '（'+gainsText(pGains)+'）' : '（強化なし）') + '<br>'
+    + 'CPU：' + (cpuCorrect ? '正解' : '不正解') + '／強化ポイント <b>'+cPoints+'</b>'
+    + (cPoints ? '（'+gainsText(cGains)+'）' : '（強化なし）')
+    + (state.prepIndex % 2 === 1 && state.prepIndex < PREP_TOTAL - 1
+        ? '<br><b>つぎは ' + (grade+1) + '年生の問題！</b>' : '');
+  $("prepNextBtn").textContent = state.prepIndex >= PREP_TOTAL - 1 ? "準備の結果を見る" : "つぎの問題へ";
+  $("prepNextRow").classList.remove("hidden");
+  $("prepNextBtn").focus();
+}
+$("prepNextBtn").onclick = function(){
+  beep(700,.07);
+  if(state.prepIndex >= PREP_TOTAL - 1){
+    $("prepQuizCard").classList.add("hidden");
+    $("prepSummaryCard").classList.remove("hidden");
+    if(isOnline()){
+      online.myPrepDone = true;
+      sendOnline({t:"prepDone", stats:fighterSnapshot(state.player), correct:state.prepCorrect});
+      updatePrepSummaryOnline();
+      maybeStartOnlineBattle();
+    } else {
+      $("startBattleBtn").disabled = false;
+      $("startBattleBtn").textContent = "バトル開始！";
+      $("prepSummaryText").innerHTML =
+        "あなたは12問中 <b>"+state.prepCorrect+"問</b> 正解！<br>"
+        + "あなた（"+TYPES[state.playerType].name+"） HP"+state.player.maxHp+"・攻撃"+state.player.atk
+        + "・防御"+state.player.def+"・すばやさ"+state.player.spd+"<br>"
+        + "CPU（"+TYPES[state.cpuType].name+"） HP"+state.cpu.maxHp+"・攻撃"+state.cpu.atk
+        + "・防御"+state.cpu.def+"・すばやさ"+state.cpu.spd+"<br>"
+        + "バトルは自動で進むよ。技ゲージがたまったら3問チャレンジ！";
+    }
+    $("startBattleBtn").focus();
+  } else {
+    state.prepIndex++;
+    renderPrepPanels(null,null);
+    nextPrepQuestion();
+  }
+};
+
+/* ============ バトル ============ */
+function attackInterval(f){ return Math.max(1000, 2600 - f.spd*55); }
+function addLog(text){
+  var ul = $("battleLog");
+  var li = document.createElement("li");
+  li.textContent = text;
+  ul.insertBefore(li, ul.firstChild);
+  while(ul.children.length > 6) ul.removeChild(ul.lastChild);
+}
+function floatNum(side, text, color){
+  var arena = $("arena");
+  var el = document.createElement("div");
+  el.className = "float-num";
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = side === "player" ? "16%" : "68%";
+  el.style.top = "34%";
+  arena.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 1200);
+}
+function animateHit(attackerSide){
+  var atkEl = attackerSide==="player" ? $("combatPlayer") : $("combatCpu");
+  var defEl = attackerSide==="player" ? $("combatCpu") : $("combatPlayer");
+  atkEl.classList.remove("lunge-r","lunge-l"); void atkEl.offsetWidth;
+  atkEl.classList.add(attackerSide==="player" ? "lunge-r" : "lunge-l");
+  setTimeout(function(){
+    defEl.classList.remove("hit"); void defEl.offsetWidth; defEl.classList.add("hit");
+  }, 180);
+}
+function renderBattle(){
+  [["player",state.player],["cpu",state.cpu]].forEach(function(pair){
+    var side = pair[0], f = pair[1];
+    var pct = Math.max(0, f.hp / f.maxHp * 100);
+    var fill = $(side+"HpFill");
+    fill.style.width = pct + "%";
+    fill.className = "hp-fill" + (pct<=25 ? " low" : (pct<=55 ? " mid" : ""));
+    $(side+"HpText").textContent = Math.max(0,f.hp) + " / " + f.maxHp;
+    $(side+"AtkGauge").style.width = Math.min(100, f.atkGauge*100) + "%";
+    var sg = $(side+"SkillGauge");
+    sg.style.width = Math.min(100, f.skillGauge) + "%";
+    sg.classList.toggle("full", f.skillGauge >= 100);
+  });
+  renderBattlePanels();
+}
+function startBattle(){
+  state.player.hp = state.player.maxHp;
+  state.cpu.hp = state.cpu.maxHp;
+  state.player.defBonus = 0; state.cpu.defBonus = 0;
+  state.player.atkGauge = Math.random()*.3; state.cpu.atkGauge = Math.random()*.3;
+  state.player.skillGauge = 30; state.cpu.skillGauge = 30;
+  state.paused = false; state.speed = 1; state.battleOver = false;
+  state.challenge = null; state.battleSeconds = 0;
+  $("pauseBtn").textContent = "一時停止";
+  $("speedBtn").textContent = "速さ：×1";
+  $("challengeCard").classList.add("hidden");
+  $("combatPlayer").classList.remove("down");
+  $("combatCpu").classList.remove("down");
+  $("battlePlayerSprite").innerHTML = fighterSVG(state.playerType);
+  $("battleCpuSprite").innerHTML = fighterSVG(state.cpuType);
+  $("battlePlayerWho").textContent = "あなた（"+TYPES[state.playerType].name.replace("タイプ","")+"）";
+  $("battleCpuWho").textContent = oppLabel()+"（"+TYPES[state.cpuType].name.replace("タイプ","")+"）";
+  $("pauseBtn").classList.toggle("hidden", isOnline());
+  $("speedBtn").classList.toggle("hidden", isOnline());
+  $("quitBtn").textContent = isOnline() ? "タイトルへ戻る" : "設定へ戻る";
+  online.events = [];
+  $("battleLog").innerHTML = "";
+  showPhase("battle");
+  renderBattle();
+  addLog("バトル開始！ すばやいほうから攻撃するよ。");
+  stopBattleLoop();
+  state.lastTick = Date.now();
+  if(isOnline() && !online.isHost){
+    /* ゲスト側はホストの状態を受け取って表示する */
+    return;
+  }
+  state.battleTimer = setInterval(battleTick, 100);
+  if(isOnline()) sendBattleSnapshot();
+}
+function stopBattleLoop(){ if(state.battleTimer){ clearInterval(state.battleTimer); state.battleTimer = null; } }
+function stopBattle(){
+  stopBattleLoop();
+  clearInterval(state.prepTimer);
+  if(state.challenge && state.challenge.timer) clearInterval(state.challenge.timer);
+  state.challenge = null;
+}
+function battleTick(){
+  var now = Date.now();
+  var delta = Math.min(300, now - state.lastTick) * state.speed;
+  state.lastTick = now;
+  if(state.paused || state.challenge || state.battleOver) return;
+  state.battleSeconds += delta/1000;
+
+  var fighters = [
+    {side:"player", f:state.player, foe:state.cpu},
+    {side:"cpu", f:state.cpu, foe:state.player}
+  ];
+  for(var i=0;i<fighters.length;i++){
+    var it = fighters[i];
+    it.f.skillGauge = Math.min(100, it.f.skillGauge + delta/1000 * (8.5 + it.f.spd*0.22));
+    it.f.atkGauge += delta / attackInterval(it.f);
+  }
+  renderBattle();
+
+  /* 技を優先（両方たまっていたらプレイヤーから） */
+  if(state.player.skillGauge >= 100){ startPlayerSkill(); if(isOnline()) sendBattleSnapshot(); return; }
+  if(state.cpu.skillGauge >= 100){ startCpuSkill(); if(isOnline()) sendBattleSnapshot(); return; }
+
+  for(var j=0;j<fighters.length;j++){
+    var a = fighters[j];
+    if(a.f.atkGauge >= 1){
+      a.f.atkGauge = 0;
+      doAttack(a.side, a.f, a.foe);
+      if(state.battleOver) return;
+    }
+  }
+  renderBattle();
+  if(isOnline()) sendBattleSnapshot();
+}
+function calcDamage(atk, def, mult){
+  var base = atk * (0.88 + Math.random()*0.24) - def * 0.6;
+  return Math.max(3, Math.round(base * (mult||1)));
+}
+function doAttack(side, attacker, defender){
+  var crit = Math.random() < 0.1;
+  var dmg = calcDamage(attacker.atk, defender.def + defender.defBonus, crit ? 1.5 : 1);
+  defender.hp -= dmg;
+  animateHit(side);
+  sndHit();
+  floatNum(side==="player" ? "cpu" : "player", "-"+dmg, crit ? "#d93a2b" : "#2b2118");
+  addLog(attacker.name+"の攻撃！ "+defender.name+"に"+dmg+"ダメージ"+(crit?"（会心の一撃！）":""));
+  if(isOnline() && online.isHost){
+    online.events.push({kind:"attack", side:side, dmg:dmg, crit:crit,
+      log:attacker.name+"の攻撃！ "+defender.name+"に"+dmg+"ダメージ"+(crit?"（会心の一撃！）":"")});
+  }
+  renderBattle();
+  if(defender.hp <= 0) endBattle(side === "player");
+}
+
+/* ============ 技チャレンジ ============ */
+function skillMultiplier(correct, remainRatio){
+  var base = [0.7, 1.0, 1.35, 1.7][correct];
+  var bonus = correct === 3 ? Math.round(remainRatio * 0.3 * 100)/100 : 0;
+  return {mult: Math.round((base+bonus)*100)/100, bonus:bonus};
+}
+function showChallengeCard(){
+  $("challengeCard").classList.remove("hidden");
+  $("challengeResult").classList.add("hidden");
+  $("challengeNextRow").classList.add("hidden");
+  $("challengeBody").classList.remove("hidden");
+  $("challengeTimerRow").classList.remove("hidden");
+  setTimeout(function(){ $("challengeCard").scrollIntoView({behavior:"smooth", block:"nearest"}); }, 60);
+}
+function renderPips(results, current){
+  var html = "";
+  for(var i=0;i<3;i++){
+    var cls = "pip", mark = (i+1);
+    if(results[i] === true){ cls += " ok"; mark = "○"; }
+    else if(results[i] === false){ cls += " ng"; mark = "×"; }
+    else if(i === current){ cls += " now"; }
+    html += '<div class="'+cls+'">'+mark+'</div>';
+  }
+  $("challengePips").innerHTML = html;
+}
+function startPlayerSkill(){
+  state.player.skillGauge = 0;
+  sndSkill();
+  state.challenge = {
+    who:"player", index:0, correct:0, results:[],
+    deadline: Date.now() + 15000, timer:null, locked:false, finished:false
+  };
+  var t = TYPES[state.playerType];
+  $("challengeTitle").innerHTML = 'あなたの技「<span class="who-skill">'+t.skill+'</span>」チャレンジ！';
+  showChallengeCard();
+  addLog("あなたの技ゲージがたまった！ 6年生の問題3問に15秒で答えよう。");
+  if(isOnline() && !online.suppressSkillNotify) sendOnline({t:"skillStart", skill:t.skill});
+  online.suppressSkillNotify = false;
+  nextChallengeQuestion();
+  state.challenge.timer = setInterval(updateChallengeTimer, 100);
+  updateChallengeTimer();
+}
+function nextChallengeQuestion(){
+  var ch = state.challenge;
+  ch.question = makeQuestion(6);
+  ch.locked = false;
+  $("challengeCount").textContent = "6年生・" + (ch.index+1) + "問目 / 3問";
+  $("challengeQuestion").textContent = ch.question.text;
+  $("challengeQSub").textContent = ch.question.sub;
+  renderPips(ch.results, ch.index);
+  renderChoices($("challengeChoices"), ch.question, function(c){ answerChallenge(c); });
+}
+function updateChallengeTimer(){
+  var ch = state.challenge;
+  if(!ch || ch.who !== "player") return;
+  var remain = Math.max(0, (ch.deadline - Date.now())/1000);
+  var fill = $("challengeTimerFill");
+  fill.style.width = (remain/15*100) + "%";
+  fill.classList.toggle("low", remain <= 4);
+  $("challengeTimerNum").textContent = remain.toFixed(1) + "秒";
+  if(remain <= 0) finishPlayerSkill();
+}
+function answerChallenge(picked){
+  var ch = state.challenge;
+  if(!ch || ch.locked || ch.finished) return;
+  ch.locked = true;
+  var correct = picked === ch.question.answer;
+  if(correct){ ch.correct++; sndCorrect(); } else sndWrong();
+  ch.results[ch.index] = correct;
+  if(isOnline()) sendOnline({t:"skillProgress", results:ch.results.slice()});
+  markChoices($("challengeChoices"), ch.question, picked);
+  renderPips(ch.results, -1);
+  setTimeout(function(){
+    if(!state.challenge || state.challenge.finished) return;
+    if(Date.now() >= ch.deadline){ finishPlayerSkill(); return; }
+    ch.index++;
+    if(ch.index >= 3) finishPlayerSkill();
+    else nextChallengeQuestion();
+  }, 420);
+}
+function finishPlayerSkill(){
+  var ch = state.challenge;
+  if(!ch || ch.finished) return;
+  ch.finished = true;
+  clearInterval(ch.timer);
+  while(ch.results.length < 3) ch.results.push(false);
+  renderPips(ch.results, -1);
+  var remain = Math.max(0, (ch.deadline - Date.now())/1000);
+  var m = skillMultiplier(ch.correct, remain/15);
+  state.skillCorrectTotal += ch.correct;
+  state.skillQuestionTotal += 3;
+  if(isOnline() && !online.isHost){
+    /* ゲスト：結果をホストへ送り、効果の適用はホストが行う */
+    sendOnline({t:"skillResult", correct:ch.correct, remain:remain, mult:m.mult, bonus:m.bonus});
+    $("challengeBody").classList.add("hidden");
+    $("challengeTimerRow").classList.add("hidden");
+    var resG = $("challengeResult");
+    resG.classList.remove("hidden");
+    resG.innerHTML = "3問中 <b>"+ch.correct+"問</b> 正解（残り"+remain.toFixed(1)+"秒）<br>"
+      + '<span class="mult">技の倍率 ×'+m.mult.toFixed(2)+'</span>'
+      + "<br>技を発動中…";
+    return;
+  }
+  var effect = applySkill("player", state.player, state.cpu, m.mult);
+  if(isOnline()){
+    sendOnline({t:"skillApplied", correct:ch.correct, remain:remain, mult:m.mult, bonus:m.bonus, effect:effect});
+    sendBattleSnapshot();
+  }
+  $("challengeBody").classList.add("hidden");
+  $("challengeTimerRow").classList.add("hidden");
+  var res = $("challengeResult");
+  res.classList.remove("hidden");
+  res.innerHTML = "3問中 <b>"+ch.correct+"問</b> 正解（残り"+remain.toFixed(1)+"秒）<br>"
+    + '<span class="mult">技の倍率 ×'+m.mult.toFixed(2)+'</span>'
+    + (m.bonus ? "<br>全問正解＋速さボーナス +"+m.bonus.toFixed(2) : "")
+    + "<br>"+effect;
+  renderBattle();
+  if(state.cpu.hp <= 0){ state.challenge = null; endBattle(true); return; }
+  $("challengeNextRow").classList.remove("hidden");
+  $("challengeNextBtn").focus();
+}
+$("challengeNextBtn").onclick = function(){
+  beep(700,.07);
+  $("challengeCard").classList.add("hidden");
+  state.challenge = null;
+  state.lastTick = Date.now();
+};
+
+function startCpuSkill(){
+  state.cpu.skillGauge = 0;
+  sndSkill();
+  if(isOnline()){
+    /* ホスト側：ゲストが技チャレンジを解くのを待つ（開始通知はゲストへ送る） */
+    state.challenge = {who:"cpu", finished:false, timer:null, results:[]};
+    var tOn = TYPES[state.cpuType];
+    $("challengeTitle").innerHTML = '相手の技「<span class="who-skill">'+tOn.skill+'</span>」チャレンジ中！';
+    showChallengeCard();
+    $("challengeBody").classList.add("hidden");
+    $("challengeTimerRow").classList.add("hidden");
+    renderPips([], 0);
+    var resOn = $("challengeResult");
+    resOn.classList.remove("hidden");
+    resOn.innerHTML = "相手が6年生の問題3問に挑戦中…";
+    addLog("相手の技ゲージがたまった！ 相手が3問に挑戦中…");
+    sendOnline({t:"skillStart", skill:tOn.skill, forGuest:true});
+    return;
+  }
+  var s = STRENGTHS[state.strength];
+  var results = [];
+  for(var i=0;i<3;i++) results.push(Math.random() < s.acc * 0.75); /* 6年生の問題なので少し下がる */
+  var correct = results.filter(Boolean).length;
+  var used = s.skillTime[0] + Math.random()*(s.skillTime[1]-s.skillTime[0]);
+  if(correct < 3) used = Math.max(used, 12);
+  var remain = Math.max(0, 15 - used);
+  state.challenge = {who:"cpu", finished:false, timer:null};
+  var t = TYPES[state.cpuType];
+  $("challengeTitle").innerHTML = 'CPUの技「<span class="who-skill">'+t.skill+'</span>」チャレンジ！';
+  showChallengeCard();
+  $("challengeBody").classList.add("hidden");
+  $("challengeTimerRow").classList.add("hidden");
+  renderPips([], 0);
+  addLog("CPUの技ゲージがたまった！ CPUが3問に挑戦中…");
+  var shown = [];
+  var step = 0;
+  state.challenge.timer = setInterval(function(){
+    shown.push(results[step]);
+    renderPips(shown, step+1);
+    beep(results[step] ? 980 : 240, .12);
+    step++;
+    if(step >= 3){
+      clearInterval(state.challenge.timer);
+      var m = skillMultiplier(correct, remain/15);
+      var effect = applySkill("cpu", state.cpu, state.player, m.mult);
+      var res = $("challengeResult");
+      res.classList.remove("hidden");
+      res.innerHTML = "CPUは3問中 <b>"+correct+"問</b> 正解（"+used.toFixed(1)+"秒）<br>"
+        + '<span class="mult">技の倍率 ×'+m.mult.toFixed(2)+'</span>'
+        + (m.bonus ? "<br>全問正解＋速さボーナス +"+m.bonus.toFixed(2) : "")
+        + "<br>"+effect;
+      renderBattle();
+      if(state.player.hp <= 0){ state.challenge = null; endBattle(false); return; }
+      setTimeout(function(){
+        $("challengeCard").classList.add("hidden");
+        state.challenge = null;
+        state.lastTick = Date.now();
+      }, 2200);
+    }
+  }, 750);
+}
+
+function applySkill(side, user, foe, mult){
+  var t = TYPES[user.type];
+  var foeSide = side === "player" ? "cpu" : "player";
+  var text = "";
+  animateHit(side);
+  if(user.type === "attack"){
+    var dmg = Math.max(5, Math.round((user.atk*1.05 - (foe.def+foe.defBonus)*0.3) * mult));
+    foe.hp -= dmg;
+    floatNum(foeSide, "-"+dmg, "#d93a2b");
+    text = user.name+"の「"+t.skill+"」！ "+foe.name+"に"+dmg+"の大ダメージ！";
+  } else if(user.type === "defense"){
+    var heal = Math.round(user.maxHp * 0.13 * mult);
+    var before = user.hp;
+    user.hp = Math.min(user.maxHp, user.hp + heal);
+    var buff = Math.round(4 * mult);
+    user.defBonus += buff;
+    floatNum(side, "+"+(user.hp-before), "#2e7d32");
+    text = user.name+"の「"+t.skill+"」！ HPが"+(user.hp-before)+"回復し、防御が"+buff+"上がった！";
+  } else if(user.type === "speed"){
+    var total = 0, hits = [];
+    for(var i=0;i<3;i++){
+      var d = Math.max(2, Math.round((user.atk*0.45 - (foe.def+foe.defBonus)*0.15) * mult * 0.9
+        * (0.9 + Math.random()*0.2)));
+      hits.push(d); total += d;
+    }
+    foe.hp -= total;
+    floatNum(foeSide, "-"+total, "#b97a00");
+    text = user.name+"の「"+t.skill+"」！ "+hits.join("＋")+"＝合計"+total+"ダメージ！";
+  } else {
+    var dmg2 = Math.max(4, Math.round((user.atk*0.85 - (foe.def+foe.defBonus)*0.3) * mult));
+    foe.hp -= dmg2;
+    var heal2 = Math.round(user.maxHp * 0.09 * mult);
+    var before2 = user.hp;
+    user.hp = Math.min(user.maxHp, user.hp + heal2);
+    floatNum(foeSide, "-"+dmg2, "#2456a6");
+    floatNum(side, "+"+(user.hp-before2), "#2e7d32");
+    text = user.name+"の「"+t.skill+"」！ "+foe.name+"に"+dmg2+"ダメージ、HPが"+(user.hp-before2)+"回復！";
+  }
+  addLog(text);
+  if(isOnline() && online.isHost){
+    online.events.push({kind:"skill", side:side, log:text});
+  }
+  return text;
+}
+
+/* ============ 勝敗 ============ */
+function endBattle(playerWon){
+  if(state.battleOver) return;
+  state.battleOver = true;
+  stopBattleLoop();
+  if(state.challenge && state.challenge.timer) clearInterval(state.challenge.timer);
+  state.challenge = null;
+  $("challengeCard").classList.add("hidden");
+  renderBattle();
+  $(playerWon ? "combatCpu" : "combatPlayer").classList.add("down");
+  addLog(playerWon ? oppLabel()+"を倒した！ あなたの勝ち！" : "倒れてしまった… "+oppLabel()+"の勝ち。");
+  if(isOnline() && online.isHost){
+    sendBattleSnapshot();
+    sendOnline({t:"result", winner:playerWon ? "host" : "guest",
+      hostPrepCorrect:state.prepCorrect, guestPrepCorrect:online.oppCorrect,
+      battleSeconds:Math.round(state.battleSeconds)});
+  }
+  if(playerWon){ beep(784,.15,"sine",0); beep(988,.15,"sine",.15); beep(1319,.3,"sine",.3); }
+  else { beep(392,.25,"triangle",0); beep(311,.4,"triangle",.25); }
+  setTimeout(function(){
+    $("resultTitle").textContent = playerWon ? "勝ち！" : "負け…";
+    $("resultTitle").style.color = playerWon ? "var(--green)" : "var(--red)";
+    $("rematchBtn").textContent = isOnline() ? "同じ部屋でもう一度たたかう" : "もう一度たたかう（準備から）";
+    $("toSetupBtn").textContent = isOnline() ? "タイトルへ戻る" : "設定へ戻る";
+    $("resultStats").innerHTML = isOnline()
+      ? "相手（"+TYPES[state.cpuType].name+"）／部屋コード "+online.code+"<br>"
+        + "準備フェーズ：あなた 12問中 "+state.prepCorrect+"問 正解 ／ 相手 12問中 "+online.oppCorrect+"問 正解<br>"
+        + "技チャレンジ："+state.skillQuestionTotal+"問中 "+state.skillCorrectTotal+"問 正解<br>"
+        + "バトル時間：約"+Math.round(state.battleSeconds)+"秒"
+      : "CPU（"+STRENGTHS[state.strength].name+"・"+TYPES[state.cpuType].name+"）<br>"
+        + "準備フェーズ：12問中 "+state.prepCorrect+"問 正解<br>"
+        + "技チャレンジ："+state.skillQuestionTotal+"問中 "+state.skillCorrectTotal+"問 正解<br>"
+        + "バトル時間：約"+Math.round(state.battleSeconds)+"秒";
+    var box = $("resultBox");
+    box.querySelectorAll(".confetti").forEach(function(e){ e.remove(); });
+    if(playerWon){
+      var colors = ["#d93a2b","#f2b705","#2e7d32","#2456a6","#fffdf4"];
+      for(var i=0;i<36;i++){
+        var c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = Math.random()*100 + "%";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDelay = (Math.random()*0.7) + "s";
+        c.style.transform = "rotate(" + Math.random()*180 + "deg)";
+        box.appendChild(c);
+      }
+    }
+    $("resultModal").classList.remove("hidden");
+    $("rematchBtn").focus();
+  }, 900);
+}
+function backToSetup(rerollCpu){
+  stopBattle();
+  state.setupStep = 3;
+  $("resultModal").classList.add("hidden");
+  if(rerollCpu) state.cpuType = pick(TYPE_KEYS);
+  buildSetup();
+  showPhase("setup");
+}
+
+
+/* ============ オンライン（部屋コード方式・PeerJS） ============ */
+var ROOM_PREFIX = "sansu-battle-room-";
+function sendOnline(msg){
+  if(online.conn && online.conn.open){
+    try{ online.conn.send(msg); }catch(e){}
+  }
+}
+function setOnlineStatus(text){
+  var el = $("onlineStatus");
+  el.textContent = text;
+  el.classList.remove("hidden");
+}
+function genRoomCode(){
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = "";
+  for(var i=0;i<6;i++) code += chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+function cleanupPeer(){
+  if(online.joinTimer){ clearTimeout(online.joinTimer); online.joinTimer = null; }
+  if(online.conn){ try{ online.conn.close(); }catch(e){} online.conn = null; }
+  if(online.peer){ try{ online.peer.destroy(); }catch(e){} online.peer = null; }
+  online.connected = false;
+}
+function resetOnlineState(){
+  online.myReady = false; online.oppReady = false; online.oppType = null;
+  online.questions = null; online.oppAnswered = 0; online.oppCorrect = 0;
+  online.oppLastGains = null; online.oppStats = null;
+  online.myPrepDone = false; online.oppPrepDone = false; online.battleStarted = false;
+  online.rematchMine = false; online.rematchOpp = false; online.events = [];
+}
+function leaveOnlineToTitle(){
+  online.intentionalLeave = true;
+  sendOnline({t:"bye"});
+  cleanupPeer();
+  resetOnlineState();
+  state.mode = "cpu";
+  stopBattle();
+  $("resultModal").classList.add("hidden");
+  $("disconnectModal").classList.add("hidden");
+  showPhase("title");
+}
+function showDisconnect(text){
+  if(online.intentionalLeave) return;
+  online.connected = false;
+  stopBattle();
+  $("resultModal").classList.add("hidden");
+  $("disconnectText").textContent = text;
+  $("disconnectModal").classList.remove("hidden");
+}
+function enterOnlineSetup(){
+  state.mode = "online";
+  resetOnlineState();
+  state.setupStep = 2;
+  buildSetup();
+  showPhase("setup");
+}
+function setupConn(conn){
+  online.conn = conn;
+  conn.on("open", function(){
+    online.connected = true;
+    online.intentionalLeave = false;
+    if(online.joinTimer){ clearTimeout(online.joinTimer); online.joinTimer = null; }
+    sendOnline({t:"hello"});
+    beep(880,.12);
+    enterOnlineSetup();
+  });
+  conn.on("data", handleOnlineMessage);
+  conn.on("close", function(){
+    if(online.connected) showDisconnect("相手との接続が切れました。対戦はここで終了です。");
+  });
+  conn.on("error", function(){
+    if(online.connected) showDisconnect("通信エラーで相手との接続が切れました。");
+    else setOnlineStatus("接続できませんでした。部屋コードを確認して、もう一度試してね。");
+  });
+}
+function createRoom(){
+  if(typeof Peer === "undefined"){
+    setOnlineStatus("オンライン用のライブラリを読み込めませんでした。インターネット接続を確認して、ページを読み直してね。");
+    return;
+  }
+  cleanupPeer();
+  resetOnlineState();
+  online.isHost = true;
+  online.intentionalLeave = false;
+  online.code = genRoomCode();
+  setOnlineStatus("部屋を作っています…");
+  var peer = new Peer(ROOM_PREFIX + online.code);
+  online.peer = peer;
+  peer.on("open", function(){
+    $("roomCodeText").textContent = online.code;
+    $("roomCodeBox").classList.remove("hidden");
+    setOnlineStatus("部屋コードは「"+online.code+"」。相手がこのコードで入ってくるのを待っているよ。");
+    scrollToEl("roomCodeBox","nearest");
+  });
+  peer.on("connection", function(conn){
+    if(online.connected){ try{ conn.close(); }catch(e){} return; }
+    setupConn(conn);
+  });
+  peer.on("error", function(err){
+    if(err && err.type === "unavailable-id" && online.createTries < 5){
+      online.createTries++;
+      createRoom();
+      return;
+    }
+    if(online.connected) showDisconnect("通信エラーで相手との接続が切れました。");
+    else setOnlineStatus("部屋を作れませんでした。少し待って、もう一度試してね。");
+  });
+  peer.on("disconnected", function(){
+    if(online.connected) showDisconnect("相手との接続が切れました。対戦はここで終了です。");
+  });
+}
+function joinRoom(){
+  if(typeof Peer === "undefined"){
+    setOnlineStatus("オンライン用のライブラリを読み込めませんでした。インターネット接続を確認して、ページを読み直してね。");
+    return;
+  }
+  var code = $("joinCodeInput").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){
+    setOnlineStatus("部屋コードは英数字6文字だよ。相手から聞いたコードを入れてね。");
+    $("joinCodeInput").focus();
+    return;
+  }
+  cleanupPeer();
+  resetOnlineState();
+  online.isHost = false;
+  online.intentionalLeave = false;
+  online.code = code;
+  setOnlineStatus("部屋「"+code+"」に接続しています…");
+  var peer = new Peer();
+  online.peer = peer;
+  peer.on("open", function(){
+    var conn = peer.connect(ROOM_PREFIX + code, {reliable:true});
+    setupConn(conn);
+    online.joinTimer = setTimeout(function(){
+      if(!online.connected){
+        setOnlineStatus("部屋が見つかりませんでした。コードが合っているか、相手が部屋を作って待っているか確認してね。");
+        cleanupPeer();
+      }
+    }, 12000);
+  });
+  peer.on("error", function(err){
+    if(online.connected){ showDisconnect("通信エラーで相手との接続が切れました。"); return; }
+    if(err && err.type === "peer-unavailable"){
+      setOnlineStatus("部屋が見つかりませんでした。コードが合っているか、相手が部屋を作って待っているか確認してね。");
+    } else {
+      setOnlineStatus("接続できませんでした。少し待って、もう一度試してね。");
+    }
+    cleanupPeer();
+  });
+  peer.on("disconnected", function(){
+    if(online.connected) showDisconnect("相手との接続が切れました。対戦はここで終了です。");
+  });
+}
+function hostStartPrepOnline(){
+  if(!online.isHost || !online.myReady || !online.oppReady) return;
+  state.recentQ = [];
+  var questions = [];
+  for(var i=0;i<PREP_TOTAL;i++){
+    questions.push(makeQuestion(Math.floor(i/2)+1));
+  }
+  sendOnline({t:"startPrep", questions:questions, hostType:state.playerType, guestType:online.oppType});
+  initPrep("相手", online.oppType, questions);
+}
+function updatePrepSummaryOnline(){
+  var btn = $("startBattleBtn");
+  btn.disabled = true;
+  btn.textContent = online.oppPrepDone ? "バトル開始！" : "相手を待っています…";
+  $("prepSummaryText").innerHTML =
+    "あなたは12問中 <b>"+state.prepCorrect+"問</b> 正解！<br>"
+    + "あなた（"+TYPES[state.playerType].name+"） HP"+state.player.maxHp+"・攻撃"+state.player.atk
+    + "・防御"+state.player.def+"・すばやさ"+state.player.spd+"<br>"
+    + (online.oppPrepDone
+        ? "相手（"+TYPES[state.cpuType].name+"） HP"+state.cpu.maxHp+"・攻撃"+state.cpu.atk
+          + "・防御"+state.cpu.def+"・すばやさ"+state.cpu.spd+"<br>両方の準備が終わったよ。バトル開始！"
+        : "相手はまだ準備フェーズ中（"+online.oppAnswered+" / 12問 回答済み）。終わるまで待ってね。");
+}
+function maybeStartOnlineBattle(){
+  if(!online.isHost || online.battleStarted) return;
+  if(!online.myPrepDone || !online.oppPrepDone) return;
+  online.battleStarted = true;
+  sendOnline({t:"startBattle", hostStats:fighterSnapshot(state.player), guestStats:fighterSnapshot(state.cpu)});
+  startBattle();
+}
+function sendBattleSnapshot(){
+  if(!isOnline() || !online.isHost || !state.player || !state.cpu) return;
+  var events = online.events;
+  online.events = [];
+  sendOnline({t:"battle",
+    host:fighterSnapshot(state.player), guest:fighterSnapshot(state.cpu),
+    hostAtkGauge:state.player.atkGauge, guestAtkGauge:state.cpu.atkGauge,
+    hostSkill:state.player.skillGauge, guestSkill:state.cpu.skillGauge,
+    battleSeconds:state.battleSeconds, events:events});
+}
+function swapNames(text){
+  return String(text).split("あなた").join("\u0001").split("相手").join("あなた").split("\u0001").join("相手");
+}
+function applyBattleSnapshot(msg){
+  if(state.phase !== "battle" || !state.player || !state.cpu) return;
+  applySnapshot(state.player, msg.guest);
+  applySnapshot(state.cpu, msg.host);
+  state.player.atkGauge = clampNum(msg.guestAtkGauge, 0, 1, 0);
+  state.cpu.atkGauge = clampNum(msg.hostAtkGauge, 0, 1, 0);
+  state.player.skillGauge = clampNum(msg.guestSkill, 0, 100, 0);
+  state.cpu.skillGauge = clampNum(msg.hostSkill, 0, 100, 0);
+  state.battleSeconds = clampNum(msg.battleSeconds, 0, 3600, state.battleSeconds);
+  (msg.events || []).forEach(function(ev){
+    var mySide = ev.side === "guest" ? "player" : "cpu";
+    animateHit(mySide);
+    if(ev.kind === "attack"){
+      sndHit();
+      floatNum(mySide === "player" ? "cpu" : "player",
+        "-"+Math.round(clampNum(ev.dmg, 0, 999, 0)), ev.crit ? "#d93a2b" : "#2b2118");
+    }
+    if(ev.log) addLog(swapNames(String(ev.log).slice(0, 200)));
+  });
+  renderBattle();
+}
+function showOpponentSkill(skillName){
+  var allowed = TYPE_KEYS.map(function(k){ return TYPES[k].skill; });
+  if(allowed.indexOf(skillName) === -1) skillName = "技";
+  state.challenge = {who:"cpu", finished:false, timer:null, results:[]};
+  $("challengeTitle").innerHTML = '相手の技「<span class="who-skill">'+esc(skillName)+'</span>」チャレンジ中！';
+  showChallengeCard();
+  $("challengeBody").classList.add("hidden");
+  $("challengeTimerRow").classList.add("hidden");
+  renderPips([], 0);
+  var res = $("challengeResult");
+  res.classList.remove("hidden");
+  res.innerHTML = "相手が6年生の問題3問に挑戦中…";
+  addLog("相手の技ゲージがたまった！ 相手が3問に挑戦中…");
+}
+function showSkillAppliedResult(msg, mine){
+  var res = $("challengeResult");
+  $("challengeBody").classList.add("hidden");
+  $("challengeTimerRow").classList.add("hidden");
+  res.classList.remove("hidden");
+  var correctN = Math.round(clampNum(msg.correct, 0, 3, 0));
+  var remainN = clampNum(msg.remain, 0, 15, 0);
+  var multN = clampNum(msg.mult, 0, 3, 0);
+  var bonusN = clampNum(msg.bonus, 0, 1, 0);
+  res.innerHTML = (mine ? "あなた" : "相手")+"は3問中 <b>"+correctN+"問</b> 正解（残り"+remainN.toFixed(1)+"秒）<br>"
+    + '<span class="mult">技の倍率 ×'+multN.toFixed(2)+'</span>'
+    + (bonusN ? "<br>全問正解＋速さボーナス +"+bonusN.toFixed(2) : "")
+    + "<br>"+esc(swapNames(String(msg.effect || "").slice(0, 200)));
+  $("challengeNextRow").classList.add("hidden");
+  setTimeout(function(){
+    if(state.battleOver) return;
+    $("challengeCard").classList.add("hidden");
+    if(state.challenge && state.challenge.who !== "player") state.challenge = null;
+    if(mine) state.challenge = null;
+    state.lastTick = Date.now();
+  }, 2400);
+}
+function checkRematch(){
+  if(!online.rematchMine || !online.rematchOpp) return;
+  $("resultModal").classList.add("hidden");
+  resetOnlineState();
+  state.setupStep = 3;
+  buildSetup();
+  showPhase("setup");
+}
+function handleOnlineMessage(msg){
+  if(!msg || !msg.t) return;
+  if(msg.t === "hello"){
+    return;
+  } else if(msg.t === "ready"){
+    if(TYPE_KEYS.indexOf(msg.type) === -1) return;
+    online.oppReady = true;
+    online.oppType = msg.type;
+    if(state.phase === "setup") buildSetup();
+    hostStartPrepOnline();
+  } else if(msg.t === "unready"){
+    online.oppReady = false;
+    if(state.phase === "setup") buildSetup();
+  } else if(msg.t === "startPrep"){
+    if(TYPE_KEYS.indexOf(msg.hostType) === -1) return;
+    var cleanQs = sanitizeQuestions(msg.questions);
+    if(!cleanQs) return;
+    online.oppType = msg.hostType;
+    initPrep("相手", msg.hostType, cleanQs);
+  } else if(msg.t === "prepAnswer"){
+    if(msg.index + 1 > online.oppAnswered){
+      online.oppAnswered = msg.index + 1;
+      if(msg.correct) online.oppCorrect++;
+    }
+    online.oppLastGains = sanitizeGains(msg.gains);
+    online.oppStats = msg.stats;
+    if(state.cpu) applySnapshot(state.cpu, msg.stats);
+    updateOppProgress();
+    if(state.phase === "prep") renderPrepPanels(online.myLastGains || null, online.oppLastGains);
+    if(!$("prepSummaryCard").classList.contains("hidden")) updatePrepSummaryOnline();
+  } else if(msg.t === "prepDone"){
+    online.oppPrepDone = true;
+    online.oppAnswered = PREP_TOTAL;
+    online.oppCorrect = Math.round(clampNum(msg.correct, 0, PREP_TOTAL, online.oppCorrect));
+    online.oppStats = msg.stats;
+    if(state.cpu) applySnapshot(state.cpu, msg.stats);
+    updateOppProgress();
+    if(state.phase === "prep"){
+      renderPrepPanels(online.myLastGains || null, online.oppLastGains);
+      if(!$("prepSummaryCard").classList.contains("hidden")) updatePrepSummaryOnline();
+    }
+    maybeStartOnlineBattle();
+  } else if(msg.t === "startBattle"){
+    applySnapshot(state.player, msg.guestStats);
+    applySnapshot(state.cpu, msg.hostStats);
+    online.battleStarted = true;
+    startBattle();
+  } else if(msg.t === "battle"){
+    applyBattleSnapshot(msg);
+  } else if(msg.t === "skillStart"){
+    if(msg.forGuest && !online.isHost){
+      online.suppressSkillNotify = true;
+      startPlayerSkill();
+    } else if(!msg.forGuest){
+      showOpponentSkill(msg.skill);
+    }
+  } else if(msg.t === "skillProgress"){
+    if(state.challenge && state.challenge.who === "cpu" && Array.isArray(msg.results)){
+      var cleanResults = msg.results.slice(0,3).map(function(r){ return r === true; });
+      renderPips(cleanResults, cleanResults.length);
+    }
+  } else if(msg.t === "skillResult"){
+    /* ホスト：ゲストの技を適用する */
+    if(!online.isHost) return;
+    var sCorrect = Math.round(clampNum(msg.correct, 0, 3, 0));
+    var sRemain = clampNum(msg.remain, 0, 15, 0);
+    var sMult = clampNum(msg.mult, 0, 3, 0.7);
+    var sBonus = clampNum(msg.bonus, 0, 1, 0);
+    var effect = applySkill("cpu", state.cpu, state.player, sMult);
+    sendOnline({t:"skillApplied", correct:sCorrect, remain:sRemain, mult:sMult,
+      bonus:sBonus, effect:effect, forGuest:true});
+    var res = $("challengeResult");
+    res.classList.remove("hidden");
+    res.innerHTML = "相手は3問中 <b>"+sCorrect+"問</b> 正解（残り"+sRemain.toFixed(1)+"秒）<br>"
+      + '<span class="mult">技の倍率 ×'+sMult.toFixed(2)+'</span>'
+      + (sBonus ? "<br>全問正解＋速さボーナス +"+sBonus.toFixed(2) : "")
+      + "<br>"+esc(effect);
+    renderBattle();
+    sendBattleSnapshot();
+    if(state.player.hp <= 0){ state.challenge = null; endBattle(false); return; }
+    setTimeout(function(){
+      $("challengeCard").classList.add("hidden");
+      state.challenge = null;
+      state.lastTick = Date.now();
+    }, 2400);
+  } else if(msg.t === "skillApplied"){
+    showSkillAppliedResult(msg, !!msg.forGuest);
+  } else if(msg.t === "result"){
+    online.oppCorrect = Math.round(clampNum(msg.hostPrepCorrect, 0, PREP_TOTAL, online.oppCorrect));
+    state.battleSeconds = clampNum(msg.battleSeconds, 0, 3600, state.battleSeconds);
+    endBattle(msg.winner === "guest");
+  } else if(msg.t === "rematch"){
+    online.rematchOpp = true;
+    if(online.rematchMine) checkRematch();
+    else $("rematchBtn").textContent = "相手が再戦を希望中！ 同じ部屋でもう一度たたかう";
+  } else if(msg.t === "bye"){
+    showDisconnect("相手が退出しました。対戦はここで終了です。");
+  }
+}
+
+/* ============ ボタン類 ============ */
+$("cpuModeBtn").onclick = function(){ beep(880,.1); state.mode = "cpu"; state.setupStep = 1; buildSetup(); showPhase("setup"); };
+$("onlineModeBtn").onclick = function(){ beep(660,.1); state.mode = "online"; resetRoomScreen(); showPhase("online"); };
+$("onlineBackBtn").onclick = function(){ beep(660,.08); online.intentionalLeave = true; cleanupPeer(); resetOnlineState(); state.mode = "cpu"; showPhase("title"); };
+$("chooseCreateBtn").onclick = function(){
+  beep(700,.07);
+  $("chooseCreateBtn").classList.add("sel");
+  $("chooseJoinBtn").classList.remove("sel");
+  $("createPanel").classList.remove("hidden");
+  $("joinPanel").classList.add("hidden");
+  renderSteps("onlineSteps", ["部屋を作る／入る","部屋コード","タイプ選択","準備完了"], 2);
+  scrollToEl("createPanel","start");
+};
+$("chooseJoinBtn").onclick = function(){
+  beep(700,.07);
+  $("chooseJoinBtn").classList.add("sel");
+  $("chooseCreateBtn").classList.remove("sel");
+  $("joinPanel").classList.remove("hidden");
+  $("createPanel").classList.add("hidden");
+  renderSteps("onlineSteps", ["部屋を作る／入る","部屋コード","タイプ選択","準備完了"], 2);
+  scrollToEl("joinPanel","start");
+  setTimeout(function(){ $("joinCodeInput").focus({preventScroll:true}); }, 450);
+};
+$("createRoomBtn").onclick = function(){ beep(880,.1); online.createTries = 0; createRoom(); };
+$("joinRoomBtn").onclick = function(){ beep(880,.1); joinRoom(); };
+$("joinCodeInput").addEventListener("keydown", function(e){ if(e.key === "Enter") joinRoom(); });
+$("joinCodeInput").addEventListener("input", function(e){ e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""); });
+$("copyCodeBtn").onclick = function(){
+  var code = online.code;
+  function done(){ setOnlineStatus("部屋コード「"+code+"」をコピーしたよ。相手に伝えてね。"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done, function(){ setOnlineStatus("コピーできなかったので、コード「"+code+"」を長押しで選んでコピーしてね。"); });
+  } else {
+    setOnlineStatus("コード「"+code+"」を長押しで選んでコピーしてね。");
+  }
+};
+$("disconnectTitleBtn").onclick = function(){ leaveOnlineToTitle(); };
+$("setupTitleBtn").onclick = function(){ beep(660,.08); if(isOnline()) leaveOnlineToTitle(); else showPhase("title"); };
+$("startPrepBtn").onclick = function(){
+  beep(880,.1);
+  if(isOnline()){
+    online.myReady = !online.myReady;
+    sendOnline(online.myReady ? {t:"ready", type:state.playerType} : {t:"unready"});
+    buildSetup();
+    hostStartPrepOnline();
+  } else {
+    startPrep();
+  }
+};
+$("startBattleBtn").onclick = function(){ if(isOnline()) return; beep(880,.1); startBattle(); };
+$("pauseBtn").onclick = function(){
+  state.paused = !state.paused;
+  $("pauseBtn").textContent = state.paused ? "再開する" : "一時停止";
+  if(state.paused) addLog("一時停止中…");
+};
+$("speedBtn").onclick = function(){
+  state.speed = state.speed === 1 ? 2 : 1;
+  $("speedBtn").textContent = "速さ：×" + state.speed;
+};
+$("quitBtn").onclick = function(){ if(isOnline()) leaveOnlineToTitle(); else backToSetup(true); };
+$("rematchBtn").onclick = function(){
+  if(isOnline()){
+    online.rematchMine = true;
+    sendOnline({t:"rematch"});
+    $("rematchBtn").textContent = online.rematchOpp ? "再戦の準備中…" : "相手の再戦を待っています…";
+    checkRematch();
+    return;
+  }
+  $("resultModal").classList.add("hidden");
+  state.cpuType = pick(TYPE_KEYS);
+  startPrep();
+};
+$("toSetupBtn").onclick = function(){ if(isOnline()) leaveOnlineToTitle(); else backToSetup(true); };
+$("soundBtn").onclick = function(){
+  state.sound = !state.sound;
+  $("soundBtn").textContent = "音：" + (state.sound ? "ON" : "OFF");
+  $("soundBtn").setAttribute("aria-pressed", state.sound ? "true" : "false");
+  if(state.sound) beep(880,.1);
+};
+document.addEventListener("keydown", function(e){
+  var n = parseInt(e.key, 10);
+  if(n >= 1 && n <= 4){
+    if(state.phase === "prep" && !state.prepAnswered){
+      var b = $("prepChoices").children[n-1];
+      if(b) b.click();
+    } else if(state.challenge && state.challenge.who === "player" && !state.challenge.finished){
+      var c = $("challengeChoices").children[n-1];
+      if(c && !c.disabled) c.click();
+    }
+  }
+});
+
+/* ============ 初期化 ============ */
+state.cpuType = pick(TYPE_KEYS);
+buildSetup();
+$("titlePlayerSvg").innerHTML = fighterSVG("balance");
+$("titleCpuSvg").innerHTML = fighterSVG("attack");
+showPhase("title");
+</script>
+</body>
+</html>
